@@ -45,7 +45,7 @@
 - `docs/configuration/endpoint/zerotier.md`
 - `docs/examples/zerotier.md` 与 `docs/examples/zerotier.zh.md`
 
-建议把完整的一行 `identity_secret` 写进配置（尤其是 SFA / SFI）。这些文档改动在分支 `docs/zerotier-identity-secret` 上，会向 `testing` 打开 PR；**在用户明确要求之前不要合并、不要打 tag、不要发版。**
+建议把完整的一行 `identity_secret` 写进配置（尤其是 SFA / SFI）。这些文档改动在分支 `docs/zerotier-identity-secret` 上，PR 为 https://github.com/moosetk/sing-box/pull/2（合入 `testing`）；**在用户明确要求之前不要合并、不要打 tag、不要发版。**
 
 ## 进行中
 
