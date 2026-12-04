@@ -5,9 +5,6 @@ name: SFI jailbreak deb (ZeroTier)
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - feature/zerotier-endpoint
 
 jobs:
   build:

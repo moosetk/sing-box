@@ -71,7 +71,21 @@ jobs:
 
       - name: Build libbox (armeabi-v7a, arm64-v8a)
         working-directory: sing-box
-        run: go run ./cmd/internal/build_libbox -target android -platform android/arm,android/arm64
+        run: |
+          set -euo pipefail
+          # app/libs is gitignored, but build_libbox only copies the AAR when the directory already exists.
+          mkdir -p ../sing-box-for-android/app/libs
+          go run ./cmd/internal/build_libbox -target android -platform android/arm,android/arm64
+          if [ ! -f ../sing-box-for-android/app/libs/libbox.aar ]; then
+            if [ -f libbox.aar ]; then
+              cp libbox.aar ../sing-box-for-android/app/libs/libbox.aar
+            else
+              echo "libbox.aar was not produced"
+              ls -la . ../sing-box-for-android/app/libs || true
+              exit 1
+            fi
+          fi
+          ls -la ../sing-box-for-android/app/libs
 
       - name: Prepare Android signing
         working-directory: sing-box-for-android
