@@ -51,18 +51,19 @@ Required. The 16-digit hexadecimal ZeroTier network ID.
 
 The full secret identity, in the same format as official ZeroTier `identity.secret`.
 
+**Recommended:** put this value in the profile so the identity persists with the config (especially on SFA and SFI). See [Generate and persist `identity_secret`](#generate-and-persist-identity_secret) for how to generate the key, edit the config, and how persistence works.
+
 If empty, an identity is loaded from `state_directory` or generated on first start and persisted there.
 
 A configured identity is not rotated after an identity collision.
 
 #### state_directory
 
-The directory where the ZeroTier identity and node state are stored.
+The directory where the ZeroTier identity and node state are stored (`identity.secret`, `identity.public`, and other node state).
 
 `zerotier` is used by default (resolved under the sing-box working directory, or an absolute / environment-expanded path such as `$HOME/.sing-box/zerotier`).
 
 The directory is created with permission `0700`. Multiple ZeroTier endpoints must not share the same directory.
-
 #### moons
 
 ZeroTier moons (orbits) to join. Each item requires:
@@ -138,15 +139,70 @@ Enable encrypted ZeroTier hello messages.
 
 Dial fields such as `detour` and `bind_interface` apply only to physical ZeroTier traffic (planet/peer UDP and TCP fallback), not to virtual-network `DialContext`.
 
+## Generate and persist `identity_secret`
+
+Put the full one-line secret identity into the endpoint's `identity_secret` so the identity lives in the profile. This is the recommended way to keep the same identity on later starts, especially on SFA and SFI.
+
+### Format
+
+`identity_secret` must be the official ZeroTier colon-delimited secret form:
+
+`address:0:<public_hex>:<private_hex>`
+
+That is four fields. The public form has three fields (`address:0:<public_hex>`). If you paste the public form, sing-box rejects it because the private key is missing.
+
+Treat the value as a secret: do not share it, and do not commit it to a public repository.
+
+sing-box has **no** subcommand to generate an identity. Use one of the two methods below.
+
+### Method 1: official ZeroTier One `zerotier-idtool`
+
+If official ZeroTier One / `zerotier-idtool` is installed:
+
+```sh
+zerotier-idtool generate identity.secret identity.public
+```
+
+Then paste the one-line contents of `identity.secret` into `identity_secret`.
+
+### Method 2: let sing-box generate it once, then copy it into the config
+
+Leave `identity_secret` empty (or omit the field) and start sing-box once. It loads an identity from `state_directory`, or generates one on first start and writes it there. The default directory name is `zerotier` under the working directory. The secret file is `state_directory/identity.secret` (`identity.public` and other node state are also stored; the directory is created with permission `0700`).
+
+Copy that one-line file into the profile's `identity_secret`, then restart.
+
+### How to edit the config
+
+Add or replace the `identity_secret` field on the zerotier endpoint in the profile JSON (the CLI `-c` file, or the SFA / SFI profile JSON). The value below is a labeled placeholder, not a real secret:
+
+```json
+{
+  "type": "zerotier",
+  "tag": "zt-ep",
+  "network_id": "0123456789abcdef",
+  "identity_secret": "<paste the one-line contents of identity.secret here>"
+}
+```
+
+After it is in the profile, later starts use the same identity. The log line `using ZeroTier identity …` prints the identity address (the first field of the secret). If the network requires authorization, approve that address in ZeroTier Central (or your controller).
+
+### Persistence
+
+- `state_directory` still holds `identity.secret`, `identity.public`, and other node state (created `0700`). Multiple ZeroTier endpoints must not share a `state_directory`.
+- A configured `identity_secret` is not auto-rotated on identity collision.
+- SFA's default working path is `getExternalFilesDir(null)`, typically `/storage/emulated/0/Android/data/io.nekohasekai.sfa/files/`, so the default file is `.../files/zerotier/identity.secret`.
+- SFI's working path is the App Group `Library/Caches/Working/`, so the default file is under `.../Library/Caches/Working/zerotier/`. iOS may purge Caches, which is why putting `identity_secret` in the profile is the recommended way to keep the same identity.
+
 ## Example and test instructions
 
 See the copy-paste configs and CLI steps in the repository:
 
 - [`docs/examples/zerotier.md`](../../examples/zerotier.md)
+- [`docs/examples/zerotier.zh.md`](../../examples/zerotier.zh.md)
 - [`docs/examples/zerotier-socks.json`](../../examples/zerotier-socks.json)
 - [`docs/examples/zerotier-tun.json`](../../examples/zerotier-tun.json)
 
-Build with `-tags with_zerotier`, replace the sample `network_id` and `10.144.0.0/16` with your ZeroTier network, start `sing-box run -c ...`, authorize the printed identity if the controller requires it, then:
+Build with `-tags with_zerotier`, replace the sample `network_id` and `10.144.0.0/16` with your ZeroTier network, put `identity_secret` in the profile as described above, start `sing-box run -c ...`, authorize the printed identity if the controller requires it, then:
 
 ```sh
 curl --socks5 127.0.0.1:1080 http://10.144.0.2/

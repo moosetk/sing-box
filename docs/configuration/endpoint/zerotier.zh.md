@@ -51,18 +51,19 @@ icon: material/new-box
 
 完整的秘密身份，格式与官方 ZeroTier 的 `identity.secret` 相同。
 
+**建议**把该值写进配置，让身份随配置一起保存（尤其是在 SFA / SFI 上）。生成密钥、修改配置与持久化步骤见 [把 `identity_secret` 写入配置（推荐）](#把-identity_secret-写入配置推荐)。
+
 若为空，将从 `state_directory` 加载身份；若不存在，则在首次启动时生成并写入该目录。
 
 配置了该字段后，发生身份冲突时不会轮转身份。
 
 #### state_directory
 
-用于保存 ZeroTier 身份与节点状态的目录。
+用于保存 ZeroTier 身份与节点状态的目录（包括 `identity.secret`、`identity.public` 及其它节点状态）。
 
 默认值为 `zerotier`（相对于 sing-box 工作目录解析，也可使用绝对路径或环境变量，例如 `$HOME/.sing-box/zerotier`）。
 
 该目录会以 `0700` 权限创建。多个 ZeroTier 端点不可共用同一目录。
-
 #### moons
 
 要加入的 ZeroTier Moon（Orbit）。每项需要：
@@ -138,15 +139,70 @@ TCP 回退中继地址。为空时使用引擎默认的公共中继。
 
 `detour`、`bind_interface` 等拨号字段只影响 ZeroTier 的物理流量（planet/peer 的 UDP 与 TCP 回退），不影响虚拟网上的 `DialContext`。
 
+## 把 `identity_secret` 写入配置（推荐）
+
+建议把完整的一行秘密身份写进 ZeroTier 端点的 `identity_secret`，让身份随配置一起保存（CLI 的 `-c` 文件，或 SFA / SFI 的配置 JSON）。这样以后每次启动都会使用同一身份，也更适合在 SFA / SFI 上做持久化。
+
+### 密钥格式
+
+`identity_secret` 必须是官方 ZeroTier 的一行、冒号分隔的秘密形式：
+
+`address:0:<public_hex>:<private_hex>`
+
+共 4 段。只有 3 段的是公钥形式（`address:0:<public_hex>`）。如果只粘贴公钥形式，sing-box 会拒绝，因为缺少私钥。
+
+把该值当作秘密：不要分享，也不要提交到公开仓库。
+
+sing-box **没有** 生成身份的子命令，请用下面两种实际可用的方法之一。
+
+### 方法一：用官方 ZeroTier One 的 `zerotier-idtool`
+
+若已安装官方 ZeroTier One / `zerotier-idtool`：
+
+```sh
+zerotier-idtool generate identity.secret identity.public
+```
+
+然后把 `identity.secret` 的一整行内容粘贴到配置里的 `identity_secret`。
+
+### 方法二：先让 sing-box 生成，再拷进配置
+
+把 `identity_secret` 留空（或不写该字段），启动一次 sing-box。它会从 `state_directory` 加载身份；若不存在，则在首次启动时生成并写入该目录。默认目录名是工作目录下的 `zerotier`，秘密文件为 `state_directory/identity.secret`（同时会写入 `identity.public` 及其它节点状态，目录权限为 `0700`）。
+
+把该文件的一整行拷进配置的 `identity_secret`，然后重新启动。
+
+### 如何修改配置
+
+在配置 JSON 的 zerotier 端点上增加或替换 `identity_secret` 字段。下面的值只是占位符，不是真实密钥：
+
+```json
+{
+  "type": "zerotier",
+  "tag": "zt-ep",
+  "network_id": "0123456789abcdef",
+  "identity_secret": "<在此粘贴 identity.secret 的整行内容>"
+}
+```
+
+写入配置后，之后每次启动都会使用同一身份。日志中会出现 `using ZeroTier identity …`，其中的地址就是密钥第一段 `address`。若网络需要授权，请在 ZeroTier Central（或你的控制器）中批准该地址。
+
+### 持久化说明
+
+- 即使配置了 `identity_secret`，`state_directory` 仍会保存 `identity.secret`、`identity.public` 及其它节点状态（目录以 `0700` 创建）。多个 ZeroTier 端点不可共用同一 `state_directory`。
+- 配置了 `identity_secret` 后，发生身份冲突时不会自动轮转该身份。
+- SFA 的默认工作目录是 `getExternalFilesDir(null)`，通常为 `/storage/emulated/0/Android/data/io.nekohasekai.sfa/files/`，因此默认身份文件是 `.../files/zerotier/identity.secret`。
+- SFI 的工作目录是 App Group 下的 `Library/Caches/Working/`，因此默认身份文件在 `.../Library/Caches/Working/zerotier/`。iOS 可能清理 Caches，所以更推荐把 `identity_secret` 写进配置，以保持同一身份。
+
 ## 示例与测试说明
 
 仓库中的可复制配置与命令行步骤：
 
 - [`docs/examples/zerotier.md`](../../examples/zerotier.md)
+- [`docs/examples/zerotier.zh.md`](../../examples/zerotier.zh.md)
 - [`docs/examples/zerotier-socks.json`](../../examples/zerotier-socks.json)
 - [`docs/examples/zerotier-tun.json`](../../examples/zerotier-tun.json)
 
-使用 `-tags with_zerotier` 编译，把示例里的 `network_id` 和 `10.144.0.0/16` 换成你的 ZeroTier 网络，运行 `sing-box run -c ...`，若控制器需要授权，先批准日志中的身份，然后：
+使用 `-tags with_zerotier` 编译，把示例里的 `network_id` 和 `10.144.0.0/16` 换成你的 ZeroTier 网络，并按上文把 `identity_secret` 写进配置，运行 `sing-box run -c ...`，若控制器需要授权，先批准日志中的身份，然后：
 
 ```sh
 curl --socks5 127.0.0.1:1080 http://10.144.0.2/
