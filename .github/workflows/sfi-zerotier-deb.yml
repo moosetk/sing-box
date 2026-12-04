@@ -1,0 +1,89 @@
+name: SFI jailbreak deb (ZeroTier)
+
+# sing-box for iOS as a rootless Procursus-style .deb (iphoneos-arm64 only).
+# Does not build iphoneos-arm64e, IPA, SFM, tvOS, or simulators.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/zerotier-endpoint
+
+jobs:
+  build:
+    name: Build SFI iphoneos-arm64 deb
+    runs-on: macos-15
+    timeout-minutes: 180
+    steps:
+      - name: Checkout sing-box
+        uses: actions/checkout@v5
+        with:
+          path: sing-box
+          fetch-depth: 0
+
+      - name: Checkout sing-box-for-apple
+        uses: actions/checkout@v5
+        with:
+          repository: moosetk/sing-box-for-apple
+          path: sing-box-for-apple
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.4"
+          cache-dependency-path: sing-box/go.sum
+
+      - name: Install packaging tools
+        run: |
+          set -euo pipefail
+          brew install ldid dpkg
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer || true
+          xcodebuild -version
+
+      - name: Install gomobile
+        working-directory: sing-box
+        run: |
+          go install -v github.com/sagernet/gomobile/cmd/gomobile@v0.1.13
+          go install -v github.com/sagernet/gomobile/cmd/gobind@v0.1.13
+          "$(go env GOPATH)/bin/gomobile" init || true
+
+      - name: Build Libbox.xcframework (iOS device only)
+        working-directory: sing-box
+        run: go run ./cmd/internal/build_libbox -target apple -platform ios
+
+      - name: Package iphoneos-arm64 deb
+        working-directory: sing-box-for-apple
+        run: bash Jailbreak/package.sh
+
+      - name: Collect deb
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          if find sing-box-for-apple/build/jailbreak -type f -name '*iphoneos-arm64e*.deb' | grep -q .; then
+            echo "iphoneos-arm64e packages must not be built"
+            find sing-box-for-apple/build/jailbreak -type f -name '*.deb'
+            exit 1
+          fi
+          found=0
+          for deb in sing-box-for-apple/build/jailbreak/*iphoneos-arm64.deb; do
+            if [ -f "$deb" ]; then
+              cp "$deb" artifacts/
+              found=1
+            fi
+          done
+          if [ "$found" -ne 1 ]; then
+            echo "iphoneos-arm64 deb not found"
+            find sing-box-for-apple/build/jailbreak -type f || true
+            exit 1
+          fi
+          (cd artifacts && shasum -a 256 *.deb | tee SHA256SUMS)
+
+      - name: Upload SFI artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SFI-zerotier-iphoneos-arm64
+          path: artifacts/
+          retention-days: 1
+          if-no-files-found: error
