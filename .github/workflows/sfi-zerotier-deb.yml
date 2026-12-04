@@ -37,8 +37,11 @@ jobs:
         run: |
           set -euo pipefail
           brew install ldid dpkg
-          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer || true
+          # macos-15 defaults to Xcode 16.4 (Swift 6.1). libghostty-spm 2.2.2026100703
+          # requires Swift tools 6.2, which ships with Xcode 26.x on this image.
+          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
           xcodebuild -version
+          swift --version
 
       - name: Install gomobile
         working-directory: sing-box

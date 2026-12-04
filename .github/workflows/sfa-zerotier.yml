@@ -12,9 +12,6 @@ name: SFA (ZeroTier)
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - feature/zerotier-endpoint
 
 jobs:
   build:
