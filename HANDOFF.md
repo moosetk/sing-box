@@ -1,15 +1,14 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-05 00:17（Asia/Shanghai）。
+更新于 2026-12-05 00:50（Asia/Shanghai）。
 
 ## 仓库与 PR
 
 - 核心 fork：https://github.com/moosetk/sing-box（默认分支 `testing`）
 - 客户端 fork：https://github.com/moosetk/sing-box-for-android（`dev`，功能分支 `feature/zerotier-sfa-abi`）、https://github.com/moosetk/sing-box-for-apple（`dev`，功能分支 `feature/zerotier-sfi-arm64-deb`）
 - 开放中的 PR：https://github.com/moosetk/sing-box/pull/1（`feature/zerotier-endpoint` → `testing`）。**在用户明确要求之前不要合并。** 客户端也各有一个未合并 PR（android #1、apple #1）。
-- 本交接写入时，功能分支在推送前的 tip 是 `aa838bc89f0125f817dbad287ed6b456b82c9e27`。随后还会追加：ZeroTier 日志/测试/示例，以及本仓库的 `AGENTS.md` / `HANDOFF.md`。Git 作者为 `Moose <26472247+moosetk@users.noreply.github.com>`。
-
-相关客户端 fork 这次没有改代码，也没有新增 `AGENTS.md` / `HANDOFF.md`。
+- 当前 tip：`4004d415691fbe7d990c84e99d0e6a9d126bf614`。Git 作者为 `Moose <26472247+moosetk@users.noreply.github.com>`。
+- 本仓库已有 `AGENTS.md`（上游 `.gitignore` 忽略该文件名，因此用 `git add -f` 纳入）和 `HANDOFF.md`。相关客户端 fork 这次没有改代码，也没有新增这两份文件。
 
 ## 已完成的实现
 
@@ -20,7 +19,7 @@
 - `with_zerotier` 仅加入 libbox shared tags，未写入 `release/DEFAULT_BUILD_TAGS_*`。
 - zerotier-go 钉在 `13fa6f45da5f3a3753e93bebd6b32583f1b3f59d`（模块版本 `v0.0.0-20260813124750-13fa6f45da5f`）。因其要求，`pierrec/lz4/v4` 升到 `4.1.27`（上游有 retraction，已在 PR 中说明）。
 
-## 构建与测试（本轮）
+## 构建与测试
 
 - `go test -tags with_zerotier ./protocol/zerotier/` 已通过（配置 JSON 解析、NewEndpoint 校验、地址/路由格式化、`accept_routes` 下发、stateFS 路径穿越、frame payload 拷贝、iplink L2/L3 分流、Close 不泄漏 frame/config 循环）。
 - `go build -tags "with_zerotier,<DEFAULT_BUILD_TAGS_OTHERS>" -ldflags "-checklinkname=0" ./cmd/sing-box` 已成功（未使用 cronet）。
@@ -29,7 +28,7 @@
 ## 客户端制品
 
 - 已签名 SFA `1.15.0-alpha.16`（仅 `armeabi-v7a` 与 `arm64-v8a`）构建成功：https://github.com/moosetk/sing-box/actions/runs/47367060341 （制品约于 2026-12-05 23:51 Asia/Shanghai 过期；GitHub 时间为 2026-12-05T15:51:45Z）。包名仍是官方 `io.nekohasekai.sfa`。APK 带 APK Signature Block（v2/v3）。**除非代码改动确实需要，否则不要重编 SFA。**
-- SFI `iphoneos-arm64` rootless deb 尚未拿到。先前一次在 xcode-select 默认 Xcode 16.4 上失败（`libghostty-spm` 需要 Swift tools 6.2）；workflow 已改为选用 Xcode 26.3。最近一次 `workflow_dispatch`（https://github.com/moosetk/sing-box/actions/runs/47373344101 ，head `aa838bc8`）在 2026-12-05 00:17（Asia/Shanghai）仍在排队等待 macOS runner。若约 15 分钟仍未抢到 runner 而被取消，只对 SFI 做 `workflow_dispatch` 退避重试，不要重跑 SFA，也不要启动 Windows 作业。已经开始编译的作业不要取消。
+- SFI `iphoneos-arm64` rootless deb 尚未拿到。先前一次在默认 Xcode 16.4 上失败（`libghostty-spm` 需要 Swift tools 6.2）；workflow 已改为选用 Xcode 26.3。之后多次 `workflow_dispatch` 都在排队约 15 分钟后因未抢到 GitHub macOS hosted runner 被取消，作业没有真正开始编译（例如 47370293764、47373344101、47377489242）。继续只对 SFI 做 `workflow_dispatch` 退避重试，不要重跑 SFA，也不要启动 Windows 作业。已经开始编译的作业不要取消。
 - SFA / SFI workflow 目前都是 `workflow_dispatch` only，artifact `retention-days: 1`。
 - 官方 PR Test 矩阵的 ubuntu / windows 已通过；macos-latest 作业曾因抢不到 hosted runner 被取消。不要让 Test 矩阵挡住交付 SFA / SFI。
 
@@ -42,7 +41,7 @@
 
 ## 进行中
 
-1. 继续盯 SFI 作业 47373344101；仅在「未抢到 macOS runner 被取消」时退避重试。成功后把 `iphoneos-arm64` deb 下载到本地构建目录，核对大小与 SHA-256。
+1. 继续盯 SFI；仅在「未抢到 macOS runner 被取消」时退避重试。成功后把 `iphoneos-arm64` deb 下载到本地构建目录，核对大小与 SHA-256。
 2. 保持本文件与最新 CI / 提交一致。
 
 ## 不要做
