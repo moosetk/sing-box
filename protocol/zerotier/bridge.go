@@ -5,6 +5,7 @@ package zerotier
 import (
 	"fmt"
 	"net/netip"
+	"strings"
 	"syscall"
 	"time"
 
@@ -105,7 +106,10 @@ func (t *Endpoint) applyNetworkConfig(config zerotier.NetworkConfigData) error {
 	if oldConfig.NetworkID != 0 {
 		action = "updated"
 	}
-	t.logger.Info(action, " network ", formatNetworkID(config.NetworkID), " (", config.Name, "), addresses=", config.Assigned, " routes=", config.Routes, " mtu=", mtu)
+	t.logger.Info("ZeroTier network ", formatNetworkID(config.NetworkID), " (", config.Name, ") ", action)
+	t.logger.Info("assigned addresses: ", formatAssignedAddresses(config.Assigned))
+	t.logger.Info("route table: ", formatRouteTable(config.Routes))
+	t.logger.Info("network MTU: ", mtu)
 	return nil
 }
 
@@ -459,20 +463,30 @@ func (t *Endpoint) runInboundFrames() {
 }
 
 func (t *Endpoint) processInboundFrames(frames []zerotier.Frame) {
+	for _, packet := range t.decodeInboundFrames(frames) {
+		t.deliverIPPacket(packet)
+	}
+}
+
+func (t *Endpoint) decodeInboundFrames(frames []zerotier.Frame) [][]byte {
 	t.stateMu.RLock()
 	ipLink := t.ipLink
 	t.stateMu.RUnlock()
 	if ipLink == nil {
-		return
+		return nil
 	}
+	var packets [][]byte
 	for _, frame := range frames {
 		packet, err := ipLink.HandleFrame(frame)
 		if err != nil {
 			t.logger.Debug(E.Cause(err, "handle ZeroTier frame"))
 			continue
 		}
-		t.deliverIPPacket(packet)
+		if len(packet) > 0 {
+			packets = append(packets, packet)
+		}
 	}
+	return packets
 }
 
 func (t *Endpoint) runNetworkConfig() {
@@ -524,6 +538,32 @@ func (t *Endpoint) enqueueFrame(frame zerotier.Frame) {
 			t.logger.Warn("dropped ", dropped, " inbound frames because the bridge queue is full")
 		}
 	}
+}
+
+func formatAssignedAddresses(assigned []netip.Prefix) string {
+	if len(assigned) == 0 {
+		return "(none)"
+	}
+	parts := make([]string, 0, len(assigned))
+	for _, prefix := range assigned {
+		parts = append(parts, prefix.String())
+	}
+	return strings.Join(parts, ", ")
+}
+
+func formatRouteTable(routes []zerotier.NetworkRoute) string {
+	if len(routes) == 0 {
+		return "(none)"
+	}
+	parts := make([]string, 0, len(routes))
+	for _, route := range routes {
+		if route.Via.IsValid() {
+			parts = append(parts, route.Target.String()+" via "+route.Via.String())
+		} else {
+			parts = append(parts, route.Target.String())
+		}
+	}
+	return strings.Join(parts, ", ")
 }
 
 func formatNetworkID(networkID uint64) string {

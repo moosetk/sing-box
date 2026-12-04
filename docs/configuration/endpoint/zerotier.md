@@ -137,3 +137,23 @@ Enable the engine's low-bandwidth mode.
 Enable encrypted ZeroTier hello messages.
 
 Dial fields such as `detour` and `bind_interface` apply only to physical ZeroTier traffic (planet/peer UDP and TCP fallback), not to virtual-network `DialContext`.
+
+## Example and test instructions
+
+See the copy-paste configs and CLI steps in the repository:
+
+- [`docs/examples/zerotier.md`](../../examples/zerotier.md)
+- [`docs/examples/zerotier-socks.json`](../../examples/zerotier-socks.json)
+- [`docs/examples/zerotier-tun.json`](../../examples/zerotier-tun.json)
+
+Build with `-tags with_zerotier`, replace the sample `network_id` and `10.144.0.0/16` with your ZeroTier network, start `sing-box run -c ...`, authorize the printed identity if the controller requires it, then:
+
+```sh
+curl --socks5 127.0.0.1:1080 http://10.144.0.2/
+```
+
+Or, with the tun example (typically requires root):
+
+```sh
+ping 10.144.0.2
+```

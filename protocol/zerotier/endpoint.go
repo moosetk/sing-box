@@ -368,6 +368,10 @@ func (t *Endpoint) startRuntimeLocked() error {
 		defer t.workers.Done()
 		ipLink.RunBackgroundTasks(runtimeCtx)
 	}()
+	t.logger.Info("using ZeroTier identity ", node.Address(), "; identity and node state are persisted in the state directory")
+	if len(t.moons) > 0 {
+		t.logger.Info("orbited ", len(t.moons), " configured moon(s)")
+	}
 	t.logger.Info("ZeroTier node ", node.Address(), " starting on network ", formatNetworkID(t.networkID))
 	return nil
 }

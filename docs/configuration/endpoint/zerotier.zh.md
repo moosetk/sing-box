@@ -137,3 +137,23 @@ TCP 回退中继地址。为空时使用引擎默认的公共中继。
 启用加密的 ZeroTier hello 报文。
 
 `detour`、`bind_interface` 等拨号字段只影响 ZeroTier 的物理流量（planet/peer 的 UDP 与 TCP 回退），不影响虚拟网上的 `DialContext`。
+
+## 示例与测试说明
+
+仓库中的可复制配置与命令行步骤：
+
+- [`docs/examples/zerotier.md`](../../examples/zerotier.md)
+- [`docs/examples/zerotier-socks.json`](../../examples/zerotier-socks.json)
+- [`docs/examples/zerotier-tun.json`](../../examples/zerotier-tun.json)
+
+使用 `-tags with_zerotier` 编译，把示例里的 `network_id` 和 `10.144.0.0/16` 换成你的 ZeroTier 网络，运行 `sing-box run -c ...`，若控制器需要授权，先批准日志中的身份，然后：
+
+```sh
+curl --socks5 127.0.0.1:1080 http://10.144.0.2/
+```
+
+或使用 tun 示例（通常需要 root）：
+
+```sh
+ping 10.144.0.2
+```
