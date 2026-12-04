@@ -1,14 +1,14 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-05 00:50（Asia/Shanghai）。
+更新于 2026-12-05 03:47（Asia/Shanghai）。
 
 ## 仓库与 PR
 
 - 核心 fork：https://github.com/moosetk/sing-box（默认分支 `testing`）
 - 客户端 fork：https://github.com/moosetk/sing-box-for-android（`dev`，功能分支 `feature/zerotier-sfa-abi`）、https://github.com/moosetk/sing-box-for-apple（`dev`，功能分支 `feature/zerotier-sfi-arm64-deb`）
 - 开放中的 PR：https://github.com/moosetk/sing-box/pull/1（`feature/zerotier-endpoint` → `testing`）。**在用户明确要求之前不要合并。** 客户端也各有一个未合并 PR（android #1、apple #1）。
-- 当前 tip：`4004d415691fbe7d990c84e99d0e6a9d126bf614`。Git 作者为 `Moose <26472247+moosetk@users.noreply.github.com>`。
-- 本仓库已有 `AGENTS.md`（上游 `.gitignore` 忽略该文件名，因此用 `git add -f` 纳入）和 `HANDOFF.md`。相关客户端 fork 这次没有改代码，也没有新增这两份文件。
+- 核心 tip：`f6acf3cb77ac3c683bb16946a681d6348e3ccfb8`。Apple 客户端 tip：`75e0be93380800ebc6a85866ff98cd6360170879`（SFI 工具栏改为始终输出 ToolbarItem，以保持 iOS 15；丢掉会变成 optional ToolbarContent 的 iOS 26 `ToolbarSpacer`）。Git 作者为 `Moose <26472247+moosetk@users.noreply.github.com>`。
+- 本仓库已有 `AGENTS.md`（上游 `.gitignore` 忽略该文件名，因此用 `git add -f` 纳入）和 `HANDOFF.md`。
 
 ## 已完成的实现
 
@@ -21,29 +21,39 @@
 
 ## 构建与测试
 
-- `go test -tags with_zerotier ./protocol/zerotier/` 已通过（配置 JSON 解析、NewEndpoint 校验、地址/路由格式化、`accept_routes` 下发、stateFS 路径穿越、frame payload 拷贝、iplink L2/L3 分流、Close 不泄漏 frame/config 循环）。
+- `go test -tags with_zerotier ./protocol/zerotier/` 已通过。
 - `go build -tags "with_zerotier,<DEFAULT_BUILD_TAGS_OTHERS>" -ldflags "-checklinkname=0" ./cmd/sing-box` 已成功（未使用 cronet）。
 - 示例与命令说明：`docs/examples/zerotier.md`、`docs/examples/zerotier-socks.json`、`docs/examples/zerotier-tun.json`。字段文档见 `docs/configuration/endpoint/zerotier.md` 与 `zerotier.zh.md`。
 
 ## 客户端制品
 
-- 已签名 SFA `1.15.0-alpha.16`（仅 `armeabi-v7a` 与 `arm64-v8a`）构建成功：https://github.com/moosetk/sing-box/actions/runs/47367060341 （制品约于 2026-12-05 23:51 Asia/Shanghai 过期；GitHub 时间为 2026-12-05T15:51:45Z）。包名仍是官方 `io.nekohasekai.sfa`。APK 带 APK Signature Block（v2/v3）。**除非代码改动确实需要，否则不要重编 SFA。**
-- SFI `iphoneos-arm64` rootless deb 尚未拿到。先前一次在默认 Xcode 16.4 上失败（`libghostty-spm` 需要 Swift tools 6.2）；workflow 已改为选用 Xcode 26.3。之后多次 `workflow_dispatch` 都在排队约 15 分钟后因未抢到 GitHub macOS hosted runner 被取消，作业没有真正开始编译（例如 47370293764、47373344101、47377489242）。继续只对 SFI 做 `workflow_dispatch` 退避重试，不要重跑 SFA，也不要启动 Windows 作业。已经开始编译的作业不要取消。
-- SFA / SFI workflow 目前都是 `workflow_dispatch` only，artifact `retention-days: 1`。
-- 官方 PR Test 矩阵的 ubuntu / windows 已通过；macos-latest 作业曾因抢不到 hosted runner 被取消。不要让 Test 矩阵挡住交付 SFA / SFI。
+SFA 与 SFI 调试包都已成功，本地工作构建目录里有副本。**不要重编 SFA。** Artifact 保留 1 天。未打官方 tag / 未创建 GitHub Release。
+
+### SFA（已签名，仅两个 ABI）
+
+- 构建：https://github.com/moosetk/sing-box/actions/runs/47367060341
+- 包名仍是官方 `io.nekohasekai.sfa`。APK 带 APK Signature Block（v2/v3），使用仓库里的 `ANDROID_KEYSTORE_*` secret。
+- 文件：`SFA-1.15.0-alpha.16-arm64-v8a.apk`（36,956,795 字节，SHA-256 `d806029766a93b733495a3a119776621aac712e75dcb7e66a997bb443d1294a8`）、`SFA-1.15.0-alpha.16-armeabi-v7a.apk`（37,059,657 字节，SHA-256 `bfd9d05972f6e8547adbe32e5f1e6a938e265866e05251aa7f98316bb1a827aa`）。
+- GitHub 制品约于 2026-12-05 23:51 Asia/Shanghai 过期（2026-12-05T15:51:45Z）。
+
+### SFI（rootless `iphoneos-arm64` deb）
+
+- 构建：https://github.com/moosetk/sing-box/actions/runs/47406162511 （在 `75e0be93` 工具栏修复之后成功）。Xcode 26.3 仍用于满足 libghostty-spm 的 Swift 6.2，部署目标与 `Depends` 保持 iOS 15。
+- 包名仍是官方 `io.nekohasekai.sfajb`，显示名 `sing-box JB`，版本 `1.15.0~alpha.16`，`Architecture: iphoneos-arm64`，`Depends: firmware (>= 15.0)`。安装前缀为 rootless `/var/jb`（应用在 `/var/jb/Applications/sing-box.app`）。没有 `iphoneos-arm64e`，也没有 IPA。这是越狱 / Procursus 风格的 ldid 签名 deb，不是 App Store / IPA。
+- 文件：`SFI-1.15.0-alpha.16-iphoneos-arm64.deb`（28,604,032 字节，SHA-256 `ae2ad0a4de40f6320537fd4b6f4f1bd5fd0c32f2dbb6e4f866ab3f6f3825f378`）。
+- GitHub 制品约于 2026-12-06 03:45 Asia/Shanghai 过期（2026-12-05T19:45:45Z）。
 
 ## 按设计推迟或未做的部分
 
 - ZeroTier DNS transport、on-demand、混合 system+userspace 栈、多 network、bonding、remote-trace、官方 TAP。
 - `system_interface` 下，入站不经过 sing-box router。
 - 未把 `with_zerotier` 加入官方默认标签集。
-- 未打官方 tag / 未创建 GitHub Release。
+- 未打官方 tag / 未创建 GitHub Release，PR 未合并。
 
 ## 进行中
 
-1. 继续盯 SFI；仅在「未抢到 macOS runner 被取消」时退避重试。成功后把 `iphoneos-arm64` deb 下载到本地构建目录，核对大小与 SHA-256。
-2. 保持本文件与最新 CI / 提交一致。
+无。SFA 与 SFI 调试包已交付到本地构建目录。等待用户决定是否合并 PR 或正式发版。
 
 ## 不要做
 
-不要合并 PR，不要打官方 tag，不要创建 Release，不要重编已成功的 SFA，不要使用用户的 Mac 或 CloudAgent 来编 iOS。
+不要合并 PR，不要打官方 tag，不要创建 Release，不要重编已成功的 SFA，不要使用用户的 Mac 或 CloudAgent 来编 iOS。不要改官方 SFA / SFI 包名。
