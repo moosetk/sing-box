@@ -57,7 +57,10 @@ jobs:
         run: |
           set -euo pipefail
           yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager --install "ndk;28.0.13004108" "platforms;android-36" "platforms;android-37" "build-tools;36.0.0" "platform-tools"
+          sdkmanager --install "ndk;28.0.13004108" "platform-tools"
+          # compileSdk 37 may not be on the public SDK channel yet; Gradle can
+          # download platforms after licenses are accepted.
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" || true
 
       - name: Install gomobile
         working-directory: sing-box
