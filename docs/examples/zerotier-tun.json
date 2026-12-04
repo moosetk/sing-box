@@ -1,0 +1,43 @@
+{
+  "log": {
+    "level": "info",
+    "timestamp": true
+  },
+  "inbounds": [
+    {
+      "type": "tun",
+      "tag": "tun-in",
+      "address": [
+        "172.19.0.1/30"
+      ],
+      "auto_route": true,
+      "strict_route": true
+    }
+  ],
+  "endpoints": [
+    {
+      "type": "zerotier",
+      "tag": "zt-ep",
+      "network_id": "0123456789abcdef",
+      "state_directory": "zerotier"
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "direct",
+      "tag": "direct"
+    }
+  ],
+  "route": {
+    "rules": [
+      {
+        "ip_cidr": [
+          "10.144.0.0/16"
+        ],
+        "action": "route",
+        "outbound": "zt-ep"
+      }
+    ],
+    "final": "direct"
+  }
+}

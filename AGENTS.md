@@ -1,0 +1,85 @@
+# sing-box（moosetk fork，ZeroTier Endpoint）
+
+全局规则以 [`moosetk/agent-guide`](https://github.com/moosetk/agent-guide) 为准。打开本仓库不会自动读取总指南，项目 agent 还应去读那个仓库。下面短抄其中会在本仓库用到的红线；完整条文以总指南为准。
+
+多个编码 agent 会轮流改同一仓库。先读本文件和 `HANDOFF.md`，再看 `git status`、diff 和最近提交，接着做；不要重头描述项目，也不要重做已经完成的工作。换手之前更新 `HANDOFF.md`。
+
+不要再单独写一份与本文件重复的 `GEMINI.md` 或 `CLAUDE.md`。若某工具必须有自己的入口文件，只放一行指向本文件，例如 `@./AGENTS.md`。
+
+## 总指南红线（短抄）
+
+### 包名与 Bundle ID
+
+新应用的软件包名（Android `applicationId` / package，以及 iOS、Mac 的 Bundle ID）都应以 `com.moose.` 开头。不要自行改已有应用的包名，除非用户明确要求。
+
+本 fork 构建的是上游 SFA / SFI 客户端，继续使用官方标识：Android `io.nekohasekai.sfa`，越狱 SFI deb `io.nekohasekai.sfajb`。不要改这些官方包名或 Bundle ID，除非 Xiang Xiang 明确要求。若以后做全新应用，再使用 `com.moose.*`。
+
+### 测试制品保留期
+
+测试/调试构建制品（如 GitHub Actions 的 test/debug artifacts）只保留 **1 天**。本仓库用于调试的 SFA / SFI workflow 已设置 `retention-days: 1`。正式 GitHub Release 的发布包和日志要保留：不要改它们的保留策略，也不要删正式 Release 资产。
+
+### Android 正式签名
+
+正式签名只用以下 GitHub Actions secret 名称：
+
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+不要改成 `SIGNING_` 前缀。不要把密钥或密码写进仓库或文档。本仓库的 SFA workflow（`.github/workflows/sfa-zerotier.yml`）把上述 secret 映射到官方 SFA 的 `app/release.keystore` 与 `local.properties`（`KEYSTORE_PASS` / `ALIAS_NAME` / `ALIAS_PASS`）。
+
+### 密钥不进仓库
+
+秘密不要硬编码进项目代码或文档。
+
+### 文档与路径
+
+`README.md`、`AGENTS.md`、`HANDOFF.md` 等仓库文档禁止写入本机绝对路径（如 `/Users/<用户名>/...`），统一使用仓库相对路径或 `~/`。
+
+总指南里的「网页项目 / modern-web-guidance」和 Android 体积优化细则主要针对全新应用；不要为了本 fork 去改官方 SFA 的 minify / 图标依赖，除非用户明确要求。
+
+## 项目是什么
+
+这是 [SagerNet/sing-box](https://github.com/SagerNet/sing-box) 的 fork，增加原生 ZeroTier Endpoint（`type: "zerotier"`），协议引擎为 [github.com/metacubex/zerotier-go](https://github.com/metacubex/zerotier-go)，通过构建标签 `with_zerotier` 启用。该引擎为 MPL-2.0，sing-box 为 GPL-3.0；不要因为许可证分歧而停下手头实现，但文档和 PR 中应如实记录。
+
+不要把 `with_zerotier` 默默写进 `release/DEFAULT_BUILD_TAGS_*`，除非要把官方默认标签集也打开该功能。SFA / SFI / libbox 构建通过 `cmd/internal/build_libbox` 的 shared tags 启用 `with_zerotier`。
+
+架构约束（不要改掉这些边界）：
+
+- L2（含 ARP / NDP）留在 zerotier-go `iplink` 中处理。
+- L3 走 sing-tun 的 `*tun.Go` + `tun.MemoryTun`（`Ethernet=false`），不要改成 raw gVisor Ethernet `LinkEndpoint`。
+- `system_interface` 是 L3 TUN，走同一条 iplink 路径（类似 Tailscale），不是官方 ZeroTier One TAP。
+
+## 构建范围
+
+默认只编译：
+
+- **SFA**：仅 `armeabi-v7a` 和 `arm64-v8a`，使用上述 `ANDROID_KEYSTORE_*` secret 签名。不要构建 x86 / x86_64，也不要再做一个带其它 ABI 的 universal / fat 包。
+- **SFI**：仅 rootless、`Architecture: iphoneos-arm64` 的越狱 / Procursus 风格 `.deb`。不要构建 `iphoneos-arm64e`，也不要产出 IPA 或其它 Apple 客户端（不要 SFM、tvOS、模拟器）。
+
+其它平台或官方完整发布矩阵，除非用户明确要求，否则不要编译。
+
+相关客户端 fork：
+
+- https://github.com/moosetk/sing-box-for-android（分支 `feature/zerotier-sfa-abi`）
+- https://github.com/moosetk/sing-box-for-apple（分支 `feature/zerotier-sfi-arm64-deb`）
+
+CI 在本仓库的 workflow 里检出上述分支并构建 libbox。workflow 只应使用 `workflow_dispatch`（或用户明确要求的触发方式），避免在修复其它作业时误触发昂贵的 macOS 作业。
+
+## 发版与合并
+
+**不要擅自打官方 tag，也不要创建 GitHub Release**，除非用户明确要求。
+
+合并指向本仓库的应用 / 同步 PR 时使用 merge commit，不要 squash 或 rebase。未经用户明确要求，不要合并 PR。
+
+默认分支是上游的 `testing`。功能做在 `feature/zerotier-endpoint`，PR 合入 `testing`。Git 作者与提交者使用 `Moose <26472247+moosetk@users.noreply.github.com>`。
+
+## 不要做
+
+- 未经用户明确要求，不要打官方 tag、不要创建 GitHub Release、不要合并 PR。
+- 不要改官方 SFA / SFI 的包名或 Bundle ID。
+- 不要把 `with_zerotier` 默默加入官方默认构建标签。
+- 不要把 L2/ARP/NDP 从 iplink 挪走，也不要把 userspace 栈改成 raw Ethernet TAP。
+- 不要编译官方完整客户端矩阵（SFM、tvOS、Windows、Linux 发行包等），除非用户明确要求。
+- 不要把密钥、密码或本机绝对路径写进仓库文档。
