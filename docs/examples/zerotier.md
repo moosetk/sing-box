@@ -21,8 +21,9 @@ go build -tags "with_zerotier,$(tr '\n' ',' < release/DEFAULT_BUILD_TAGS_OTHERS 
 2. Generate a ZeroTier identity and put the full one-line secret into the
    endpoint's `identity_secret` (recommended so the identity lives in the
    profile). See [Generate and persist `identity_secret`](../configuration/endpoint/zerotier.md#generate-and-persist-identity_secret).
-   The example JSON has no real secret; use a placeholder only until you paste
-   your own `identity.secret` line.
+   The example JSON uses a labeled placeholder; replace
+   `<paste the one-line contents of identity.secret here>` with your one-line
+   `identity.secret`.
 3. Run:
 
 ```sh
@@ -54,7 +55,9 @@ connectivity test, use the SOCKS outbound path above, or the tun example below.
 [zerotier-tun.json](zerotier-tun.json) adds a tun inbound so the OS can send
 traffic (including ICMP ping) into sing-box, which then splits ZeroTier
 prefixes to `zt-ep`. This typically requires root or the appropriate
-capability, and will change system routes (`auto_route`).
+capability, and will change system routes (`auto_route`). Replace the
+`identity_secret` placeholder with your one-line `identity.secret`, and edit
+`network_id` and `ip_cidr`, as in the SOCKS example.
 
 ```sh
 sudo ./sing-box run -c docs/examples/zerotier-tun.json

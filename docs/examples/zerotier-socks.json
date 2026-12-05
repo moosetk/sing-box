@@ -16,6 +16,7 @@
       "type": "zerotier",
       "tag": "zt-ep",
       "network_id": "0123456789abcdef",
+      "identity_secret": "<paste the one-line contents of identity.secret here>",
       "state_directory": "zerotier"
     }
   ],

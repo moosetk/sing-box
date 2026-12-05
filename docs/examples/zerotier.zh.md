@@ -18,7 +18,7 @@ go build -tags "with_zerotier,$(tr '\n' ',' < release/DEFAULT_BUILD_TAGS_OTHERS 
 ## SOCKS 入站（经该端点转发 TCP/UDP）
 
 1. 复制 [zerotier-socks.json](zerotier-socks.json)，修改 `network_id` 和 `ip_cidr`。
-2. 生成 ZeroTier 身份，并把完整的一行秘密身份写进端点的 `identity_secret`（推荐，让身份随配置保存）。步骤见 [把 `identity_secret` 写入配置（推荐）](../configuration/endpoint/zerotier.zh.md#把-identity_secret-写入配置推荐)。示例 JSON 里没有真实密钥；先用占位符，再换成你自己的 `identity.secret` 整行内容。
+2. 生成 ZeroTier 身份，并把完整的一行秘密身份写进端点的 `identity_secret`（推荐，让身份随配置保存）。步骤见 [把 `identity_secret` 写入配置（推荐）](../configuration/endpoint/zerotier.zh.md#把-identity_secret-写入配置推荐)。示例 JSON 使用的是占位符，请把 `<paste the one-line contents of identity.secret here>` 替换成你自己的 `identity.secret` 整行内容。
 3. 运行：
 
 ```sh
@@ -38,7 +38,7 @@ curl --socks5 127.0.0.1:1080 http://10.144.0.2/
 
 ## TUN 入站（含 ping）
 
-[zerotier-tun.json](zerotier-tun.json) 增加 tun 入站，让操作系统把流量（包括 ICMP ping）送进 sing-box，再按 ZeroTier 网段分流到 `zt-ep`。这通常需要 root 或相应权限，并且会修改系统路由（`auto_route`）。
+[zerotier-tun.json](zerotier-tun.json) 增加 tun 入站，让操作系统把流量（包括 ICMP ping）送进 sing-box，再按 ZeroTier 网段分流到 `zt-ep`。这通常需要 root 或相应权限，并且会修改系统路由（`auto_route`）。与 SOCKS 示例一样，请把 `identity_secret` 占位符换成你的 `identity.secret` 整行内容，并修改 `network_id` 和 `ip_cidr`。
 
 ```sh
 sudo ./sing-box run -c docs/examples/zerotier-tun.json
