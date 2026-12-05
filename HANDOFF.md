@@ -37,9 +37,19 @@
 - `system_interface` 下，入站不经过 sing-box router。
 - 未把 `with_zerotier` 加入官方默认标签集。
 
+## 文档：把 identity_secret 写入配置
+
+已补充生成密钥、修改配置与持久化的具体步骤，见：
+
+- `docs/configuration/endpoint/zerotier.zh.md`（中文完整步骤）
+- `docs/configuration/endpoint/zerotier.md`
+- `docs/examples/zerotier.md` 与 `docs/examples/zerotier.zh.md`
+
+建议把完整的一行 `identity_secret` 写进配置（尤其是 SFA / SFI）。这些文档改动在分支 `docs/zerotier-identity-secret` 上，PR 为 https://github.com/moosetk/sing-box/pull/2（合入 `testing`）；**在用户明确要求之前不要合并、不要打 tag、不要发版。**
+
 ## 进行中
 
-无。PR 已合并，预发布已打出。不要再重复合并或重打同一 tag。
+上述 identity_secret 文档 PR（未合并）。已发布的 `v1.15.0-alpha.16` 不要重打同一 tag。
 
 ## 不要做
 
