@@ -1,6 +1,6 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-05 07:18（Asia/Shanghai）。
+更新于 2026-12-05 08:50（Asia/Shanghai）。
 
 ## 仓库与 PR
 
@@ -45,11 +45,15 @@
 - `docs/configuration/endpoint/zerotier.md`
 - `docs/examples/zerotier.md` 与 `docs/examples/zerotier.zh.md`
 
-建议把完整的一行 `identity_secret` 写进配置（尤其是 SFA / SFI）。这些文档改动在分支 `docs/zerotier-identity-secret` 上，PR 为 https://github.com/moosetk/sing-box/pull/2（合入 `testing`）；**在用户明确要求之前不要合并、不要打 tag、不要发版。**
+建议把完整的一行 `identity_secret` 写进配置（尤其是 SFA / SFI）。这些文档改动已由 https://github.com/moosetk/sing-box/pull/2 用 merge commit [`7098f24ccecbe0f8929c32d6d88c1275f8e05add`](https://github.com/moosetk/sing-box/commit/7098f24ccecbe0f8929c32d6d88c1275f8e05add) 合入 `testing`。该次只合并文档，没有打 tag，也没有发新版。已发布的 `v1.15.0-alpha.16` 不要重打同一 tag。
+
+## CI：中间制品只保留一天
+
+`sfa-zerotier.yml`、`sfi-zerotier-deb.yml` 和 `docker.yml` 里的 `actions/upload-artifact` 本来就有 `retention-days: 1`。上游 `build.yml` 与 `linux.yml` 的中间制品上传步骤原先没有该字段，会落到 GitHub 默认的 90 天。已在分支 `ci/intermediate-artifact-retention-1-day` 上为这些步骤补上 `retention-days: 1`（含 `build.yml` 里名为 “Upload release artifact” 的 CI 制品，它只是用来组装包的 Actions artifact，不是 GitHub Release 资产）。PR 为 https://github.com/moosetk/sing-box/pull/3（合入 `testing`），**先不要合并**。不要改仓库级日志保留期（正式发版日志应继续保留），也不要动 `v1.15.0-alpha.16` 的 GitHub Release 资产。
 
 ## 进行中
 
-上述 identity_secret 文档 PR（未合并）。已发布的 `v1.15.0-alpha.16` 不要重打同一 tag。
+上述中间制品保留期 PR（未合并）。已发布的 `v1.15.0-alpha.16` 不要重打同一 tag。
 
 ## 不要做
 

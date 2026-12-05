@@ -468,6 +468,7 @@ jobs:
         with:
           name: binary-${{ matrix.os }}_${{ matrix.arch }}${{ matrix.goarm && format('v{0}', matrix.goarm) }}${{ matrix.go386 && format('_{0}', matrix.go386) }}${{ matrix.gomips && format('_{0}', matrix.gomips) }}${{ matrix.legacy_name && format('-legacy-{0}', matrix.legacy_name) }}${{ matrix.variant && format('-{0}', matrix.variant) }}
           path: "dist"
+          retention-days: 1
   build_darwin:
     name: Build Darwin binaries
     if: ${{ !failure() && !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Binary') }}
@@ -569,6 +570,7 @@ jobs:
         with:
           name: binary-darwin_${{ matrix.arch }}${{ matrix.legacy_name && format('-legacy-{0}', matrix.legacy_name) }}
           path: "dist"
+          retention-days: 1
   build_windows:
     name: Build Windows binaries
     if: github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Binary'
@@ -670,6 +672,7 @@ jobs:
         with:
           name: binary-windows_${{ matrix.arch }}
           path: "dist"
+          retention-days: 1
   build_android_library:
     name: Build Android library (${{ matrix.go_arch }})
     if: (github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Android' || inputs.build == 'publish-android') && github.ref != 'refs/heads/oldstable'
@@ -729,6 +732,7 @@ jobs:
           name: libbox-android-${{ matrix.go_arch }}
           path: dist
           compression-level: 0
+          retention-days: 1
   build_android:
     name: Build Android (${{ matrix.variant }})
     if: (github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Android') && github.ref != 'refs/heads/oldstable'
@@ -847,6 +851,7 @@ jobs:
         with:
           name: binary-android-apks-${{ matrix.variant }}
           path: 'dist'
+          retention-days: 1
   publish_android:
     name: Publish Android
     if: github.event_name == 'workflow_dispatch' && inputs.build == 'publish-android' && (github.ref == 'refs/heads/stable' || github.ref == 'refs/heads/testing')
@@ -1059,6 +1064,7 @@ jobs:
         with:
           name: binary-windows-client-${{ matrix.desktop_arch }}
           path: 'dist'
+          retention-days: 1
   build_linux_client:
     name: Build Linux client (${{ matrix.desktop_arch }})
     if: (github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Linux') && github.ref != 'refs/heads/oldstable'
@@ -1231,6 +1237,7 @@ jobs:
         with:
           name: binary-linux-client-${{ matrix.desktop_arch }}
           path: 'dist'
+          retention-days: 1
   build_apple_library:
     name: Build Apple library (${{ matrix.artifact }})
     runs-on: ${{ matrix.build && 'xcode-27' || 'ubuntu-latest' }}
@@ -1302,6 +1309,7 @@ jobs:
           name: libbox-apple-${{ matrix.artifact }}
           path: dist
           compression-level: 1
+          retention-days: 1
   build_apple:
     name: Build Apple release clients
     runs-on: ${{ matrix.if && 'xcode-27' || 'ubuntu-latest' }}
@@ -1633,6 +1641,7 @@ jobs:
         with:
           name: binary-apple-${{ matrix.type }}${{ matrix.variant && format('-{0}', matrix.variant) || '' }}
           path: 'dist'
+          retention-days: 1
   build_apple_app_store:
     name: Build Apple App Store clients
     runs-on: ${{ matrix.if && 'xcode-27' || 'ubuntu-latest' }}
