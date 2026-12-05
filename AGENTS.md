@@ -75,9 +75,20 @@ CI 在本仓库的 workflow 里检出上述分支并构建 libbox。workflow 只
 
 默认分支是上游的 `testing`。功能做在 `feature/zerotier-endpoint`，PR 合入 `testing`。Git 作者与提交者使用 `Moose <26472247+moosetk@users.noreply.github.com>`。
 
+## 正式发版校验
+
+正式 GitHub Release 必须在包含目标修复的 tip 上 **重新跑** `sfa-zerotier.yml` / `sfi-zerotier-deb.yml`，不要直接把更早的 Actions artifact 挂到新 tag。发布前确认：
+
+- SFA APK 内 `lib/*/libbox.so` 的 `strings` 含有 `assigned addresses:` 与 `route table:`（`with_zerotier` 日志格式化修复）。
+- SFI `iphoneos-arm64` deb 内 `Library.framework/Library` 同样含有上述字符串。
+- workflow 里已有同名校验步骤；若校验失败，不要发版。
+
+不要移动或覆盖已发布的 tag（例如 `v1.15.0-alpha.16`）；需要修复时打新 tag（如 `v1.15.0-alpha.16.1`）。
+
 ## 不要做
 
 - 未经用户明确要求，不要打官方 tag、不要创建 GitHub Release、不要合并 PR。
+- 不要把未校验 libbox 的旧 Actions artifact 挂到正式 Release；不要移动已发布的 tag。
 - 不要改官方 SFA / SFI 的包名或 Bundle ID。
 - 不要把 `with_zerotier` 默默加入官方默认构建标签。
 - 不要把 L2/ARP/NDP 从 iplink 挪走，也不要把 userspace 栈改成 raw Ethernet TAP。
