@@ -49,7 +49,7 @@
 
 ## CI：中间制品只保留一天
 
-`sfa-zerotier.yml`、`sfi-zerotier-deb.yml` 和 `docker.yml` 里的 `actions/upload-artifact` 本来就有 `retention-days: 1`。上游 `build.yml` 与 `linux.yml` 的中间制品上传步骤原先没有该字段，会落到 GitHub 默认的 90 天。已在分支上为这些步骤补上 `retention-days: 1`（含 `build.yml` 里名为 “Upload release artifact” 的 CI 制品，它只是用来组装包的 Actions artifact，不是 GitHub Release 资产）。PR 合入 `testing`，**先不要合并**。不要改仓库级日志保留期（正式发版日志应继续保留），也不要动 `v1.15.0-alpha.16` 的 GitHub Release 资产。
+`sfa-zerotier.yml`、`sfi-zerotier-deb.yml` 和 `docker.yml` 里的 `actions/upload-artifact` 本来就有 `retention-days: 1`。上游 `build.yml` 与 `linux.yml` 的中间制品上传步骤原先没有该字段，会落到 GitHub 默认的 90 天。已在分支 `ci/intermediate-artifact-retention-1-day` 上为这些步骤补上 `retention-days: 1`（含 `build.yml` 里名为 “Upload release artifact” 的 CI 制品，它只是用来组装包的 Actions artifact，不是 GitHub Release 资产）。PR 为 https://github.com/moosetk/sing-box/pull/3（合入 `testing`），**先不要合并**。不要改仓库级日志保留期（正式发版日志应继续保留），也不要动 `v1.15.0-alpha.16` 的 GitHub Release 资产。
 
 ## 进行中
 
