@@ -81,6 +81,34 @@ jobs:
           fi
           (cd artifacts && shasum -a 256 *.deb | tee SHA256SUMS)
 
+      - name: Verify SFI binary contains ZeroTier log-format fix
+        run: |
+          set -euo pipefail
+          deb=$(ls artifacts/*iphoneos-arm64.deb | head -n 1)
+          deb_abs=$(realpath "$deb")
+          tmp=$(mktemp -d)
+          (
+            cd "$tmp"
+            ar x "$deb_abs"
+            tar xf data.tar.*
+          )
+          bin=$(find "$tmp" -type f -path '*/Library.framework/Library' | head -n 1)
+          if [ -z "$bin" ]; then
+            echo "Library.framework/Library not found in $deb"
+            find "$tmp" -type f | head -n 50 || true
+            exit 1
+          fi
+          if ! strings "$bin" | grep -F -q 'assigned addresses:'; then
+            echo "stale Libbox in $deb: missing assigned addresses:"
+            exit 1
+          fi
+          if ! strings "$bin" | grep -F -q 'route table:'; then
+            echo "stale Libbox in $deb: missing route table:"
+            exit 1
+          fi
+          echo "ok: $(basename "$deb") contains ZeroTier log-format fix"
+          rm -rf "$tmp"
+
       - name: Upload SFI artifacts
         uses: actions/upload-artifact@v4
         with:
