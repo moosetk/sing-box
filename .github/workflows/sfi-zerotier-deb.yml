@@ -98,11 +98,11 @@ jobs:
             find "$tmp" -type f | head -n 50 || true
             exit 1
           fi
-          if ! strings "$bin" | grep -F -q 'assigned addresses:'; then
+          if ! grep -a -F -q 'assigned addresses:' "$bin"; then
             echo "stale Libbox in $deb: missing assigned addresses:"
             exit 1
           fi
-          if ! strings "$bin" | grep -F -q 'route table:'; then
+          if ! grep -a -F -q 'route table:' "$bin"; then
             echo "stale Libbox in $deb: missing route table:"
             exit 1
           fi

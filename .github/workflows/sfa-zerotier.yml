@@ -92,7 +92,7 @@ jobs:
           unzip -q -d "$tmp" "$aar" 'jni/*/libbox.so'
           count=0
           while IFS= read -r so; do
-            if strings "$so" | grep -F -q 'assigned addresses:'; then
+            if grep -a -F -q 'assigned addresses:' "$so"; then
               echo "ok: $so contains assigned addresses:"
               count=$((count + 1))
             else
@@ -157,11 +157,11 @@ jobs:
               echo "libbox.so missing from $apk"
               exit 1
             fi
-            if ! strings "$so" | grep -F -q 'assigned addresses:'; then
+            if ! grep -a -F -q 'assigned addresses:' "$so"; then
               echo "stale libbox in $apk: missing 'assigned addresses:'"
               exit 1
             fi
-            if ! strings "$so" | grep -F -q 'route table:'; then
+            if ! grep -a -F -q 'route table:' "$so"; then
               echo "stale libbox in $apk: missing 'route table:'"
               exit 1
             fi
