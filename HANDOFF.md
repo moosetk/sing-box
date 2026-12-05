@@ -1,42 +1,47 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-05 12:30（Asia/Shanghai）。
+更新于 2026-12-05 13:09（Asia/Shanghai）。
 
 ## 仓库与 PR
 
 - 核心 fork：https://github.com/moosetk/sing-box（默认分支 `testing`，现已包含 ZeroTier Endpoint）
 - 客户端 fork：https://github.com/moosetk/sing-box-for-android（`dev`）、https://github.com/moosetk/sing-box-for-apple（`dev`）
-- 三个功能 PR 均已用 **merge commit** 合并（未 squash / rebase）：
-  - https://github.com/moosetk/sing-box/pull/1 → `testing`，merge commit [`28b1e3dd`](https://github.com/moosetk/sing-box/commit/28b1e3dd0f436307d2ad60c3a8b7ae01c0a46957)
-  - https://github.com/moosetk/sing-box-for-android/pull/1 → `dev`，merge commit [`42b4b502`](https://github.com/moosetk/sing-box-for-android/commit/42b4b5025c89010730eaa0dd1dabcfed411bb28c)
-  - https://github.com/moosetk/sing-box-for-apple/pull/1 → `dev`，merge commit [`2ef0fbf`](https://github.com/moosetk/sing-box-for-apple/commit/2ef0fbfde04b0ea8384b8ce73e25b5de91f19f35)
+- 功能与发版相关 PR 均用 **merge commit** 合并（未 squash / rebase）：
+  - https://github.com/moosetk/sing-box/pull/1 → `testing`，[`28b1e3dd`](https://github.com/moosetk/sing-box/commit/28b1e3dd0f436307d2ad60c3a8b7ae01c0a46957)
+  - https://github.com/moosetk/sing-box-for-android/pull/1 → `dev`，[`42b4b502`](https://github.com/moosetk/sing-box-for-android/commit/42b4b5025c89010730eaa0dd1dabcfed411bb28c)
+  - https://github.com/moosetk/sing-box-for-apple/pull/1 → `dev`，[`2ef0fbf`](https://github.com/moosetk/sing-box-for-apple/commit/2ef0fbfde04b0ea8384b8ce73e25b5de91f19f35)
+  - https://github.com/moosetk/sing-box/pull/6 → 发版前 libbox 字符串校验，[`4c34262c`](https://github.com/moosetk/sing-box/commit/4c34262c3448473686dd9bd74f993e77bd168101)
+  - https://github.com/moosetk/sing-box/pull/7 → 避免 macOS `strings|grep -q` SIGPIPE 误判，[`a6356a73`](https://github.com/moosetk/sing-box/commit/a6356a7332565295266f43f2fce76bf5cf42da35)
+  - https://github.com/moosetk/sing-box-for-android/pull/2 → `VERSION_NAME=1.15.0-alpha.16.1` / `VERSION_CODE=754`
+  - https://github.com/moosetk/sing-box-for-apple/pull/2 → `MARKETING_VERSION=1.15.0-alpha.16.1`
 
 ## 正式预发布
 
-### v1.15.0-alpha.16.1（进行中 / 即将发布）
+### v1.15.0-alpha.16.1（当前）
 
-- 目的：修复 Google TV / SFA 上 ZeroTier `applyNetworkConfig` 打日志时 `format.ToString` 对 `[]netip.Prefix` / `[]NetworkRoute` 的 `panic("unknown value")`。
-- 源码修复早已在 [`493cb6f9`](https://github.com/moosetk/sing-box/commit/493cb6f930f2b66a65b862f1cece54ed98df811b)（`formatAssignedAddresses` / `formatRouteTable`），且是 `v1.15.0-alpha.16` tag 的祖先。
-- **根因**：`v1.15.0-alpha.16` 挂载的是更早的 SFA Actions 制品（成功 run 在 `4c0c4200`，早于 `493cb6f9`），没有在含修复的 tip 上重编；发布的 APK 内 `libbox.so` 缺少 `assigned addresses:` / `route table:` 字符串。同次发布的 SFI deb 反而是在 `f6acf3cb`（已含修复）上编的，所以 SFI 本身已有该日志修复。
-- 对策：打新 tag `v1.15.0-alpha.16.1`（**不**移动 `v1.15.0-alpha.16`）；在含修复的 tip 上重跑 SFA / SFI；workflow 增加 libbox / Library 字符串校验；客户端版本 bump 到 `1.15.0-alpha.16.1`。
-- 客户端版本 bump：
-  - Android `feature/zerotier-sfa-abi`：`VERSION_NAME=1.15.0-alpha.16.1`，`VERSION_CODE=754`
-  - Apple `feature/zerotier-sfi-arm64-deb`：`MARKETING_VERSION=1.15.0-alpha.16.1`
-
-### v1.15.0-alpha.16（保留，勿重打 tag）
-
-- Tag：`v1.15.0-alpha.16`（annotated，指向 merge commit `28b1e3dd`）
-- 预发布：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.16
-- SFA 制品缺 ZeroTier 日志格式化修复（见上）；SFI 制品含修复。Release 资产继续保留。
+- Tag：`v1.15.0-alpha.16.1`（annotated，指向 `a6356a73`）
+- 预发布：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.16.1
+- 标题：`v1.15.0-alpha.16.1 (moosetk fork, ZeroTier log panic fix)`
+- 只附 SFA / SFI（未编 Linux / Windows / macOS 桌面 / SFM / tvOS / IPA / arm64e）。**未**移动 `v1.15.0-alpha.16`。
+- 构建：
+  - SFA：Actions run [`47478056327`](https://github.com/moosetk/sing-box/actions/runs/47478056327) @ `4c34262c`（含校验）
+  - SFI：Actions run [`47480299002`](https://github.com/moosetk/sing-box/actions/runs/47480299002) @ `a6356a73`（含校验）
+- 发布前本地核验：两枚 SFA APK 的 `lib/*/libbox.so` 与 SFI deb 的 `Library.framework/Library` 均含 `assigned addresses:`、`route table:`、`network MTU:`。
 
 | 资产 | 大小（字节） | SHA-256 |
 | --- | ---: | --- |
-| `SFA-1.15.0-alpha.16-arm64-v8a.apk` | 36,956,795 | `d806029766a93b733495a3a119776621aac712e75dcb7e66a997bb443d1294a8` |
-| `SFA-1.15.0-alpha.16-armeabi-v7a.apk` | 37,059,657 | `bfd9d05972f6e8547adbe32e5f1e6a938e265866e05251aa7f98316bb1a827aa` |
-| `SFI-1.15.0-alpha.16-iphoneos-arm64.deb` | 28,604,032 | `ae2ad0a4de40f6320537fd4b6f4f1bd5fd0c32f2dbb6e4f866ab3f6f3825f378` |
-| `SHA256SUMS` | 307 | `375e47256feb0bfd74677490e1e7f9763eae5eee4ac6e7c2110e527e9ee1e9e5` |
+| `SFA-1.15.0-alpha.16.1-arm64-v8a.apk` | 36,959,927 | `cdb50951ec743e59d538a6ea382a66c67dcfae227b06808aeaa4e5d6912030d7` |
+| `SFA-1.15.0-alpha.16.1-armeabi-v7a.apk` | 37,060,501 | `294bbe5e4a637645ede5fce79039a7771507de8e9be62501050ec9780e90b61c` |
+| `SFI-1.15.0-alpha.16.1-iphoneos-arm64.deb` | 28,596,396 | `3e6fb9f92b363e3502e24ce3a9c29671bcbb3f48fa152fdf8adc41405c682246` |
+| `SHA256SUMS` | 313 | （见 Release 附件） |
 
-包名仍是官方 `io.nekohasekai.sfa` 与 `io.nekohasekai.sfajb`。
+### v1.15.0-alpha.16（保留，勿重打 tag）
+
+- Tag：`v1.15.0-alpha.16`（annotated，指向 `28b1e3dd`）
+- 预发布：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.16
+- **根因说明**：该次挂载了更早的 SFA Actions 制品（成功 run 在 `4c0c4200`，早于日志修复 `493cb6f9`），故发布的 SFA `libbox.so` 缺少格式化日志字符串，Google TV 上会因 `format.ToString` panic 崩溃。同次 SFI 反而是在含修复的 tip 上编的。资产继续保留；请改用 `v1.15.0-alpha.16.1`。
+
+包名仍是官方 `io.nekohasekai.sfa` 与 `io.nekohasekai.sfajb`。SFA 为已签名 APK（v2/v3）。SFI 为 rootless `/var/jb`、`iphoneos-arm64`、`Depends: firmware (>= 15.0)` 的越狱 deb。
 
 ## 已完成的实现
 
@@ -54,11 +59,13 @@
 - 示例 identity_secret 占位：PR #4 → `db84b7e3`
 - 中间制品 1 天保留：PR #3 → `fd89c8b8`
 - 关闭官方 Build / Linux / Docker 自动触发：PR #5 → `39884c9b`
+- 发版前 libbox 字符串校验：PR #6 → `4c34262c`
+- 校验步骤改用 `grep -a` 避免 SIGPIPE：PR #7 → `a6356a73`
 
 ## 进行中
 
-发布 `v1.15.0-alpha.16.1`：workflow 校验 + 客户端版本 bump + 干净重编 SFA/SFI + 预发布。不要移动 `v1.15.0-alpha.16`。
+无。`v1.15.0-alpha.16.1` 已发布。不要移动 `v1.15.0-alpha.16`。
 
 ## 不要做
 
-不要 squash / rebase 已合并的历史。不要改官方 SFA / SFI 包名。不要删除或缩短正式 GitHub Release 资产的保留期。不要使用用户的 Mac 或 CloudAgent 来编 iOS。不要把未校验的旧 artifact 挂到新正式 Release。
+不要 squash / rebase 已合并的历史。不要改官方 SFA / SFI 包名。不要删除或缩短正式 GitHub Release 资产的保留期。不要使用用户的 Mac 或 CloudAgent 来编 iOS。不要把未校验的旧 artifact 挂到新正式 Release。不要擅自重跑官方完整 Build / Linux / Docker / Windows / macOS 矩阵。
