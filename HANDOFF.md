@@ -1,6 +1,6 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-05 08:50（Asia/Shanghai）。
+更新于 2026-12-05 08:54（Asia/Shanghai）。
 
 ## 仓库与 PR
 
@@ -47,13 +47,21 @@
 
 建议把完整的一行 `identity_secret` 写进配置（尤其是 SFA / SFI）。这些文档改动已由 https://github.com/moosetk/sing-box/pull/2 用 merge commit [`7098f24ccecbe0f8929c32d6d88c1275f8e05add`](https://github.com/moosetk/sing-box/commit/7098f24ccecbe0f8929c32d6d88c1275f8e05add) 合入 `testing`。该次只合并文档，没有打 tag，也没有发新版。已发布的 `v1.15.0-alpha.16` 不要重打同一 tag。
 
+## 示例：identity_secret 占位符
+
+`docs/examples/zerotier-tun.json` 与 `docs/examples/zerotier-socks.json` 已补上 `"identity_secret"` 占位字段。该改动由 https://github.com/moosetk/sing-box/pull/4 用 merge commit [`db84b7e3891fb699690efc1984d912cf15b9e416`](https://github.com/moosetk/sing-box/commit/db84b7e3891fb699690efc1984d912cf15b9e416) 合入 `testing`。该次只合并，没有打 tag，也没有发新版。
+
 ## CI：中间制品只保留一天
 
-`sfa-zerotier.yml`、`sfi-zerotier-deb.yml` 和 `docker.yml` 里的 `actions/upload-artifact` 本来就有 `retention-days: 1`。上游 `build.yml` 与 `linux.yml` 的中间制品上传步骤原先没有该字段，会落到 GitHub 默认的 90 天。已在分支 `ci/intermediate-artifact-retention-1-day` 上为这些步骤补上 `retention-days: 1`（含 `build.yml` 里名为 “Upload release artifact” 的 CI 制品，它只是用来组装包的 Actions artifact，不是 GitHub Release 资产）。PR 为 https://github.com/moosetk/sing-box/pull/3（合入 `testing`），**先不要合并**。不要改仓库级日志保留期（正式发版日志应继续保留），也不要动 `v1.15.0-alpha.16` 的 GitHub Release 资产。
+`sfa-zerotier.yml`、`sfi-zerotier-deb.yml` 和 `docker.yml` 里的 `actions/upload-artifact` 本来就有 `retention-days: 1`。上游 `build.yml` 与 `linux.yml` 的中间制品上传步骤原先没有该字段，会落到 GitHub 默认的 90 天。已由 https://github.com/moosetk/sing-box/pull/3 用 merge commit [`fd89c8b8fd4676989fc5b1e4e02516ff88d83be7`](https://github.com/moosetk/sing-box/commit/fd89c8b8fd4676989fc5b1e4e02516ff88d83be7) 合入 `testing`（含 `build.yml` 里名为 “Upload release artifact” 的 CI 制品，它只是用来组装包的 Actions artifact，不是 GitHub Release 资产）。不要改仓库级日志保留期（正式发版日志应继续保留），也不要动 `v1.15.0-alpha.16` 的 GitHub Release 资产。
+
+此 fork 只发 SFA（`armeabi-v7a`、`arm64-v8a`）和 SFI（`iphoneos-arm64` 越狱 deb）。官方 `Build` 工作流此前会在每次推送到 `testing` / `stable` / `unstable` 时自动跑全量矩阵，堆出用不到的 Linux / Windows / macOS 二进制、各 ABI libbox、桌面客户端等中间制品。`Build Linux Packages` 与 `Publish Docker Images` 会在发版时自动跑。已改为仅保留 `workflow_dispatch`（需要时仍可手动触发全量矩阵），PR 开向 `testing`，**先不要合并**。
+
+文档 PR #2 合并后触发的官方 Build run `47456138292` 留下的 16 个 90 天制品（`binary-*` / `libbox-*`）已删除。SFA / SFI 的 1 天制品与 `v1.15.0-alpha.16` 的 GitHub Release 资产未动。
 
 ## 进行中
 
-上述中间制品保留期 PR（未合并）。已发布的 `v1.15.0-alpha.16` 不要重打同一 tag。
+关闭官方 `Build` / Linux 包 / Docker 镜像的自动触发（未合并）。已发布的 `v1.15.0-alpha.16` 不要重打同一 tag。
 
 ## 不要做
 
