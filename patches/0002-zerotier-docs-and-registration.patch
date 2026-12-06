@@ -1,0 +1,1025 @@
+diff --git a/constant/proxy.go b/constant/proxy.go
+index 2993eb91..13e2a843 100644
+--- a/constant/proxy.go
++++ b/constant/proxy.go
+@@ -32,6 +32,7 @@ const (
+ 	TypeMASQUEClient       = "masque-client"
+ 	TypeMASQUEServer       = "masque-server"
+ 	TypeTailscale          = "tailscale"
++	TypeZeroTier           = "zerotier"
+ 	TypeTailcat            = "tailcat"
+ 	TypeCloudflared        = "cloudflared"
+ 	TypeDERP               = "derp"
+@@ -117,6 +118,8 @@ func ProxyDisplayName(proxyType string) string {
+ 		return "MASQUE Server"
+ 	case TypeTailscale:
+ 		return "Tailscale"
++	case TypeZeroTier:
++		return "ZeroTier"
+ 	case TypeTailcat:
+ 		return "Tailcat"
+ 	case TypeCloudflared:
+diff --git a/docs/configuration/endpoint/index.md b/docs/configuration/endpoint/index.md
+index 995109b1..1d930f94 100644
+--- a/docs/configuration/endpoint/index.md
++++ b/docs/configuration/endpoint/index.md
+@@ -23,6 +23,7 @@ An endpoint is a protocol with inbound and outbound behavior.
+ |------------------|-----------------------------------------|
+ | `wireguard`      | [WireGuard](./wireguard/)               |
+ | `tailscale`      | [Tailscale](./tailscale/)               |
++| `zerotier`       | [ZeroTier](./zerotier/)                 |
+ | `openconnect`    | [OpenConnect Client](./openconnect/)    |
+ | `openvpn-client` | [OpenVPN Client](./openvpn-client/)     |
+ | `openvpn-server` | [OpenVPN Server](./openvpn-server/)     |
+diff --git a/docs/configuration/endpoint/index.zh.md b/docs/configuration/endpoint/index.zh.md
+index 79fbcc83..ff4f5098 100644
+--- a/docs/configuration/endpoint/index.zh.md
++++ b/docs/configuration/endpoint/index.zh.md
+@@ -23,6 +23,7 @@
+ |------------------|-----------------------------------------|
+ | `wireguard`      | [WireGuard](./wireguard/)               |
+ | `tailscale`      | [Tailscale](./tailscale/)               |
++| `zerotier`       | [ZeroTier](./zerotier/)                 |
+ | `openconnect`    | [OpenConnect 客户端](./openconnect/)       |
+ | `openvpn-client` | [OpenVPN 客户端](./openvpn-client/)         |
+ | `openvpn-server` | [OpenVPN 服务器](./openvpn-server/)         |
+diff --git a/docs/configuration/endpoint/zerotier.md b/docs/configuration/endpoint/zerotier.md
+new file mode 100644
+index 00000000..2979c167
+--- /dev/null
++++ b/docs/configuration/endpoint/zerotier.md
+@@ -0,0 +1,215 @@
++---
++icon: material/new-box
++---
++
++!!! warning
++
++    ZeroTier endpoint support is included in this fork and requires rebuilding sing-box with `-tags with_zerotier`.
++    The protocol engine is [zerotier-go](https://github.com/MetaCubeX/zerotier-go) (MPL-2.0), used from a GPL-3.0 sing-box tree.
++
++### Structure
++
++```json
++{
++  "type": "zerotier",
++  "tag": "zt-ep",
++  "network_id": "0123456789abcdef",
++  "identity_secret": "",
++  "state_directory": "",
++  "moons": [
++    {
++      "world": "",
++      "seed": ""
++    }
++  ],
++  "planet": "",
++  "system_interface": false,
++  "system_interface_name": "",
++  "system_interface_mtu": 0,
++  "accept_routes": false,
++  "mtu": 0,
++  "physical_mtu": 0,
++  "listen_port": 0,
++  "secondary_port": 0,
++  "tcp_fallback_mode": "auto",
++  "tcp_fallback_relay": "",
++  "udp_timeout": "5m",
++  "low_bandwidth": false,
++  "encrypted_hello": false,
++
++  ... // Dial Fields
++}
++```
++
++### Fields
++
++#### network_id
++
++Required. The 16-digit hexadecimal ZeroTier network ID.
++
++#### identity_secret
++
++The full secret identity, in the same format as official ZeroTier `identity.secret`.
++
++**Recommended:** put this value in the profile so the identity persists with the config (especially on SFA and SFI). See [Generate and persist `identity_secret`](#generate-and-persist-identity_secret) for how to generate the key, edit the config, and how persistence works.
++
++If empty, an identity is loaded from `state_directory` or generated on first start and persisted there.
++
++A configured identity is not rotated after an identity collision.
++
++#### state_directory
++
++The directory where the ZeroTier identity and node state are stored (`identity.secret`, `identity.public`, and other node state).
++
++`zerotier` is used by default (resolved under the sing-box working directory, or an absolute / environment-expanded path such as `$HOME/.sing-box/zerotier`).
++
++The directory is created with permission `0700`. Multiple ZeroTier endpoints must not share the same directory.
++#### moons
++
++ZeroTier moons (orbits) to join. Each item requires:
++
++- `world`: moon world ID
++- `seed`: moon seed address
++
++#### planet
++
++Path to a private planet file. The built-in Earth planet is used by default.
++
++#### system_interface
++
++Create a system L3 TUN interface so the operating system and other processes can use the ZeroTier addresses and routes.
++
++This is not the TAP interface used by official ZeroTier One. Layer-2 ARP/NDP stays inside the userspace engine; the system device is a layer-3 TUN.
++
++When enabled, inbound connections are received by the kernel and are not routed through sing-box by default.
++
++#### system_interface_name
++
++Custom TUN interface name. By default, `zerotier` (or `utun` on macOS) will be used.
++
++#### system_interface_mtu
++
++Override the system TUN MTU. By default, the effective virtual-network MTU is used.
++
++#### accept_routes
++
++Accept extra managed routes from the network controller, including default routes.
++
++When disabled (default), only on-link reachability of assigned prefixes is used, so members in the same assigned subnet can still communicate.
++
++#### mtu
++
++Upper bound for the virtual-network MTU.
++
++By default, the controller MTU is used (or `2800` if unset), clamped to `1280-10000`.
++
++#### physical_mtu
++
++Physical UDP payload MTU. Defaults to `1432`. Allowed range: `510-10324`.
++
++#### listen_port
++
++Primary physical UDP listen port. `0` lets the engine choose a port.
++
++#### secondary_port
++
++Secondary physical UDP port. `0` lets the engine manage it.
++
++#### tcp_fallback_mode
++
++TCP relay fallback mode: `auto` (default), `force`, or `disable`.
++
++#### tcp_fallback_relay
++
++TCP fallback relay address. The engine default public relay is used when empty.
++
++#### udp_timeout
++
++UDP NAT expiration time for the userspace stack.
++
++`5m` will be used by default.
++
++#### low_bandwidth
++
++Enable the engine's low-bandwidth mode.
++
++#### encrypted_hello
++
++Enable encrypted ZeroTier hello messages.
++
++Dial fields such as `detour` and `bind_interface` apply only to physical ZeroTier traffic (planet/peer UDP and TCP fallback), not to virtual-network `DialContext`.
++
++## Generate and persist `identity_secret`
++
++Put the full one-line secret identity into the endpoint's `identity_secret` so the identity lives in the profile. This is the recommended way to keep the same identity on later starts, especially on SFA and SFI.
++
++### Format
++
++`identity_secret` must be the official ZeroTier colon-delimited secret form:
++
++`address:0:<public_hex>:<private_hex>`
++
++That is four fields. The public form has three fields (`address:0:<public_hex>`). If you paste the public form, sing-box rejects it because the private key is missing.
++
++Treat the value as a secret: do not share it, and do not commit it to a public repository.
++
++sing-box has **no** subcommand to generate an identity. Use one of the two methods below.
++
++### Method 1: official ZeroTier One `zerotier-idtool`
++
++If official ZeroTier One / `zerotier-idtool` is installed:
++
++```sh
++zerotier-idtool generate identity.secret identity.public
++```
++
++Then paste the one-line contents of `identity.secret` into `identity_secret`.
++
++### Method 2: let sing-box generate it once, then copy it into the config
++
++Leave `identity_secret` empty (or omit the field) and start sing-box once. It loads an identity from `state_directory`, or generates one on first start and writes it there. The default directory name is `zerotier` under the working directory. The secret file is `state_directory/identity.secret` (`identity.public` and other node state are also stored; the directory is created with permission `0700`).
++
++Copy that one-line file into the profile's `identity_secret`, then restart.
++
++### How to edit the config
++
++Add or replace the `identity_secret` field on the zerotier endpoint in the profile JSON (the CLI `-c` file, or the SFA / SFI profile JSON). The value below is a labeled placeholder, not a real secret:
++
++```json
++{
++  "type": "zerotier",
++  "tag": "zt-ep",
++  "network_id": "0123456789abcdef",
++  "identity_secret": "<paste the one-line contents of identity.secret here>"
++}
++```
++
++After it is in the profile, later starts use the same identity. The log line `using ZeroTier identity …` prints the identity address (the first field of the secret). If the network requires authorization, approve that address in ZeroTier Central (or your controller).
++
++### Persistence
++
++- `state_directory` still holds `identity.secret`, `identity.public`, and other node state (created `0700`). Multiple ZeroTier endpoints must not share a `state_directory`.
++- A configured `identity_secret` is not auto-rotated on identity collision.
++- SFA's default working path is `getExternalFilesDir(null)`, typically `/storage/emulated/0/Android/data/io.nekohasekai.sfa/files/`, so the default file is `.../files/zerotier/identity.secret`.
++- SFI's working path is the App Group `Library/Caches/Working/`, so the default file is under `.../Library/Caches/Working/zerotier/`. iOS may purge Caches, which is why putting `identity_secret` in the profile is the recommended way to keep the same identity.
++
++## Example and test instructions
++
++See the copy-paste configs and CLI steps in the repository:
++
++- [`docs/examples/zerotier.md`](../../examples/zerotier.md)
++- [`docs/examples/zerotier.zh.md`](../../examples/zerotier.zh.md)
++- [`docs/examples/zerotier-socks.json`](../../examples/zerotier-socks.json)
++- [`docs/examples/zerotier-tun.json`](../../examples/zerotier-tun.json)
++
++Build with `-tags with_zerotier`, replace the sample `network_id` and `10.144.0.0/16` with your ZeroTier network, put `identity_secret` in the profile as described above, start `sing-box run -c ...`, authorize the printed identity if the controller requires it, then:
++
++```sh
++curl --socks5 127.0.0.1:1080 http://10.144.0.2/
++```
++
++Or, with the tun example (typically requires root):
++
++```sh
++ping 10.144.0.2
++```
+diff --git a/docs/configuration/endpoint/zerotier.zh.md b/docs/configuration/endpoint/zerotier.zh.md
+new file mode 100644
+index 00000000..c2a502a5
+--- /dev/null
++++ b/docs/configuration/endpoint/zerotier.zh.md
+@@ -0,0 +1,215 @@
++---
++icon: material/new-box
++---
++
++!!! warning
++
++    ZeroTier 端点支持包含在本 fork 中，需要使用 `-tags with_zerotier` 重新编译 sing-box。
++    协议引擎为 [zerotier-go](https://github.com/MetaCubeX/zerotier-go)（MPL-2.0），在 GPL-3.0 的 sing-box 源码树中使用。
++
++### 结构
++
++```json
++{
++  "type": "zerotier",
++  "tag": "zt-ep",
++  "network_id": "0123456789abcdef",
++  "identity_secret": "",
++  "state_directory": "",
++  "moons": [
++    {
++      "world": "",
++      "seed": ""
++    }
++  ],
++  "planet": "",
++  "system_interface": false,
++  "system_interface_name": "",
++  "system_interface_mtu": 0,
++  "accept_routes": false,
++  "mtu": 0,
++  "physical_mtu": 0,
++  "listen_port": 0,
++  "secondary_port": 0,
++  "tcp_fallback_mode": "auto",
++  "tcp_fallback_relay": "",
++  "udp_timeout": "5m",
++  "low_bandwidth": false,
++  "encrypted_hello": false,
++
++  ... // 拨号字段
++}
++```
++
++### 字段
++
++#### network_id
++
++必填。16 位十六进制 ZeroTier 网络 ID。
++
++#### identity_secret
++
++完整的秘密身份，格式与官方 ZeroTier 的 `identity.secret` 相同。
++
++**建议**把该值写进配置，让身份随配置一起保存（尤其是在 SFA / SFI 上）。生成密钥、修改配置与持久化步骤见 [把 `identity_secret` 写入配置（推荐）](#把-identity_secret-写入配置推荐)。
++
++若为空，将从 `state_directory` 加载身份；若不存在，则在首次启动时生成并写入该目录。
++
++配置了该字段后，发生身份冲突时不会轮转身份。
++
++#### state_directory
++
++用于保存 ZeroTier 身份与节点状态的目录（包括 `identity.secret`、`identity.public` 及其它节点状态）。
++
++默认值为 `zerotier`（相对于 sing-box 工作目录解析，也可使用绝对路径或环境变量，例如 `$HOME/.sing-box/zerotier`）。
++
++该目录会以 `0700` 权限创建。多个 ZeroTier 端点不可共用同一目录。
++#### moons
++
++要加入的 ZeroTier Moon（Orbit）。每项需要：
++
++- `world`：Moon 的 world ID
++- `seed`：Moon 的 seed 地址
++
++#### planet
++
++私有 planet 文件路径。默认使用库内置的 Earth planet。
++
++#### system_interface
++
++创建系统 L3 TUN 接口，让操作系统和其他进程可以直接使用 ZeroTier 地址与路由。
++
++这不是官方 ZeroTier One 的 TAP 接口。二层 ARP/NDP 仍在用户态引擎内处理，系统设备是三层 TUN。
++
++启用后，入站连接默认由内核接收，不再进入 sing-box 路由。
++
++#### system_interface_name
++
++自定义 TUN 接口名。默认使用 `zerotier`（macOS 上为 `utun`）。
++
++#### system_interface_mtu
++
++覆盖系统 TUN 的 MTU。默认使用虚拟网的有效 MTU。
++
++#### accept_routes
++
++接受控制器下发的额外管理路由（包括默认路由）。
++
++默认关闭：仅使用已分配前缀上的直连可达性，同一分配子网内的成员仍可通信。
++
++#### mtu
++
++虚拟网 MTU 上限。
++
++默认使用控制器 MTU（若未下发则为 `2800`），并钳位到 `1280-10000`。
++
++#### physical_mtu
++
++物理 UDP 载荷 MTU。默认为 `1432`，范围为 `510-10324`。
++
++#### listen_port
++
++物理主 UDP 监听端口。`0` 表示由引擎自动选择。
++
++#### secondary_port
++
++物理次 UDP 端口。`0` 表示由引擎自行管理。
++
++#### tcp_fallback_mode
++
++TCP 中继回退模式：`auto`（默认）、`force` 或 `disable`。
++
++#### tcp_fallback_relay
++
++TCP 回退中继地址。为空时使用引擎默认的公共中继。
++
++#### udp_timeout
++
++用户态协议栈的 UDP NAT 过期时间。
++
++默认值为 `5m`。
++
++#### low_bandwidth
++
++启用引擎的低带宽模式。
++
++#### encrypted_hello
++
++启用加密的 ZeroTier hello 报文。
++
++`detour`、`bind_interface` 等拨号字段只影响 ZeroTier 的物理流量（planet/peer 的 UDP 与 TCP 回退），不影响虚拟网上的 `DialContext`。
++
++## 把 `identity_secret` 写入配置（推荐）
++
++建议把完整的一行秘密身份写进 ZeroTier 端点的 `identity_secret`，让身份随配置一起保存（CLI 的 `-c` 文件，或 SFA / SFI 的配置 JSON）。这样以后每次启动都会使用同一身份，也更适合在 SFA / SFI 上做持久化。
++
++### 密钥格式
++
++`identity_secret` 必须是官方 ZeroTier 的一行、冒号分隔的秘密形式：
++
++`address:0:<public_hex>:<private_hex>`
++
++共 4 段。只有 3 段的是公钥形式（`address:0:<public_hex>`）。如果只粘贴公钥形式，sing-box 会拒绝，因为缺少私钥。
++
++把该值当作秘密：不要分享，也不要提交到公开仓库。
++
++sing-box **没有** 生成身份的子命令，请用下面两种实际可用的方法之一。
++
++### 方法一：用官方 ZeroTier One 的 `zerotier-idtool`
++
++若已安装官方 ZeroTier One / `zerotier-idtool`：
++
++```sh
++zerotier-idtool generate identity.secret identity.public
++```
++
++然后把 `identity.secret` 的一整行内容粘贴到配置里的 `identity_secret`。
++
++### 方法二：先让 sing-box 生成，再拷进配置
++
++把 `identity_secret` 留空（或不写该字段），启动一次 sing-box。它会从 `state_directory` 加载身份；若不存在，则在首次启动时生成并写入该目录。默认目录名是工作目录下的 `zerotier`，秘密文件为 `state_directory/identity.secret`（同时会写入 `identity.public` 及其它节点状态，目录权限为 `0700`）。
++
++把该文件的一整行拷进配置的 `identity_secret`，然后重新启动。
++
++### 如何修改配置
++
++在配置 JSON 的 zerotier 端点上增加或替换 `identity_secret` 字段。下面的值只是占位符，不是真实密钥：
++
++```json
++{
++  "type": "zerotier",
++  "tag": "zt-ep",
++  "network_id": "0123456789abcdef",
++  "identity_secret": "<在此粘贴 identity.secret 的整行内容>"
++}
++```
++
++写入配置后，之后每次启动都会使用同一身份。日志中会出现 `using ZeroTier identity …`，其中的地址就是密钥第一段 `address`。若网络需要授权，请在 ZeroTier Central（或你的控制器）中批准该地址。
++
++### 持久化说明
++
++- 即使配置了 `identity_secret`，`state_directory` 仍会保存 `identity.secret`、`identity.public` 及其它节点状态（目录以 `0700` 创建）。多个 ZeroTier 端点不可共用同一 `state_directory`。
++- 配置了 `identity_secret` 后，发生身份冲突时不会自动轮转该身份。
++- SFA 的默认工作目录是 `getExternalFilesDir(null)`，通常为 `/storage/emulated/0/Android/data/io.nekohasekai.sfa/files/`，因此默认身份文件是 `.../files/zerotier/identity.secret`。
++- SFI 的工作目录是 App Group 下的 `Library/Caches/Working/`，因此默认身份文件在 `.../Library/Caches/Working/zerotier/`。iOS 可能清理 Caches，所以更推荐把 `identity_secret` 写进配置，以保持同一身份。
++
++## 示例与测试说明
++
++仓库中的可复制配置与命令行步骤：
++
++- [`docs/examples/zerotier.md`](../../examples/zerotier.md)
++- [`docs/examples/zerotier.zh.md`](../../examples/zerotier.zh.md)
++- [`docs/examples/zerotier-socks.json`](../../examples/zerotier-socks.json)
++- [`docs/examples/zerotier-tun.json`](../../examples/zerotier-tun.json)
++
++使用 `-tags with_zerotier` 编译，把示例里的 `network_id` 和 `10.144.0.0/16` 换成你的 ZeroTier 网络，并按上文把 `identity_secret` 写进配置，运行 `sing-box run -c ...`，若控制器需要授权，先批准日志中的身份，然后：
++
++```sh
++curl --socks5 127.0.0.1:1080 http://10.144.0.2/
++```
++
++或使用 tun 示例（通常需要 root）：
++
++```sh
++ping 10.144.0.2
++```
+diff --git a/docs/examples/zerotier-socks.json b/docs/examples/zerotier-socks.json
+new file mode 100644
+index 00000000..c90f1704
+--- /dev/null
++++ b/docs/examples/zerotier-socks.json
+@@ -0,0 +1,41 @@
++{
++  "log": {
++    "level": "info",
++    "timestamp": true
++  },
++  "inbounds": [
++    {
++      "type": "socks",
++      "tag": "socks-in",
++      "listen": "127.0.0.1",
++      "listen_port": 1080
++    }
++  ],
++  "endpoints": [
++    {
++      "type": "zerotier",
++      "tag": "zt-ep",
++      "network_id": "0123456789abcdef",
++      "identity_secret": "<paste the one-line contents of identity.secret here>",
++      "state_directory": "zerotier"
++    }
++  ],
++  "outbounds": [
++    {
++      "type": "direct",
++      "tag": "direct"
++    }
++  ],
++  "route": {
++    "rules": [
++      {
++        "ip_cidr": [
++          "10.144.0.0/16"
++        ],
++        "action": "route",
++        "outbound": "zt-ep"
++      }
++    ],
++    "final": "direct"
++  }
++}
+diff --git a/docs/examples/zerotier-tun.json b/docs/examples/zerotier-tun.json
+new file mode 100644
+index 00000000..6b661c52
+--- /dev/null
++++ b/docs/examples/zerotier-tun.json
+@@ -0,0 +1,44 @@
++{
++  "log": {
++    "level": "info",
++    "timestamp": true
++  },
++  "inbounds": [
++    {
++      "type": "tun",
++      "tag": "tun-in",
++      "address": [
++        "172.19.0.1/30"
++      ],
++      "auto_route": true,
++      "strict_route": true
++    }
++  ],
++  "endpoints": [
++    {
++      "type": "zerotier",
++      "tag": "zt-ep",
++      "network_id": "0123456789abcdef",
++      "identity_secret": "<paste the one-line contents of identity.secret here>",
++      "state_directory": "zerotier"
++    }
++  ],
++  "outbounds": [
++    {
++      "type": "direct",
++      "tag": "direct"
++    }
++  ],
++  "route": {
++    "rules": [
++      {
++        "ip_cidr": [
++          "10.144.0.0/16"
++        ],
++        "action": "route",
++        "outbound": "zt-ep"
++      }
++    ],
++    "final": "direct"
++  }
++}
+diff --git a/docs/examples/zerotier.md b/docs/examples/zerotier.md
+new file mode 100644
+index 00000000..2e686b78
+--- /dev/null
++++ b/docs/examples/zerotier.md
+@@ -0,0 +1,104 @@
++# ZeroTier endpoint example
++
++This fork needs a sing-box binary built with `-tags with_zerotier`. Replace
++`0123456789abcdef` and `10.144.0.0/16` with your ZeroTier network ID and
++managed IPv4 prefix (check ZeroTier Central if you are unsure).
++
++## Build
++
++From the repository root, using the official default tags plus `with_zerotier`
++(do not add `with_zerotier` to `release/DEFAULT_BUILD_TAGS_*` unless you intend
++to turn it on for every official default build):
++
++```sh
++go build -tags "with_zerotier,$(tr '\n' ',' < release/DEFAULT_BUILD_TAGS_OTHERS | sed 's/,$//')" \
++  -ldflags "-checklinkname=0" -o sing-box ./cmd/sing-box
++```
++
++## SOCKS inbound (TCP/UDP via the endpoint)
++
++1. Copy [zerotier-socks.json](zerotier-socks.json) and edit `network_id` and `ip_cidr`.
++2. Generate a ZeroTier identity and put the full one-line secret into the
++   endpoint's `identity_secret` (recommended so the identity lives in the
++   profile). See [Generate and persist `identity_secret`](../configuration/endpoint/zerotier.md#generate-and-persist-identity_secret).
++   The example JSON uses a labeled placeholder; replace
++   `<paste the one-line contents of identity.secret here>` with your one-line
++   `identity.secret`.
++3. Run:
++
++```sh
++./sing-box run -c docs/examples/zerotier-socks.json
++```
++
++4. Watch the log for `using ZeroTier identity …`. If the network requires
++   authorization, approve that identity address in ZeroTier Central (or your
++   controller). Wait for Info lines that list assigned addresses and the route
++   table.
++5. On another device already on the same ZeroTier network, run a reachable HTTP
++   service (for example at `10.144.0.2:80`). Then test from this machine:
++
++```sh
++curl --socks5 127.0.0.1:1080 http://10.144.0.2/
++```
++
++Traffic matching `10.144.0.0/16` is sent out through the `zt-ep` endpoint.
++Other destinations use `direct`.
++
++Inbound: if another ZeroTier member connects to this node's virtual IP, the
++userspace stack hands the connection to sing-box for inbound routing. With only
++a SOCKS inbound, those connections are not forwarded unless you add matching
++inbound/route rules (for example a `direct` inbound or a tun). For a first
++connectivity test, use the SOCKS outbound path above, or the tun example below.
++
++## TUN inbound (including ping)
++
++[zerotier-tun.json](zerotier-tun.json) adds a tun inbound so the OS can send
++traffic (including ICMP ping) into sing-box, which then splits ZeroTier
++prefixes to `zt-ep`. This typically requires root or the appropriate
++capability, and will change system routes (`auto_route`). Replace the
++`identity_secret` placeholder with your one-line `identity.secret`, and edit
++`network_id` and `ip_cidr`, as in the SOCKS example.
++
++```sh
++sudo ./sing-box run -c docs/examples/zerotier-tun.json
++ping 10.144.0.2
++```
++
++Alternatively, set `"system_interface": true` on the endpoint to create a
++system L3 TUN owned by ZeroTier. In that mode, the kernel (not sing-box)
++receives inbound connections on the ZeroTier addresses.
++
++## Persist the identity in the profile
++
++Putting `identity_secret` in the profile is recommended (especially on SFA and
++SFI). There is no `sing-box` subcommand to generate an identity. Either:
++
++```sh
++zerotier-idtool generate identity.secret identity.public
++```
++
++and paste the one-line contents of `identity.secret` into `identity_secret`, or
++start once with `identity_secret` empty, then copy `state_directory/identity.secret`
++(default `zerotier/identity.secret` under the working directory) into the config
++and restart.
++
++The secret form is `address:0:<public_hex>:<private_hex>` (four fields). The
++public form has three fields and will be rejected. Treat the value as a secret:
++do not share it or commit it to a public repo. After it is in the profile, later
++starts use the same identity. Authorize the first field (also logged as
++`using ZeroTier identity …`) in ZeroTier Central if the network requires it.
++
++`state_directory` still holds `identity.secret`, `identity.public`, and other
++node state (created `0700`). Multiple endpoints must not share a
++`state_directory`. A configured `identity_secret` is not auto-rotated on
++identity collision.
++
++On SFA the default working path is `getExternalFilesDir(null)`, typically
++`/storage/emulated/0/Android/data/io.nekohasekai.sfa/files/`, so the default
++file is `.../files/zerotier/identity.secret`. On SFI the working path is the
++App Group `Library/Caches/Working/`, so the default file is under
++`.../Library/Caches/Working/zerotier/`. iOS may purge Caches, which is why
++putting `identity_secret` in the profile is the recommended way to keep the
++same identity.
++
++A Chinese version of these steps is in [zerotier.zh.md](zerotier.zh.md).
+diff --git a/docs/examples/zerotier.zh.md b/docs/examples/zerotier.zh.md
+new file mode 100644
+index 00000000..a7410b01
+--- /dev/null
++++ b/docs/examples/zerotier.zh.md
+@@ -0,0 +1,66 @@
++# ZeroTier 端点示例
++
++本 fork 需要使用 `-tags with_zerotier` 编译的 sing-box。把示例里的
++`0123456789abcdef` 和 `10.144.0.0/16` 换成你的 ZeroTier 网络 ID 和已分配的
++IPv4 网段（可在 ZeroTier Central 中查看）。
++
++## 编译
++
++在仓库根目录，使用官方默认标签并加上 `with_zerotier`
++（不要把 `with_zerotier` 写进 `release/DEFAULT_BUILD_TAGS_*`，除非你打算让
++官方默认构建也打开该功能）：
++
++```sh
++go build -tags "with_zerotier,$(tr '\n' ',' < release/DEFAULT_BUILD_TAGS_OTHERS | sed 's/,$//')" \
++  -ldflags "-checklinkname=0" -o sing-box ./cmd/sing-box
++```
++
++## SOCKS 入站（经该端点转发 TCP/UDP）
++
++1. 复制 [zerotier-socks.json](zerotier-socks.json)，修改 `network_id` 和 `ip_cidr`。
++2. 生成 ZeroTier 身份，并把完整的一行秘密身份写进端点的 `identity_secret`（推荐，让身份随配置保存）。步骤见 [把 `identity_secret` 写入配置（推荐）](../configuration/endpoint/zerotier.zh.md#把-identity_secret-写入配置推荐)。示例 JSON 使用的是占位符，请把 `<paste the one-line contents of identity.secret here>` 替换成你自己的 `identity.secret` 整行内容。
++3. 运行：
++
++```sh
++./sing-box run -c docs/examples/zerotier-socks.json
++```
++
++4. 在日志中查找 `using ZeroTier identity …`。若网络需要授权，在 ZeroTier Central（或你的控制器）中批准该身份地址。等待 Info 日志列出已分配地址和路由表。
++5. 在同一 ZeroTier 网络中的另一台设备上运行可访问的 HTTP 服务（例如 `10.144.0.2:80`），然后在本机测试：
++
++```sh
++curl --socks5 127.0.0.1:1080 http://10.144.0.2/
++```
++
++匹配 `10.144.0.0/16` 的流量会经 `zt-ep` 端点送出，其它目的地走 `direct`。
++
++入站：若同一 ZeroTier 网络中的其它成员连接到本节点的虚拟 IP，用户态协议栈会把连接交给 sing-box 做入站路由。若只有 SOCKS 入站，这些连接默认不会被转发，除非你再添加匹配的入站/路由规则（例如 `direct` 入站或 tun）。第一次连通性测试建议用上面的 SOCKS 出站路径，或下面的 tun 示例。
++
++## TUN 入站（含 ping）
++
++[zerotier-tun.json](zerotier-tun.json) 增加 tun 入站，让操作系统把流量（包括 ICMP ping）送进 sing-box，再按 ZeroTier 网段分流到 `zt-ep`。这通常需要 root 或相应权限，并且会修改系统路由（`auto_route`）。与 SOCKS 示例一样，请把 `identity_secret` 占位符换成你的 `identity.secret` 整行内容，并修改 `network_id` 和 `ip_cidr`。
++
++```sh
++sudo ./sing-box run -c docs/examples/zerotier-tun.json
++ping 10.144.0.2
++```
++
++也可以在端点上设置 `"system_interface": true`，由 ZeroTier 创建系统 L3 TUN。该模式下，入站连接由内核（而不是 sing-box）接收。
++
++## 把身份写进配置以实现持久化
++
++建议把 `identity_secret` 写进配置（尤其是在 SFA / SFI 上）。sing-box **没有** 生成身份的子命令。可以用：
++
++```sh
++zerotier-idtool generate identity.secret identity.public
++```
++
++然后把 `identity.secret` 的一整行粘贴到 `identity_secret`；或者先把 `identity_secret` 留空启动一次，再把 `state_directory/identity.secret`（默认是工作目录下的 `zerotier/identity.secret`）拷进配置并重新启动。
++
++秘密形式为 `address:0:<public_hex>:<private_hex>`（4 段）。公钥形式只有 3 段，会被拒绝。把该值当作秘密：不要分享，也不要提交到公开仓库。写入配置后，之后每次启动都会使用同一身份。若网络需要授权，请在 ZeroTier Central 中批准第一段地址（日志中也会出现 `using ZeroTier identity …`）。
++
++`state_directory` 仍会保存 `identity.secret`、`identity.public` 及其它节点状态（目录权限 `0700`）。多个端点不可共用同一 `state_directory`。配置了 `identity_secret` 后，发生身份冲突时不会自动轮转该身份。
++
++SFA 的默认工作目录是 `getExternalFilesDir(null)`，通常为 `/storage/emulated/0/Android/data/io.nekohasekai.sfa/files/`，因此默认身份文件是 `.../files/zerotier/identity.secret`。SFI 的工作目录是 App Group 下的 `Library/Caches/Working/`，因此默认文件在 `.../Library/Caches/Working/zerotier/`。iOS 可能清理 Caches，所以更推荐把 `identity_secret` 写进配置，以保持同一身份。
++
++英文版见 [zerotier.md](zerotier.md)。
+diff --git a/docs/installation/build-from-source.md b/docs/installation/build-from-source.md
+index da78a12f..a5082127 100644
+--- a/docs/installation/build-from-source.md
++++ b/docs/installation/build-from-source.md
+@@ -62,6 +62,7 @@ go build -tags "tag_a tag_b" ./cmd/sing-box
+ | `with_gvisor`                      | :material-close:     | Build with gVisor support, required by the deprecated `gvisor` / `mixed` [Tun stacks](/configuration/inbound/tun#stack).                                                                                                                                                                   |
+ | `with_embedded_tor` (CGO required) | :material-close:️    | Build with embedded Tor support, see [Tor outbound](/configuration/outbound/tor/).                                                                                                                                                                                                                                             |
+ | `with_tailscale`                   | :material-check:     | Build with Tailscale support, see [Tailscale endpoint](/configuration/endpoint/tailscale).                                                                                                                                                                                                                                     |
++| `with_zerotier`                    |                      | Build with ZeroTier support, see [ZeroTier endpoint](/configuration/endpoint/zerotier).                                                                                                                                                                                                                                     |
+ | `with_ccm`                         | :material-check:     | Build with Claude Code Multiplexer service support.                                                                                                                                                                                                                                                                            |
+ | `with_ocm`                         | :material-check:     | Build with OpenAI Codex Multiplexer service support.                                                                                                                                                                                                                                                                           |
+ | `with_naive_outbound`              | :material-check:     | Build with NaiveProxy outbound support, see [NaiveProxy outbound](/configuration/outbound/naive/).                                                                                                                                                                                                                             |
+diff --git a/docs/installation/build-from-source.zh.md b/docs/installation/build-from-source.zh.md
+index 777abc34..75fedd2b 100644
+--- a/docs/installation/build-from-source.zh.md
++++ b/docs/installation/build-from-source.zh.md
+@@ -66,6 +66,7 @@ go build -tags "tag_a tag_b" ./cmd/sing-box
+ | `with_gvisor`                      | :material-close:  | 构建 gVisor 支持，已弃用的 `gvisor` / `mixed` [Tun 栈](/zh/configuration/inbound/tun#stack) 需要。                                                                                                                                                                   |
+ | `with_embedded_tor` (CGO required) | :material-close:️ | Build with embedded Tor support, see [Tor outbound](/zh/configuration/outbound/tor/).                                                                                                                                                                                                                                             |
+ | `with_tailscale`                   | :material-check:  | 构建 Tailscale 支持，参阅 [Tailscale 端点](/zh/configuration/endpoint/tailscale)。                                                                                                                                                                                                                                                         |
++| `with_zerotier`                    |                      | 编译时加入 ZeroTier 支持，参见 [ZeroTier 端点](/zh/configuration/endpoint/zerotier)。                                                                                                                                                                                                                                           |
+ | `with_ccm`                         | :material-check:  | 构建 Claude Code Multiplexer 服务支持。                                                                                                                                                                                                                                                                                              |
+ | `with_ocm`                         | :material-check:  | 构建 OpenAI Codex Multiplexer 服务支持。                                                                                                                                                                                                                                                                                             |
+ | `with_naive_outbound`              | :material-check:  | 构建 NaiveProxy 出站支持，参阅 [NaiveProxy 出站](/zh/configuration/outbound/naive/)。                                                                                                                                                                                                                                                         |
+diff --git a/docs/schema.json b/docs/schema.json
+index 4fdd9764..e8983a07 100644
+--- a/docs/schema.json
++++ b/docs/schema.json
+@@ -5204,6 +5204,187 @@
+             "type"
+           ],
+           "additionalProperties": false
++        },
++        {
++          "type": "object",
++          "properties": {
++            "type": {
++              "const": "zerotier"
++            },
++            "tag": {
++              "type": "string"
++            },
++            "detour": {
++              "type": "string",
++              "x-tag-reference": "outbound"
++            },
++            "bind_interface": {
++              "type": "string"
++            },
++            "inet4_bind_address": {
++              "$ref": "#/$defs/IPAddress"
++            },
++            "inet6_bind_address": {
++              "$ref": "#/$defs/IPAddress"
++            },
++            "bind_address_no_port": {
++              "type": "boolean"
++            },
++            "protect_path": {
++              "type": "string"
++            },
++            "routing_mark": {
++              "anyOf": [
++                {
++                  "type": "integer",
++                  "minimum": 0,
++                  "maximum": 4294967295
++                },
++                {
++                  "type": "string"
++                }
++              ]
++            },
++            "reuse_addr": {
++              "type": "boolean"
++            },
++            "netns": {
++              "type": "string",
++              "x-tag-reference": "network_namespace"
++            },
++            "connect_timeout": {
++              "$ref": "#/$defs/Duration"
++            },
++            "tcp_fast_open": {
++              "type": "boolean"
++            },
++            "tcp_multi_path": {
++              "type": "boolean"
++            },
++            "disable_tcp_keep_alive": {
++              "type": "boolean"
++            },
++            "tcp_keep_alive": {
++              "$ref": "#/$defs/Duration"
++            },
++            "tcp_keep_alive_interval": {
++              "$ref": "#/$defs/Duration"
++            },
++            "udp_fragment": {
++              "type": "boolean"
++            },
++            "domain_resolver": {
++              "$ref": "#/$defs/DomainResolver"
++            },
++            "network_strategy": {
++              "type": "string",
++              "enum": [
++                "default",
++                "fallback",
++                "hybrid"
++              ]
++            },
++            "network_type": {
++              "anyOf": [
++                {
++                  "$ref": "#/$defs/InterfaceType"
++                },
++                {
++                  "type": "array",
++                  "items": {
++                    "$ref": "#/$defs/InterfaceType"
++                  }
++                }
++              ]
++            },
++            "fallback_network_type": {
++              "anyOf": [
++                {
++                  "$ref": "#/$defs/InterfaceType"
++                },
++                {
++                  "type": "array",
++                  "items": {
++                    "$ref": "#/$defs/InterfaceType"
++                  }
++                }
++              ]
++            },
++            "fallback_delay": {
++              "$ref": "#/$defs/Duration"
++            },
++            "network_id": {
++              "type": "string"
++            },
++            "identity_secret": {
++              "type": "string"
++            },
++            "state_directory": {
++              "type": "string"
++            },
++            "moons": {
++              "type": "array",
++              "items": {
++                "$ref": "#/$defs/ZeroTierMoonOptions"
++              }
++            },
++            "planet": {
++              "type": "string"
++            },
++            "system_interface": {
++              "type": "boolean"
++            },
++            "system_interface_name": {
++              "type": "string"
++            },
++            "system_interface_mtu": {
++              "type": "integer",
++              "minimum": 0,
++              "maximum": 4294967295
++            },
++            "accept_routes": {
++              "type": "boolean"
++            },
++            "mtu": {
++              "type": "integer",
++              "minimum": 0,
++              "maximum": 4294967295
++            },
++            "physical_mtu": {
++              "type": "integer",
++              "minimum": 0,
++              "maximum": 4294967295
++            },
++            "listen_port": {
++              "type": "integer",
++              "minimum": 0,
++              "maximum": 65535
++            },
++            "secondary_port": {
++              "type": "integer",
++              "minimum": 0,
++              "maximum": 65535
++            },
++            "tcp_fallback_mode": {
++              "type": "string"
++            },
++            "tcp_fallback_relay": {
++              "type": "string"
++            },
++            "udp_timeout": {
++              "$ref": "#/$defs/UDPTimeout"
++            },
++            "low_bandwidth": {
++              "type": "boolean"
++            },
++            "encrypted_hello": {
++              "type": "boolean"
++            }
++          },
++          "required": [
++            "type"
++          ],
++          "additionalProperties": false
+         }
+       ]
+     },
+@@ -18218,6 +18399,18 @@
+         }
+       },
+       "additionalProperties": false
++    },
++    "ZeroTierMoonOptions": {
++      "type": "object",
++      "properties": {
++        "world": {
++          "type": "string"
++        },
++        "seed": {
++          "type": "string"
++        }
++      },
++      "additionalProperties": false
+     }
+   }
+ }
+diff --git a/include/registry.go b/include/registry.go
+index fbb398d1..cf756305 100644
+--- a/include/registry.go
++++ b/include/registry.go
+@@ -118,6 +118,7 @@ func EndpointRegistry() *endpoint.Registry {
+ 	registerOpenVPNEndpoints(registry)
+ 	masque.RegisterEndpoint(registry)
+ 	registerTailscaleEndpoint(registry)
++	registerZeroTierEndpoint(registry)
+ 
+ 	return registry
+ }
+diff --git a/mkdocs.yml b/mkdocs.yml
+index ecad4edd..87dbae72 100644
+--- a/mkdocs.yml
++++ b/mkdocs.yml
+@@ -155,6 +155,7 @@ nav:
+           - configuration/endpoint/index.md
+           - WireGuard: configuration/endpoint/wireguard.md
+           - Tailscale: configuration/endpoint/tailscale.md
++          - ZeroTier: configuration/endpoint/zerotier.md
+           - OpenConnect Client: configuration/endpoint/openconnect.md
+           - OpenVPN Client: configuration/endpoint/openvpn-client.md
+           - OpenVPN Server: configuration/endpoint/openvpn-server.md

@@ -1,0 +1,1956 @@
+diff --git a/include/zerotier.go b/include/zerotier.go
+new file mode 100644
+index 00000000..a7f1dae4
+--- /dev/null
++++ b/include/zerotier.go
+@@ -0,0 +1,12 @@
++//go:build with_zerotier
++
++package include
++
++import (
++	"github.com/sagernet/sing-box/adapter/endpoint"
++	"github.com/sagernet/sing-box/protocol/zerotier"
++)
++
++func registerZeroTierEndpoint(registry *endpoint.Registry) {
++	zerotier.RegisterEndpoint(registry)
++}
+diff --git a/include/zerotier_stub.go b/include/zerotier_stub.go
+new file mode 100644
+index 00000000..ca835778
+--- /dev/null
++++ b/include/zerotier_stub.go
+@@ -0,0 +1,20 @@
++//go:build !with_zerotier
++
++package include
++
++import (
++	"context"
++
++	"github.com/sagernet/sing-box/adapter"
++	"github.com/sagernet/sing-box/adapter/endpoint"
++	C "github.com/sagernet/sing-box/constant"
++	"github.com/sagernet/sing-box/log"
++	"github.com/sagernet/sing-box/option"
++	E "github.com/sagernet/sing/common/exceptions"
++)
++
++func registerZeroTierEndpoint(registry *endpoint.Registry) {
++	endpoint.Register[option.ZeroTierEndpointOptions](registry, C.TypeZeroTier, func(ctx context.Context, router adapter.Router, logger log.ContextLogger, tag string, options option.ZeroTierEndpointOptions) (adapter.Endpoint, error) {
++		return nil, E.New(`ZeroTier is not included in this build, rebuild with -tags with_zerotier`)
++	})
++}
+diff --git a/option/zerotier.go b/option/zerotier.go
+new file mode 100644
+index 00000000..ccada948
+--- /dev/null
++++ b/option/zerotier.go
+@@ -0,0 +1,28 @@
++package option
++
++type ZeroTierEndpointOptions struct {
++	DialerOptions
++	NetworkID           string                `json:"network_id"`
++	IdentitySecret      string                `json:"identity_secret,omitempty"`
++	StateDirectory      string                `json:"state_directory,omitempty"`
++	Moons               []ZeroTierMoonOptions `json:"moons,omitempty"`
++	Planet              string                `json:"planet,omitempty"`
++	SystemInterface     bool                  `json:"system_interface,omitempty"`
++	SystemInterfaceName string                `json:"system_interface_name,omitempty"`
++	SystemInterfaceMTU  uint32                `json:"system_interface_mtu,omitempty"`
++	AcceptRoutes        bool                  `json:"accept_routes,omitempty"`
++	MTU                 uint32                `json:"mtu,omitempty"`
++	PhysicalMTU         uint32                `json:"physical_mtu,omitempty"`
++	ListenPort          uint16                `json:"listen_port,omitempty"`
++	SecondaryPort       uint16                `json:"secondary_port,omitempty"`
++	TCPFallbackMode     string                `json:"tcp_fallback_mode,omitempty"`
++	TCPFallbackRelay    string                `json:"tcp_fallback_relay,omitempty"`
++	UDPTimeout          UDPTimeoutCompat      `json:"udp_timeout,omitempty"`
++	LowBandwidth        bool                  `json:"low_bandwidth,omitempty"`
++	EncryptedHello      bool                  `json:"encrypted_hello,omitempty"`
++}
++
++type ZeroTierMoonOptions struct {
++	World string `json:"world"`
++	Seed  string `json:"seed"`
++}
+diff --git a/protocol/zerotier/bridge.go b/protocol/zerotier/bridge.go
+new file mode 100644
+index 00000000..ea9f2f4f
+--- /dev/null
++++ b/protocol/zerotier/bridge.go
+@@ -0,0 +1,571 @@
++//go:build with_zerotier
++
++package zerotier
++
++import (
++	"fmt"
++	"net/netip"
++	"strings"
++	"syscall"
++	"time"
++
++	"github.com/metacubex/zerotier-go"
++	"github.com/sagernet/sing-box/common/dialer"
++	"github.com/sagernet/sing-box/option"
++	"github.com/sagernet/sing-box/service/oomkiller"
++	"github.com/sagernet/sing-tun"
++	"github.com/sagernet/sing-tun/gtcpip/header"
++	"github.com/sagernet/sing/common"
++	"github.com/sagernet/sing/common/buf"
++	E "github.com/sagernet/sing/common/exceptions"
++)
++
++const systemDeviceReadBufferSize = 65535 + tun.PacketOffset
++
++func (t *Endpoint) effectiveMTU(config zerotier.NetworkConfigData) uint32 {
++	mtu := config.MTU
++	switch {
++	case mtu == 0:
++		mtu = zerotier.DefaultNetworkMTU
++	case mtu < zerotier.MinNetworkMTU:
++		mtu = zerotier.MinNetworkMTU
++	case mtu > zerotier.MaxNetworkMTU:
++		mtu = zerotier.MaxNetworkMTU
++	}
++	if t.mtuLimit != 0 && t.mtuLimit < mtu {
++		mtu = t.mtuLimit
++	}
++	return mtu
++}
++
++func (t *Endpoint) linkConfig(config zerotier.NetworkConfigData, mtu uint32) zerotier.NetworkConfigData {
++	linkConfig := config
++	linkConfig.MTU = mtu
++	if !t.acceptRoutes {
++		linkConfig.Routes = nil
++	}
++	return linkConfig
++}
++
++func splitAssigned(assigned []netip.Prefix) (v4 []netip.Prefix, v6 []netip.Prefix, inet4 netip.Addr, inet6 netip.Addr) {
++	for _, prefix := range assigned {
++		addr := prefix.Addr().Unmap()
++		if addr.Is4() {
++			v4 = append(v4, netip.PrefixFrom(addr, prefix.Bits()))
++			if !inet4.IsValid() {
++				inet4 = addr
++			}
++		} else if addr.Is6() {
++			v6 = append(v6, netip.PrefixFrom(addr, prefix.Bits()))
++			if !inet6.IsValid() {
++				inet6 = addr
++			}
++		}
++	}
++	return
++}
++
++func (t *Endpoint) applyNetworkConfig(config zerotier.NetworkConfigData) error {
++	t.operationMu.Lock()
++	defer t.operationMu.Unlock()
++	if !t.started.Load() {
++		return E.New("ZeroTier is not ready yet")
++	}
++	t.stateMu.RLock()
++	ipLink := t.ipLink
++	oldConfig := t.currentConfig
++	oldMTU := t.currentMTU
++	t.stateMu.RUnlock()
++	if ipLink == nil {
++		return E.New("ZeroTier is not ready yet")
++	}
++	if len(config.Assigned) == 0 {
++		return E.New("ZeroTier controller assigned no managed addresses")
++	}
++	mtu := t.effectiveMTU(config)
++	if err := ipLink.ApplyNetworkConfig(t.linkConfig(config, mtu)); err != nil {
++		return err
++	}
++	replaceStack := !oldConfig.ManagedAddressesEqual(config) || oldMTU != mtu || (t.systemInterface && t.systemTun == nil) || (!t.systemInterface && t.stack == nil)
++	if t.systemInterface {
++		if err := t.applySystemInterface(config, mtu, replaceStack); err != nil {
++			return err
++		}
++	} else if replaceStack {
++		if err := t.replaceUserStack(config, mtu); err != nil {
++			return err
++		}
++	} else {
++		t.stateMu.Lock()
++		t.currentConfig = config
++		t.currentMTU = mtu
++		t.stateMu.Unlock()
++	}
++	t.networkReady.Store(true)
++	action := "joined"
++	if oldConfig.NetworkID != 0 {
++		action = "updated"
++	}
++	t.logger.Info("ZeroTier network ", formatNetworkID(config.NetworkID), " (", config.Name, ") ", action)
++	t.logger.Info("assigned addresses: ", formatAssignedAddresses(config.Assigned))
++	t.logger.Info("route table: ", formatRouteTable(config.Routes))
++	t.logger.Info("network MTU: ", mtu)
++	return nil
++}
++
++func (t *Endpoint) replaceUserStack(config zerotier.NetworkConfigData, mtu uint32) error {
++	v4, v6, inet4, inet6 := splitAssigned(config.Assigned)
++	memoryTun := tun.NewMemoryTun(tun.MemoryTunOptions{
++		MTU: int(mtu),
++		Outbound: func(packetBuffers []*buf.Buffer) {
++			t.writePacketsToZeroTier(packetBuffers)
++		},
++	})
++	stack, err := tun.NewGo(tun.StackOptions{
++		Context:         t.ctx,
++		Tun:             memoryTun,
++		TunOptions:      tun.Options{MTU: mtu, Inet4Address: v4, Inet6Address: v6},
++		UDPTimeout:      t.udpTimeout,
++		Handler:         t,
++		Logger:          t.logger,
++		InterfaceFinder: t.network.InterfaceFinder(),
++		MemoryPressure:  oomkiller.MemoryPressure(t.ctx),
++	})
++	if err != nil {
++		memoryTun.Close()
++		return err
++	}
++	if err = stack.Start(); err != nil {
++		stack.Close()
++		memoryTun.Close()
++		return err
++	}
++	t.stateMu.Lock()
++	oldStack := t.stack
++	oldMemoryTun := t.memoryTun
++	t.stack = stack
++	t.memoryTun = memoryTun
++	t.inet4Address = inet4
++	t.inet6Address = inet6
++	t.currentMTU = mtu
++	t.currentConfig = config
++	t.stateMu.Unlock()
++	if oldStack != nil {
++		_ = oldStack.Close()
++	}
++	if oldMemoryTun != nil {
++		_ = oldMemoryTun.Close()
++	}
++	return nil
++}
++
++func (t *Endpoint) writePacketsToZeroTier(packetBuffers []*buf.Buffer) {
++	defer buf.ReleaseMulti(packetBuffers)
++	t.stateMu.RLock()
++	ipLink := t.ipLink
++	t.stateMu.RUnlock()
++	if ipLink == nil {
++		return
++	}
++	for _, packetBuffer := range packetBuffers {
++		err := ipLink.WritePacket(packetBuffer.Bytes())
++		if err != nil {
++			t.logger.Debug(E.Cause(err, "write ZeroTier packet"))
++		}
++	}
++}
++
++func (t *Endpoint) deliverIPPacket(packet []byte) {
++	if len(packet) == 0 {
++		return
++	}
++	t.stateMu.RLock()
++	memoryTun := t.memoryTun
++	systemTun := t.systemTun
++	t.stateMu.RUnlock()
++	if memoryTun != nil {
++		_, err := memoryTun.WritePackets([][]byte{packet})
++		if err != nil && !E.IsClosed(err) {
++			t.logger.Debug(E.Cause(err, "write packet to user stack"))
++		}
++		return
++	}
++	if systemTun != nil {
++		err := t.writeSystemPackets(systemTun, [][]byte{packet})
++		if err != nil && !E.IsClosed(err) {
++			t.logger.Debug(E.Cause(err, "write packet to system interface"))
++		}
++	}
++}
++
++func (t *Endpoint) applySystemInterface(config zerotier.NetworkConfigData, mtu uint32, replace bool) error {
++	v4, v6, inet4, inet6 := splitAssigned(config.Assigned)
++	tunMTU := mtu
++	if t.systemInterfaceMTU != 0 {
++		tunMTU = t.systemInterfaceMTU
++	}
++	tunName := t.systemTunName
++	if tunName == "" {
++		tunName = t.systemInterfaceName
++		if tunName == "" {
++			tunName = tun.CalculateInterfaceName("zerotier")
++		}
++		t.systemTunName = tunName
++	}
++	var inet4Route, inet6Route []netip.Prefix
++	if t.acceptRoutes {
++		for _, route := range config.Routes {
++			if !route.Target.IsValid() {
++				continue
++			}
++			if route.Target.Addr().Is4() {
++				inet4Route = append(inet4Route, route.Target)
++			} else {
++				inet6Route = append(inet6Route, route.Target)
++			}
++		}
++	}
++	tunOptions := tun.Options{
++		Name:              tunName,
++		MTU:               tunMTU,
++		GSO:               true,
++		InterfaceScope:    true,
++		Inet4Address:      v4,
++		Inet6Address:      v6,
++		Inet4RouteAddress: inet4Route,
++		Inet6RouteAddress: inet6Route,
++		InterfaceMonitor:  t.network.InterfaceMonitor(),
++		InterfaceFinder:   t.network.InterfaceFinder(),
++		Logger:            t.logger,
++		DNSMode:           tun.DNSModeDisabled,
++	}
++	t.stateMu.RLock()
++	current := t.systemTun
++	t.stateMu.RUnlock()
++	if current != nil && !replace {
++		if err := current.UpdateRouteOptions(tunOptions); err == nil {
++			t.stateMu.Lock()
++			t.inet4Address = inet4
++			t.inet6Address = inet6
++			t.currentMTU = mtu
++			t.currentConfig = config
++			t.stateMu.Unlock()
++			return nil
++		}
++	}
++	systemTun, err := tun.New(tunOptions)
++	if err != nil {
++		return err
++	}
++	if err = systemTun.Start(); err != nil {
++		_ = systemTun.Close()
++		return err
++	}
++	systemDialer, err := dialer.NewDefault(t.ctx, option.DialerOptions{
++		AbstractDialerOptions: option.AbstractDialerOptions{
++			BindInterface: tunName,
++		},
++	})
++	if err != nil {
++		_ = systemTun.Close()
++		return err
++	}
++	readLoopDone := make(chan struct{})
++	t.stateMu.Lock()
++	oldTun := t.systemTun
++	oldDone := t.systemReadDone
++	t.systemTun = systemTun
++	t.systemDialer = systemDialer
++	t.systemReadDone = readLoopDone
++	t.inet4Address = inet4
++	t.inet6Address = inet6
++	t.currentMTU = mtu
++	t.currentConfig = config
++	t.stateMu.Unlock()
++	if oldTun != nil {
++		_ = oldTun.Close()
++		if oldDone != nil {
++			<-oldDone
++		}
++	}
++	go func() {
++		t.readSystemTun(systemTun, int(tunMTU))
++		close(readLoopDone)
++	}()
++	t.logger.Info("started system interface ", tunName)
++	return nil
++}
++
++func (t *Endpoint) readSystemTun(tunInterface tun.Tun, mtu int) {
++	linuxTUN, isLinuxTUN := tunInterface.(tun.LinuxTUN)
++	if isLinuxTUN && linuxTUN.BatchSize() > 1 {
++		t.readSystemTunLinux(linuxTUN, linuxTUN.BatchSize(), mtu)
++		return
++	}
++	darwinTUN, isDarwinTUN := tunInterface.(tun.DarwinTUN)
++	if isDarwinTUN {
++		t.readSystemTunDarwin(darwinTUN)
++		return
++	}
++	readBuffer := make([]byte, systemDeviceReadBufferSize)
++	for {
++		readN, err := tunInterface.Read(readBuffer)
++		if err != nil {
++			if E.IsClosed(err) {
++				return
++			}
++			t.logger.Error(E.Cause(err, "read system interface"))
++			return
++		}
++		if readN <= tun.PacketOffset {
++			continue
++		}
++		packet := make([]byte, readN-tun.PacketOffset)
++		copy(packet, readBuffer[tun.PacketOffset:readN])
++		t.writePacketsToZeroTier([]*buf.Buffer{buf.As(packet)})
++	}
++}
++
++func (t *Endpoint) readSystemTunLinux(tunInterface tun.LinuxTUN, batchSize int, mtu int) {
++	packetBuffers := make([]*buf.Buffer, batchSize)
++	readBuffers := make([][]byte, batchSize)
++	packetSizes := make([]int, batchSize)
++	outbound := make([]*buf.Buffer, 0, batchSize)
++	packetSize := mtu
++	for i := range packetBuffers {
++		packetBuffers[i] = buf.NewSize(packetSize)
++	}
++	defer buf.ReleaseMulti(packetBuffers)
++	for {
++		for i, packetBuffer := range packetBuffers {
++			packetBuffer.Reset()
++			readBuffers[i] = packetBuffer.FreeBytes()[:mtu]
++		}
++		packetCount, readErr := tunInterface.BatchRead(readBuffers, 0, packetSizes)
++		for i := range packetCount {
++			packetBuffers[i].Truncate(packetSizes[i])
++			outbound = append(outbound, packetBuffers[i])
++			packetBuffers[i] = buf.NewSize(packetSize)
++		}
++		if len(outbound) > 0 {
++			t.writePacketsToZeroTier(outbound)
++			clear(outbound)
++			outbound = outbound[:0]
++		}
++		if readErr != nil {
++			if E.IsClosed(readErr) {
++				return
++			}
++			t.logger.Error(E.Cause(readErr, "batch read system interface"))
++			return
++		}
++	}
++}
++
++func (t *Endpoint) readSystemTunDarwin(tunInterface tun.DarwinTUN) {
++	for {
++		packetBuffers, readErr := tunInterface.BatchRead(0, 0)
++		outbound := packetBuffers[:0]
++		for _, packetBuffer := range packetBuffers {
++			if packetBuffer.IsEmpty() {
++				packetBuffer.Release()
++				continue
++			}
++			outbound = append(outbound, packetBuffer)
++		}
++		if len(outbound) > 0 {
++			t.writePacketsToZeroTier(outbound)
++		}
++		if readErr != nil {
++			if E.IsClosed(readErr) || E.IsMulti(readErr, syscall.EBADF) {
++				return
++			}
++			t.logger.Error(E.Cause(readErr, "batch read system interface"))
++			return
++		}
++	}
++}
++
++func (t *Endpoint) writeSystemPackets(tunInterface tun.Tun, packets [][]byte) error {
++	if len(packets) == 0 {
++		return nil
++	}
++	linuxTUN, isLinuxTUN := tunInterface.(tun.LinuxTUN)
++	if isLinuxTUN {
++		headroom := linuxTUN.FrontHeadroom()
++		buffers := make([][]byte, len(packets))
++		var temporary []*buf.Buffer
++		for i, packet := range packets {
++			buffer := buf.NewSize(headroom + len(packet))
++			buffer.Resize(headroom, 0)
++			common.Must1(buffer.Write(packet))
++			buffer.ExtendHeader(headroom)
++			buffers[i] = buffer.Bytes()
++			temporary = append(temporary, buffer)
++		}
++		_, err := linuxTUN.BatchWrite(buffers, headroom)
++		buf.ReleaseMulti(temporary)
++		return err
++	}
++	darwinTUN, isDarwinTUN := tunInterface.(tun.DarwinTUN)
++	if isDarwinTUN {
++		buffers := make([]*buf.Buffer, len(packets))
++		for i, packet := range packets {
++			buffer := buf.NewSize(len(packet))
++			common.Must1(buffer.Write(packet))
++			buffers[i] = buffer
++		}
++		err := darwinTUN.BatchWrite(buffers)
++		buf.ReleaseMulti(buffers)
++		return err
++	}
++	for _, packet := range packets {
++		if tun.PacketOffset == 0 {
++			if _, err := tunInterface.Write(packet); err != nil {
++				return err
++			}
++			continue
++		}
++		writeBuffer := make([]byte, tun.PacketOffset+len(packet))
++		tun.PacketFillHeader(writeBuffer[:tun.PacketOffset], header.IPVersion(packet))
++		copy(writeBuffer[tun.PacketOffset:], packet)
++		if _, err := tunInterface.Write(writeBuffer); err != nil {
++			return err
++		}
++	}
++	return nil
++}
++
++func (t *Endpoint) runInboundFrames() {
++	batch := make([]zerotier.Frame, 0, frameBatchSize)
++	for {
++		select {
++		case <-t.loopCtx.Done():
++			return
++		case frame, ok := <-t.frameCh:
++			if !ok {
++				return
++			}
++			batch = append(batch, frame)
++			for len(batch) < frameBatchSize {
++				select {
++				case next := <-t.frameCh:
++					batch = append(batch, next)
++				default:
++					goto process
++				}
++			}
++		process:
++			t.processInboundFrames(batch)
++			batch = batch[:0]
++		}
++	}
++}
++
++func (t *Endpoint) processInboundFrames(frames []zerotier.Frame) {
++	for _, packet := range t.decodeInboundFrames(frames) {
++		t.deliverIPPacket(packet)
++	}
++}
++
++func (t *Endpoint) decodeInboundFrames(frames []zerotier.Frame) [][]byte {
++	t.stateMu.RLock()
++	ipLink := t.ipLink
++	t.stateMu.RUnlock()
++	if ipLink == nil {
++		return nil
++	}
++	var packets [][]byte
++	for _, frame := range frames {
++		packet, err := ipLink.HandleFrame(frame)
++		if err != nil {
++			t.logger.Debug(E.Cause(err, "handle ZeroTier frame"))
++			continue
++		}
++		if len(packet) > 0 {
++			packets = append(packets, packet)
++		}
++	}
++	return packets
++}
++
++func (t *Endpoint) runNetworkConfig() {
++	for {
++		select {
++		case <-t.loopCtx.Done():
++			return
++		case config, ok := <-t.configCh:
++			if !ok {
++				return
++			}
++			drain := true
++			for drain {
++				select {
++				case newer := <-t.configCh:
++					config = newer
++				default:
++					drain = false
++				}
++			}
++			if err := t.applyNetworkConfig(config); err != nil {
++				t.logger.Warn(E.Cause(err, "apply ZeroTier network configuration"))
++			}
++		}
++	}
++}
++
++func (t *Endpoint) enqueueFrame(frame zerotier.Frame) {
++	payload := frame.Payload
++	if len(payload) > 0 {
++		copied := make([]byte, len(payload))
++		copy(copied, payload)
++		frame.Payload = copied
++	}
++	select {
++	case t.frameCh <- frame:
++	default:
++		now := time.Now()
++		t.frameDropMu.Lock()
++		t.frameDropCount++
++		var dropped uint64
++		if t.frameDropLast.IsZero() || now.Sub(t.frameDropLast) >= frameDropLogInterval {
++			dropped = t.frameDropCount
++			t.frameDropCount = 0
++			t.frameDropLast = now
++		}
++		t.frameDropMu.Unlock()
++		if dropped != 0 {
++			t.logger.Warn("dropped ", dropped, " inbound frames because the bridge queue is full")
++		}
++	}
++}
++
++func formatAssignedAddresses(assigned []netip.Prefix) string {
++	if len(assigned) == 0 {
++		return "(none)"
++	}
++	parts := make([]string, 0, len(assigned))
++	for _, prefix := range assigned {
++		parts = append(parts, prefix.String())
++	}
++	return strings.Join(parts, ", ")
++}
++
++func formatRouteTable(routes []zerotier.NetworkRoute) string {
++	if len(routes) == 0 {
++		return "(none)"
++	}
++	parts := make([]string, 0, len(routes))
++	for _, route := range routes {
++		if route.Via.IsValid() {
++			parts = append(parts, route.Target.String()+" via "+route.Via.String())
++		} else {
++			parts = append(parts, route.Target.String())
++		}
++	}
++	return strings.Join(parts, ", ")
++}
++
++func formatNetworkID(networkID uint64) string {
++	return fmt.Sprintf("%016x", networkID)
++}
+diff --git a/protocol/zerotier/bridge_test.go b/protocol/zerotier/bridge_test.go
+new file mode 100644
+index 00000000..1d853b5a
+--- /dev/null
++++ b/protocol/zerotier/bridge_test.go
+@@ -0,0 +1,223 @@
++//go:build with_zerotier
++
++package zerotier
++
++import (
++	"bytes"
++	"context"
++	"net/netip"
++	"path/filepath"
++	"testing"
++	"time"
++
++	"github.com/metacubex/zerotier-go"
++	"github.com/metacubex/zerotier-go/iplink"
++	"github.com/sagernet/sing-box/log"
++)
++
++const testNetworkID = uint64(0x0123456789abcdef)
++
++type recordingFrameSender struct {
++	address zerotier.Address
++}
++
++func (s *recordingFrameSender) Address() zerotier.Address { return s.address }
++
++func (s *recordingFrameSender) SendFrame(uint64, zerotier.MAC, uint16, []byte) error {
++	return nil
++}
++
++func TestFormatHelpers(t *testing.T) {
++	t.Parallel()
++	if got := formatNetworkID(testNetworkID); got != "0123456789abcdef" {
++		t.Fatalf("formatNetworkID = %q", got)
++	}
++	if got := formatAssignedAddresses(nil); got != "(none)" {
++		t.Fatalf("empty assigned = %q", got)
++	}
++	assigned := []netip.Prefix{
++		netip.MustParsePrefix("10.144.0.10/16"),
++		netip.MustParsePrefix("fd00:1234::10/64"),
++	}
++	if got := formatAssignedAddresses(assigned); got != "10.144.0.10/16, fd00:1234::10/64" {
++		t.Fatalf("assigned = %q", got)
++	}
++	if got := formatRouteTable(nil); got != "(none)" {
++		t.Fatalf("empty routes = %q", got)
++	}
++	routes := []zerotier.NetworkRoute{
++		{Target: netip.MustParsePrefix("10.144.0.0/16")},
++		{Target: netip.MustParsePrefix("192.168.10.0/24"), Via: netip.MustParseAddr("10.144.0.1")},
++	}
++	if got := formatRouteTable(routes); got != "10.144.0.0/16, 192.168.10.0/24 via 10.144.0.1" {
++		t.Fatalf("routes = %q", got)
++	}
++}
++
++func TestSplitAssignedAndLinkConfig(t *testing.T) {
++	t.Parallel()
++	v4, v6, inet4, inet6 := splitAssigned([]netip.Prefix{
++		netip.MustParsePrefix("10.144.0.10/16"),
++		netip.MustParsePrefix("fd00:1234::10/64"),
++		netip.MustParsePrefix("10.144.0.11/16"),
++	})
++	if len(v4) != 2 || len(v6) != 1 || inet4.String() != "10.144.0.10" || inet6.String() != "fd00:1234::10" {
++		t.Fatalf("splitAssigned v4=%v v6=%v inet4=%s inet6=%s", v4, v6, inet4, inet6)
++	}
++	endpoint := &Endpoint{acceptRoutes: false, mtuLimit: 1400}
++	config := zerotier.NetworkConfigData{
++		MTU:      2800,
++		Assigned: []netip.Prefix{netip.MustParsePrefix("10.144.0.10/16")},
++		Routes:   []zerotier.NetworkRoute{{Target: netip.MustParsePrefix("0.0.0.0/0")}},
++	}
++	if mtu := endpoint.effectiveMTU(config); mtu != 1400 {
++		t.Fatalf("effectiveMTU = %d", mtu)
++	}
++	linkConfig := endpoint.linkConfig(config, 1400)
++	if linkConfig.MTU != 1400 || linkConfig.Routes != nil {
++		t.Fatalf("linkConfig = %+v", linkConfig)
++	}
++	endpoint.acceptRoutes = true
++	linkConfig = endpoint.linkConfig(config, 1400)
++	if len(linkConfig.Routes) != 1 {
++		t.Fatalf("accept_routes should keep controller routes: %+v", linkConfig.Routes)
++	}
++}
++
++func TestStateFSRejectsPathTraversal(t *testing.T) {
++	t.Parallel()
++	directory := t.TempDir()
++	store := newStateFS(context.Background(), directory)
++	if _, err := store.resolve("../identity.secret"); err == nil {
++		t.Fatal("expected traversal to be rejected")
++	}
++	path, err := store.resolve("identity.secret")
++	if err != nil {
++		t.Fatal(err)
++	}
++	if filepath.Dir(path) != directory || filepath.Base(path) != "identity.secret" {
++		t.Fatalf("resolve path = %s", path)
++	}
++	if err = store.WriteFile("identity.secret", []byte("secret"), 0o600); err != nil {
++		t.Fatal(err)
++	}
++	file, err := store.Open("identity.secret")
++	if err != nil {
++		t.Fatal(err)
++	}
++	_ = file.Close()
++	if err = store.Remove("identity.secret"); err != nil {
++		t.Fatal(err)
++	}
++}
++
++func TestEnqueueFrameCopiesPayload(t *testing.T) {
++	t.Parallel()
++	endpoint := &Endpoint{
++		frameCh: make(chan zerotier.Frame, 1),
++	}
++	payload := []byte{0x45, 0x00, 0x00, 0x14}
++	endpoint.enqueueFrame(zerotier.Frame{NetworkID: testNetworkID, EtherType: zerotier.EtherTypeIPv4, Payload: payload})
++	payload[0] = 0xff
++	frame := <-endpoint.frameCh
++	if bytes.Equal(frame.Payload, payload) || !bytes.Equal(frame.Payload, []byte{0x45, 0x00, 0x00, 0x14}) {
++		t.Fatalf("payload was not copied: %x", frame.Payload)
++	}
++}
++
++func TestHandleFrameKeepsL2InIPLinkAndReturnsL3(t *testing.T) {
++	t.Parallel()
++	link, err := iplink.New(testNetworkID, &recordingFrameSender{address: zerotier.NewAddress(0x0f1b56d269)})
++	if err != nil {
++		t.Fatal(err)
++	}
++	if err = link.ApplyNetworkConfig(zerotier.NetworkConfigData{
++		NetworkID: testNetworkID,
++		Assigned:  []netip.Prefix{netip.MustParsePrefix("10.144.0.10/16")},
++	}); err != nil {
++		t.Fatal(err)
++	}
++
++	ipv4Payload := []byte{0x45, 0, 0, 20, 0, 0, 0, 0, 64, 1, 0, 0, 10, 144, 0, 1, 10, 144, 0, 10}
++	packet, err := link.HandleFrame(zerotier.Frame{NetworkID: testNetworkID, EtherType: zerotier.EtherTypeIPv4, Payload: ipv4Payload})
++	if err != nil || !bytes.Equal(packet, ipv4Payload) {
++		t.Fatalf("IPv4 packet=%x err=%v", packet, err)
++	}
++
++	packet, err = link.HandleFrame(zerotier.Frame{NetworkID: testNetworkID + 1, EtherType: zerotier.EtherTypeIPv4, Payload: ipv4Payload})
++	if err != nil || packet != nil {
++		t.Fatalf("foreign network packet=%x err=%v", packet, err)
++	}
++
++	// ARP stays in iplink (L2). A short ARP payload should not be forwarded as L3.
++	packet, err = link.HandleFrame(zerotier.Frame{NetworkID: testNetworkID, EtherType: zerotier.EtherTypeARP, Payload: make([]byte, 28)})
++	if err != nil {
++		t.Fatalf("ARP HandleFrame error: %v", err)
++	}
++	if len(packet) != 0 {
++		t.Fatalf("ARP frame should not enter the L3 stack, packet=%x", packet)
++	}
++}
++
++func TestProcessInboundFramesDeliversIPv4Only(t *testing.T) {
++	t.Parallel()
++	link, err := iplink.New(testNetworkID, &recordingFrameSender{address: zerotier.NewAddress(0x0f1b56d269)})
++	if err != nil {
++		t.Fatal(err)
++	}
++	if err = link.ApplyNetworkConfig(zerotier.NetworkConfigData{
++		NetworkID: testNetworkID,
++		Assigned:  []netip.Prefix{netip.MustParsePrefix("10.144.0.10/16")},
++	}); err != nil {
++		t.Fatal(err)
++	}
++	endpoint := &Endpoint{ipLink: link, logger: nopTestLogger()}
++	ipv4Payload := []byte{0x45, 0, 0, 20, 0, 0, 0, 0, 64, 1, 0, 0, 10, 144, 0, 1, 10, 144, 0, 10}
++	frames := []zerotier.Frame{
++		{NetworkID: testNetworkID, EtherType: zerotier.EtherTypeIPv4, Payload: ipv4Payload},
++		{NetworkID: testNetworkID, EtherType: zerotier.EtherTypeARP, Payload: make([]byte, 28)},
++		{NetworkID: testNetworkID + 1, EtherType: zerotier.EtherTypeIPv4, Payload: ipv4Payload},
++	}
++	packets := endpoint.decodeInboundFrames(frames)
++	if len(packets) != 1 || !bytes.Equal(packets[0], ipv4Payload) {
++		t.Fatalf("decodeInboundFrames=%v", packets)
++	}
++}
++
++func TestCloseStopsFrameAndConfigLoops(t *testing.T) {
++	endpoint := &Endpoint{
++		ctx:      context.Background(),
++		frameCh:  make(chan zerotier.Frame, 1),
++		configCh: make(chan zerotier.NetworkConfigData, 1),
++	}
++	endpoint.loopCtx, endpoint.loopCancel = context.WithCancel(context.Background())
++	endpoint.workers.Add(2)
++	go func() {
++		defer endpoint.workers.Done()
++		endpoint.runInboundFrames()
++	}()
++	go func() {
++		defer endpoint.workers.Done()
++		endpoint.runNetworkConfig()
++	}()
++	done := make(chan struct{})
++	go func() {
++		if err := endpoint.close(); err != nil {
++			t.Errorf("close: %v", err)
++		}
++		// second close must not block
++		if err := endpoint.close(); err != nil {
++			t.Errorf("second close: %v", err)
++		}
++		close(done)
++	}()
++	select {
++	case <-done:
++	case <-time.After(2 * time.Second):
++		t.Fatal("close did not stop frame/config loops")
++	}
++}
++
++func nopTestLogger() log.ContextLogger {
++	return log.NewNOPFactory().Logger()
++}
+diff --git a/protocol/zerotier/config_test.go b/protocol/zerotier/config_test.go
+new file mode 100644
+index 00000000..071c72fe
+--- /dev/null
++++ b/protocol/zerotier/config_test.go
+@@ -0,0 +1,119 @@
++//go:build with_zerotier
++
++package zerotier
++
++import (
++	"context"
++	"testing"
++
++	C "github.com/sagernet/sing-box/constant"
++	"github.com/sagernet/sing-box/log"
++	"github.com/sagernet/sing-box/option"
++	"github.com/sagernet/sing/common/json"
++	"github.com/sagernet/sing/service"
++)
++
++type stubEndpointOptionsRegistry struct{}
++
++func (stubEndpointOptionsRegistry) OptionTypes() []string {
++	return []string{C.TypeZeroTier}
++}
++
++func (stubEndpointOptionsRegistry) CreateOptions(endpointType string) (any, bool) {
++	if endpointType == C.TypeZeroTier {
++		return new(option.ZeroTierEndpointOptions), true
++	}
++	return nil, false
++}
++
++func endpointParseContext() context.Context {
++	return service.ContextWith[option.EndpointOptionsRegistry](context.Background(), stubEndpointOptionsRegistry{})
++}
++
++func parseEndpointJSON(t *testing.T, content string) option.Endpoint {
++	t.Helper()
++	var endpoint option.Endpoint
++	err := json.UnmarshalContext(endpointParseContext(), []byte(content), &endpoint)
++	if err != nil {
++		t.Fatalf("unmarshal endpoint: %v", err)
++	}
++	return endpoint
++}
++
++func TestParseZeroTierEndpointOptions(t *testing.T) {
++	t.Parallel()
++	endpoint := parseEndpointJSON(t, `{
++		"type": "zerotier",
++		"tag": "zt-ep",
++		"network_id": "0123456789abcdef",
++		"state_directory": "zerotier-state",
++		"accept_routes": true,
++		"mtu": 1400,
++		"moons": [{"world": "ffffffffffffffff", "seed": "aabbccddee"}]
++	}`)
++	if endpoint.Type != C.TypeZeroTier || endpoint.Tag != "zt-ep" {
++		t.Fatalf("type/tag = %s/%s", endpoint.Type, endpoint.Tag)
++	}
++	options, ok := endpoint.Options.(*option.ZeroTierEndpointOptions)
++	if !ok {
++		t.Fatalf("options type %T", endpoint.Options)
++	}
++	if options.NetworkID != "0123456789abcdef" {
++		t.Fatalf("network_id = %q", options.NetworkID)
++	}
++	if options.StateDirectory != "zerotier-state" || !options.AcceptRoutes || options.MTU != 1400 {
++		t.Fatalf("unexpected options: %+v", options)
++	}
++	if len(options.Moons) != 1 || options.Moons[0].World != "ffffffffffffffff" || options.Moons[0].Seed != "aabbccddee" {
++		t.Fatalf("moons = %+v", options.Moons)
++	}
++}
++
++func TestParseZeroTierEndpointRejectsUnknownType(t *testing.T) {
++	t.Parallel()
++	var endpoint option.Endpoint
++	err := json.UnmarshalContext(endpointParseContext(), []byte(`{"type":"tailscale","tag":"ts"}`), &endpoint)
++	if err == nil {
++		t.Fatal("expected unknown type error")
++	}
++}
++
++func TestNewEndpointValidatesConfig(t *testing.T) {
++	t.Parallel()
++	logger := log.NewNOPFactory().Logger()
++	ctx := context.Background()
++
++	_, err := NewEndpoint(ctx, nil, logger, "zt-ep", option.ZeroTierEndpointOptions{})
++	if err == nil {
++		t.Fatal("expected missing network_id error")
++	}
++
++	_, err = NewEndpoint(ctx, nil, logger, "zt-ep", option.ZeroTierEndpointOptions{NetworkID: "not-a-network-id"})
++	if err == nil {
++		t.Fatal("expected invalid network_id error")
++	}
++
++	_, err = NewEndpoint(ctx, nil, logger, "zt-ep", option.ZeroTierEndpointOptions{
++		NetworkID:      "0123456789abcdef",
++		IdentitySecret: "not-an-identity",
++	})
++	if err == nil {
++		t.Fatal("expected invalid identity_secret error")
++	}
++
++	_, err = NewEndpoint(ctx, nil, logger, "zt-ep", option.ZeroTierEndpointOptions{
++		NetworkID: "0123456789abcdef",
++		MTU:       1,
++	})
++	if err == nil {
++		t.Fatal("expected invalid mtu error")
++	}
++
++	_, err = NewEndpoint(ctx, nil, logger, "zt-ep", option.ZeroTierEndpointOptions{
++		NetworkID: "0123456789abcdef",
++		Moons:     []option.ZeroTierMoonOptions{{World: "bad", Seed: "also-bad"}},
++	})
++	if err == nil {
++		t.Fatal("expected invalid moon error")
++	}
++}
+diff --git a/protocol/zerotier/endpoint.go b/protocol/zerotier/endpoint.go
+new file mode 100644
+index 00000000..c3bdbbfb
+--- /dev/null
++++ b/protocol/zerotier/endpoint.go
+@@ -0,0 +1,668 @@
++//go:build with_zerotier
++
++package zerotier
++
++import (
++	"context"
++	"net"
++	"net/netip"
++	"os"
++	"path/filepath"
++	"sync"
++	"sync/atomic"
++	"time"
++
++	"github.com/metacubex/zerotier-go"
++	"github.com/metacubex/zerotier-go/iplink"
++	zttransport "github.com/metacubex/zerotier-go/transport"
++	"github.com/sagernet/sing-box/adapter"
++	"github.com/sagernet/sing-box/adapter/endpoint"
++	"github.com/sagernet/sing-box/common/dialer"
++	"github.com/sagernet/sing-box/common/iponly"
++	C "github.com/sagernet/sing-box/constant"
++	"github.com/sagernet/sing-box/log"
++	"github.com/sagernet/sing-box/option"
++	"github.com/sagernet/sing-tun"
++	"github.com/sagernet/sing/common/bufio"
++	E "github.com/sagernet/sing/common/exceptions"
++	"github.com/sagernet/sing/common/logger"
++	M "github.com/sagernet/sing/common/metadata"
++	N "github.com/sagernet/sing/common/network"
++	"github.com/sagernet/sing/service"
++	"github.com/sagernet/sing/service/filemanager"
++)
++
++const (
++	defaultStateDirectory  = "zerotier"
++	frameQueueSize         = 2048
++	frameBatchSize         = 64
++	frameDropLogInterval   = 10 * time.Second
++	identityCollisionRetry = 30 * time.Second
++)
++
++var (
++	_ adapter.Endpoint     = (*Endpoint)(nil)
++	_ tun.Handler          = (*Endpoint)(nil)
++	_ tun.Port             = (*Endpoint)(nil)
++	_ tun.PortWithUpstream = (*Endpoint)(nil)
++	_ N.Dialer             = (*Endpoint)(nil)
++)
++
++type moonConfig struct {
++	world uint64
++	seed  zerotier.Address
++}
++
++type Endpoint struct {
++	endpoint.Adapter
++	ctx            context.Context
++	router         adapter.Router
++	logger         logger.ContextLogger
++	dnsRouter      adapter.DNSRouter
++	network        adapter.NetworkManager
++	queryOptions   adapter.DNSQueryOptions
++	detour         string
++	outboundDialer N.Dialer
++	bindInterface  string
++
++	networkID             uint64
++	configuredIdentity    zerotier.Identity
++	hasConfiguredIdentity bool
++	planet                *zerotier.World
++	moons                 []moonConfig
++	stateDirectory        string
++	stateStore            zerotier.StateStore
++	systemInterface       bool
++	systemInterfaceName   string
++	systemInterfaceMTU    uint32
++	acceptRoutes          bool
++	mtuLimit              uint32
++	physicalMTU           int
++	listenPort            int
++	secondaryPort         int
++	tcpFallbackMode       zttransport.TCPFallbackMode
++	tcpFallbackRelay      string
++	udpTimeout            time.Duration
++	lowBandwidth          bool
++	encryptedHello        bool
++
++	operationMu sync.Mutex
++	started     atomic.Bool
++
++	frameCh  chan zerotier.Frame
++	configCh chan zerotier.NetworkConfigData
++
++	loopCtx       context.Context
++	loopCancel    context.CancelFunc
++	runtimeCancel context.CancelFunc
++	workers       sync.WaitGroup
++
++	stateMu        sync.RWMutex
++	node           *zerotier.Node
++	ipLink         *iplink.Link
++	wire           *zttransport.Transport
++	memoryTun      *tun.MemoryTun
++	stack          *tun.Go
++	systemTun      tun.Tun
++	systemDialer   *dialer.DefaultDialer
++	systemReadDone chan struct{}
++	systemTunName  string
++	inet4Address   netip.Addr
++	inet6Address   netip.Addr
++	currentMTU     uint32
++	currentConfig  zerotier.NetworkConfigData
++	networkReady   atomic.Bool
++
++	returnAccess sync.Mutex
++	returnPath   tun.Return
++
++	frameDropMu    sync.Mutex
++	frameDropCount uint64
++	frameDropLast  time.Time
++
++	identityCollisionRetryAt time.Time
++	closeOnce                sync.Once
++}
++
++func RegisterEndpoint(registry *endpoint.Registry) {
++	endpoint.Register[option.ZeroTierEndpointOptions](registry, C.TypeZeroTier, NewEndpoint)
++}
++
++func NewEndpoint(ctx context.Context, router adapter.Router, logger log.ContextLogger, tag string, options option.ZeroTierEndpointOptions) (adapter.Endpoint, error) {
++	if options.NetworkID == "" {
++		return nil, E.New("missing ZeroTier network_id")
++	}
++	networkID, err := zerotier.ParseNetworkID(options.NetworkID)
++	if err != nil {
++		return nil, E.Cause(err, "parse network_id")
++	}
++	var configuredIdentity zerotier.Identity
++	var hasConfiguredIdentity bool
++	if options.IdentitySecret != "" {
++		configuredIdentity, err = zerotier.ParseIdentity(options.IdentitySecret)
++		if err != nil {
++			return nil, E.Cause(err, "parse identity_secret")
++		}
++		if !configuredIdentity.HasPrivate() {
++			return nil, E.Cause(zerotier.ErrPrivateKey, "identity_secret must contain private keys")
++		}
++		if err = configuredIdentity.Validate(); err != nil {
++			return nil, E.Cause(err, "validate identity_secret")
++		}
++		hasConfiguredIdentity = true
++	}
++	if options.MTU != 0 && (options.MTU < zerotier.MinNetworkMTU || options.MTU > zerotier.MaxNetworkMTU) {
++		return nil, E.New("mtu must be between ", zerotier.MinNetworkMTU, " and ", zerotier.MaxNetworkMTU)
++	}
++	if options.PhysicalMTU != 0 && (options.PhysicalMTU < zerotier.MinPhysicalMTU || options.PhysicalMTU > zerotier.MaxPhysicalMTU) {
++		return nil, E.New("physical_mtu must be between ", zerotier.MinPhysicalMTU, " and ", zerotier.MaxPhysicalMTU)
++	}
++	tcpFallbackMode, err := zttransport.ParseTCPFallbackMode(options.TCPFallbackMode)
++	if err != nil {
++		return nil, err
++	}
++	var moons []moonConfig
++	for _, moon := range options.Moons {
++		world, seed, parseErr := zerotier.ParseOrbit(moon.World, moon.Seed)
++		if parseErr != nil {
++			return nil, E.Cause(parseErr, "parse moon")
++		}
++		moons = append(moons, moonConfig{world: world, seed: seed})
++	}
++	var planet *zerotier.World
++	if options.Planet != "" {
++		planetPath := filemanager.BasePath(ctx, os.ExpandEnv(options.Planet))
++		planetPath, _ = filepath.Abs(planetPath)
++		planetData, readErr := filemanager.ReadFile(ctx, planetPath)
++		if readErr != nil {
++			return nil, E.Cause(readErr, "read planet file")
++		}
++		parsedPlanet, parseErr := zerotier.ParsePlanet(planetData)
++		if parseErr != nil {
++			return nil, E.Cause(parseErr, "parse planet file")
++		}
++		planet = &parsedPlanet
++	}
++	stateDirectory := options.StateDirectory
++	if stateDirectory == "" {
++		stateDirectory = defaultStateDirectory
++	}
++	stateDirectory = filemanager.BasePath(ctx, os.ExpandEnv(stateDirectory))
++	stateDirectory, _ = filepath.Abs(stateDirectory)
++	udpTimeout := time.Duration(options.UDPTimeout)
++	if udpTimeout == 0 {
++		udpTimeout = C.UDPTimeout
++	}
++	outboundDialer, err := dialer.NewWithOptions(dialer.Options{
++		Context:          ctx,
++		Options:          options.DialerOptions,
++		RemoteIsDomain:   true,
++		ResolverOnDetour: true,
++		NewDialer:        true,
++	})
++	if err != nil {
++		return nil, err
++	}
++	var queryOptions adapter.DNSQueryOptions
++	if resolveDialer, isResolveDialer := outboundDialer.(dialer.ResolveDialer); isResolveDialer {
++		queryOptions = resolveDialer.QueryOptions()
++	}
++	return &Endpoint{
++		Adapter:               endpoint.NewAdapterWithDialerOptions(C.TypeZeroTier, tag, []string{N.NetworkTCP, N.NetworkUDP}, options.DialerOptions),
++		ctx:                   ctx,
++		router:                router,
++		logger:                logger,
++		dnsRouter:             service.FromContext[adapter.DNSRouter](ctx),
++		network:               service.FromContext[adapter.NetworkManager](ctx),
++		queryOptions:          queryOptions,
++		detour:                options.Detour,
++		outboundDialer:        outboundDialer,
++		bindInterface:         options.BindInterface,
++		networkID:             networkID,
++		configuredIdentity:    configuredIdentity,
++		hasConfiguredIdentity: hasConfiguredIdentity,
++		planet:                planet,
++		moons:                 moons,
++		stateDirectory:        stateDirectory,
++		systemInterface:       options.SystemInterface,
++		systemInterfaceName:   options.SystemInterfaceName,
++		systemInterfaceMTU:    options.SystemInterfaceMTU,
++		acceptRoutes:          options.AcceptRoutes,
++		mtuLimit:              options.MTU,
++		physicalMTU:           int(options.PhysicalMTU),
++		listenPort:            int(options.ListenPort),
++		secondaryPort:         int(options.SecondaryPort),
++		tcpFallbackMode:       tcpFallbackMode,
++		tcpFallbackRelay:      options.TCPFallbackRelay,
++		udpTimeout:            udpTimeout,
++		lowBandwidth:          options.LowBandwidth,
++		encryptedHello:        options.EncryptedHello,
++		frameCh:               make(chan zerotier.Frame, frameQueueSize),
++		configCh:              make(chan zerotier.NetworkConfigData, 8),
++	}, nil
++}
++
++func (t *Endpoint) Start(stage adapter.StartStage, scope *adapter.Scope) error {
++	switch stage {
++	case adapter.StartStateInitialize:
++		if err := filemanager.MkdirAll(t.ctx, t.stateDirectory, 0o700); err != nil {
++			return E.Cause(err, "create state directory")
++		}
++		store, err := zerotier.NewFileStore(newStateFS(t.ctx, t.stateDirectory))
++		if err != nil {
++			return E.Cause(err, "create state store")
++		}
++		t.stateStore = store
++	case adapter.StartStateStart:
++		return nil
++	case adapter.StartStatePostStart:
++		if err := t.postStart(); err != nil {
++			return err
++		}
++		scope.Add(t.close)
++	}
++	return nil
++}
++
++func (t *Endpoint) postStart() error {
++	t.operationMu.Lock()
++	defer t.operationMu.Unlock()
++	if err := t.startRuntimeLocked(); err != nil {
++		return err
++	}
++	t.loopCtx, t.loopCancel = context.WithCancel(t.ctx)
++	t.workers.Add(2)
++	go func() {
++		defer t.workers.Done()
++		t.runInboundFrames()
++	}()
++	go func() {
++		defer t.workers.Done()
++		t.runNetworkConfig()
++	}()
++	t.started.Store(true)
++	return nil
++}
++
++func (t *Endpoint) startRuntimeLocked() error {
++	if !t.identityCollisionRetryAt.IsZero() {
++		retryAfter := time.Until(t.identityCollisionRetryAt)
++		if retryAfter > 0 {
++			return E.New("configured ZeroTier identity ", t.configuredIdentity.Address(), " can retry in ", retryAfter.Round(time.Second), ": ", zerotier.ErrIdentityCollision)
++		}
++		t.identityCollisionRetryAt = time.Time{}
++	}
++	wireConfig := zttransport.Config{
++		Dialer:           wireDialer{dialer: t.outboundDialer},
++		Interfaces:       transportInterfaces(t.network),
++		InterfaceName:    t.bindInterface,
++		SharedUDP:        t.detour == "",
++		PrimaryPort:      t.listenPort,
++		SecondaryPort:    t.secondaryPort,
++		TCPFallbackMode:  t.tcpFallbackMode,
++		TCPFallbackRelay: t.tcpFallbackRelay,
++		Log:              transportLog(t.logger),
++	}
++	wire, err := zttransport.New(wireConfig)
++	if err != nil {
++		return err
++	}
++	runtimeCtx, runtimeCancel := context.WithCancel(t.ctx)
++	node, err := zerotier.NewNode(zerotier.NodeConfig{
++		Identity:       t.configuredIdentity,
++		Store:          t.stateStore,
++		Sender:         wire,
++		Planet:         t.planet,
++		PhysicalMTU:    t.physicalMTU,
++		LowBandwidth:   t.lowBandwidth,
++		EncryptedHello: t.encryptedHello,
++		DirectPaths:    wire.DirectPaths,
++		OnEvent: func(event zerotier.Event) {
++			t.handleNodeEvent(event)
++		},
++		OnNetworkConfig: func(config zerotier.NetworkConfigData) {
++			t.enqueueNetworkConfig(config)
++		},
++		OnFrame: func(frame zerotier.Frame) {
++			t.enqueueFrame(frame)
++		},
++	})
++	if err != nil {
++		runtimeCancel()
++		_ = wire.Close()
++		return err
++	}
++	ipLink, err := iplink.New(t.networkID, node)
++	if err != nil {
++		runtimeCancel()
++		_ = wire.Close()
++		_ = node.Close()
++		return err
++	}
++	t.stateMu.Lock()
++	t.node = node
++	t.ipLink = ipLink
++	t.wire = wire
++	t.runtimeCancel = runtimeCancel
++	t.stateMu.Unlock()
++	if err = wire.Start(runtimeCtx, node); err != nil {
++		t.shutdownRuntimeLocked()
++		return err
++	}
++	for _, moon := range t.moons {
++		if err = node.Orbit(moon.world, moon.seed); err != nil {
++			t.shutdownRuntimeLocked()
++			return E.Cause(err, "orbit world ", formatNetworkID(moon.world))
++		}
++	}
++	if err = node.Join(t.networkID); err != nil {
++		t.shutdownRuntimeLocked()
++		return err
++	}
++	t.workers.Add(2)
++	go func() {
++		defer t.workers.Done()
++		node.RunBackgroundTasks(runtimeCtx)
++	}()
++	go func() {
++		defer t.workers.Done()
++		ipLink.RunBackgroundTasks(runtimeCtx)
++	}()
++	t.logger.Info("using ZeroTier identity ", node.Address(), "; identity and node state are persisted in the state directory")
++	if len(t.moons) > 0 {
++		t.logger.Info("orbited ", len(t.moons), " configured moon(s)")
++	}
++	t.logger.Info("ZeroTier node ", node.Address(), " starting on network ", formatNetworkID(t.networkID))
++	return nil
++}
++
++func (t *Endpoint) shutdownRuntimeLocked() {
++	t.networkReady.Store(false)
++	t.stateMu.Lock()
++	runtimeCancel := t.runtimeCancel
++	wire := t.wire
++	node := t.node
++	stack := t.stack
++	memoryTun := t.memoryTun
++	systemTun := t.systemTun
++	readDone := t.systemReadDone
++	t.runtimeCancel = nil
++	t.wire = nil
++	t.node = nil
++	t.ipLink = nil
++	t.stack = nil
++	t.memoryTun = nil
++	t.systemTun = nil
++	t.systemDialer = nil
++	t.systemReadDone = nil
++	t.stateMu.Unlock()
++	if runtimeCancel != nil {
++		runtimeCancel()
++	}
++	if wire != nil {
++		_ = wire.Close()
++		wire.Wait()
++	}
++	if node != nil {
++		_ = node.Close()
++	}
++	if systemTun != nil {
++		_ = systemTun.Close()
++		if readDone != nil {
++			<-readDone
++		}
++	}
++	if stack != nil {
++		_ = stack.Close()
++	}
++	if memoryTun != nil {
++		_ = memoryTun.Close()
++	}
++}
++
++func (t *Endpoint) close() error {
++	var err error
++	t.closeOnce.Do(func() {
++		t.operationMu.Lock()
++		defer t.operationMu.Unlock()
++		t.started.Store(false)
++		if t.loopCancel != nil {
++			t.loopCancel()
++		}
++		t.shutdownRuntimeLocked()
++		t.workers.Wait()
++	})
++	return err
++}
++
++func (t *Endpoint) enqueueNetworkConfig(config zerotier.NetworkConfigData) {
++	t.stateMu.RLock()
++	node := t.node
++	t.stateMu.RUnlock()
++	if node == nil {
++		return
++	}
++	network, ok := node.Network(t.networkID)
++	if !ok || network.Status != zerotier.NetworkStatusOK || !network.Config.Equal(config) {
++		return
++	}
++	select {
++	case t.configCh <- config:
++	default:
++		select {
++		case <-t.configCh:
++		default:
++		}
++		select {
++		case t.configCh <- config:
++		default:
++		}
++	}
++}
++
++func (t *Endpoint) handleNodeEvent(event zerotier.Event) {
++	switch event.Type {
++	case zerotier.EventNodeUp:
++		t.logger.Info("node ", event.NodeAddress, " initialized; authorize this ID on network ", formatNetworkID(t.networkID))
++	case zerotier.EventNodeOnline:
++		t.logger.Info("node ", event.NodeAddress, " is online via ", event.Endpoint)
++	case zerotier.EventNodeOffline:
++		t.logger.Warn("node ", event.NodeAddress, " is offline")
++	case zerotier.EventNodeIdentityCollision:
++		t.logger.Error("identity collision for node ", event.NodeAddress)
++		go t.recoverIdentityCollision()
++	case zerotier.EventNetworkConfigReady:
++		t.logger.Info("network ", formatNetworkID(event.NetworkID), " controller configuration accepted")
++	case zerotier.EventNetworkConfigChanged:
++		t.logger.Debug("network ", formatNetworkID(event.NetworkID), " controller configuration update accepted")
++	case zerotier.EventNetworkAccessDenied:
++		t.networkReady.Store(false)
++		t.logger.Warn("network ", formatNetworkID(event.NetworkID), " access denied")
++	case zerotier.EventNetworkNotFound:
++		t.networkReady.Store(false)
++		t.logger.Warn("network ", formatNetworkID(event.NetworkID), " not found or controller unsupported")
++	case zerotier.EventNetworkAuthenticationRequired:
++		authURL, err := event.Authentication.LoginURL()
++		if err != nil {
++			t.logger.Warn("network ", formatNetworkID(event.NetworkID), " authentication required: ", err)
++			return
++		}
++		t.logger.Info("network ", formatNetworkID(event.NetworkID), " authentication required; complete login at ", authURL)
++	case zerotier.EventNetworkLeft:
++		t.networkReady.Store(false)
++		t.logger.Warn("network ", formatNetworkID(event.NetworkID), " was left")
++	}
++}
++
++func (t *Endpoint) recoverIdentityCollision() {
++	t.operationMu.Lock()
++	defer t.operationMu.Unlock()
++	if !t.started.Load() {
++		return
++	}
++	if t.hasConfiguredIdentity {
++		t.identityCollisionRetryAt = time.Now().Add(identityCollisionRetry)
++		t.logger.Error("configured identity ", t.configuredIdentity.Address(), " collided and cannot be rotated; retry after ", identityCollisionRetry)
++		return
++	}
++	t.logger.Warn("rotating auto-generated identity after collision")
++	t.shutdownRuntimeLocked()
++	if err := zerotier.RotateIdentityState(t.stateStore); err != nil {
++		t.logger.Error(E.Cause(err, "rotate identity state"))
++		return
++	}
++	if err := t.startRuntimeLocked(); err != nil {
++		t.logger.Error(E.Cause(err, "restart after identity rotation"))
++	}
++}
++
++func (t *Endpoint) DialContext(ctx context.Context, network string, destination M.Socksaddr) (net.Conn, error) {
++	switch network {
++	case N.NetworkTCP:
++		t.logger.InfoContext(ctx, "outbound connection to ", destination)
++	case N.NetworkUDP:
++		t.logger.InfoContext(ctx, "outbound packet connection to ", destination)
++	}
++	if !t.started.Load() || !t.networkReady.Load() {
++		return nil, E.New("ZeroTier is not ready yet")
++	}
++	if destination.IsDomain() {
++		destinationAddresses, err := t.dnsRouter.Lookup(ctx, destination.Fqdn, adapter.DNSQueryOptions{})
++		if err != nil {
++			return nil, err
++		}
++		return N.DialSerial(ctx, t, network, destination, destinationAddresses)
++	}
++	t.stateMu.RLock()
++	systemDialer := t.systemDialer
++	stack := t.stack
++	ipLink := t.ipLink
++	inet4Address := t.inet4Address
++	inet6Address := t.inet6Address
++	t.stateMu.RUnlock()
++	if systemDialer != nil {
++		return systemDialer.DialContext(ctx, network, destination)
++	}
++	if ipLink != nil {
++		if err := ipLink.ValidateDestination(destination.Addr); err != nil {
++			return nil, err
++		}
++	}
++	if stack == nil {
++		return nil, E.New("ZeroTier is not ready yet")
++	}
++	local := inet4Address
++	if destination.IsIPv6() {
++		local = inet6Address
++	}
++	if !local.IsValid() {
++		return nil, E.New("missing ZeroTier address for ", destination)
++	}
++	switch N.NetworkName(network) {
++	case N.NetworkTCP:
++		return stack.DialTCP(ctx, local, destination.AddrPort())
++	case N.NetworkUDP:
++		return stack.DialUDP(netip.AddrPortFrom(local, 0), destination.AddrPort())
++	default:
++		return nil, E.Extend(N.ErrUnknownNetwork, network)
++	}
++}
++
++func (t *Endpoint) listenPacketWithAddress(ctx context.Context, destination M.Socksaddr) (net.PacketConn, error) {
++	if !t.started.Load() || !t.networkReady.Load() {
++		return nil, E.New("ZeroTier is not ready yet")
++	}
++	t.stateMu.RLock()
++	systemDialer := t.systemDialer
++	stack := t.stack
++	ipLink := t.ipLink
++	inet4Address := t.inet4Address
++	inet6Address := t.inet6Address
++	t.stateMu.RUnlock()
++	if systemDialer != nil {
++		return systemDialer.ListenPacket(ctx, destination)
++	}
++	if ipLink != nil && destination.IsIP() {
++		if err := ipLink.ValidateDestination(destination.Addr); err != nil {
++			return nil, err
++		}
++	}
++	if stack == nil {
++		return nil, E.New("ZeroTier is not ready yet")
++	}
++	local := inet4Address
++	if destination.IsIPv6() {
++		local = inet6Address
++	}
++	if !local.IsValid() {
++		return nil, E.New("missing ZeroTier address for ", destination)
++	}
++	return stack.ListenUDP(netip.AddrPortFrom(local, 0))
++}
++
++func (t *Endpoint) ListenPacket(ctx context.Context, destination M.Socksaddr) (net.PacketConn, error) {
++	t.logger.InfoContext(ctx, "outbound packet connection to ", destination)
++	if destination.IsDomain() {
++		destinationAddresses, err := t.dnsRouter.Lookup(ctx, destination.Fqdn, adapter.DNSQueryOptions{})
++		if err != nil {
++			return nil, err
++		}
++		var errors []error
++		for _, address := range destinationAddresses {
++			packetConn, packetErr := t.listenPacketWithAddress(ctx, M.SocksaddrFrom(address, destination.Port))
++			if packetErr == nil {
++				return bufio.NewNATPacketConn(bufio.NewPacketConn(iponly.NewPacketConn(t.logger, packetConn)), M.SocksaddrFrom(address, destination.Port), destination), nil
++			}
++			errors = append(errors, packetErr)
++		}
++		return nil, E.Errors(errors...)
++	}
++	packetConn, err := t.listenPacketWithAddress(ctx, destination)
++	if err != nil {
++		return nil, err
++	}
++	return iponly.NewPacketConn(t.logger, packetConn), nil
++}
++
++func (t *Endpoint) NewConnectionEx(_ context.Context, conn net.Conn, source M.Socksaddr, destination M.Socksaddr, onClose N.CloseHandlerFunc) {
++	ctx := log.ContextWithNewID(t.ctx)
++	var metadata adapter.InboundContext
++	metadata.Inbound = t.Tag()
++	metadata.InboundType = t.Type()
++	metadata.Source = source
++	addr4, addr6 := t.PortAddresses()
++	switch destination.Addr {
++	case addr4:
++		destination.Addr = netip.AddrFrom4([4]uint8{127, 0, 0, 1})
++	case addr6:
++		destination.Addr = netip.IPv6Loopback()
++	}
++	metadata.Destination = destination
++	t.logger.InfoContext(ctx, "inbound connection from ", source)
++	t.logger.InfoContext(ctx, "inbound connection to ", metadata.Destination)
++	t.router.RouteConnectionEx(ctx, conn, metadata, onClose)
++}
++
++func (t *Endpoint) NewPacketConnectionEx(_ context.Context, conn N.PacketConn, source M.Socksaddr, destination M.Socksaddr, onClose N.CloseHandlerFunc) {
++	ctx := log.ContextWithNewID(t.ctx)
++	var metadata adapter.InboundContext
++	metadata.Inbound = t.Tag()
++	metadata.InboundType = t.Type()
++	metadata.Source = source
++	originDestination := destination
++	addr4, addr6 := t.PortAddresses()
++	switch destination.Addr {
++	case addr4:
++		destination.Addr = netip.AddrFrom4([4]uint8{127, 0, 0, 1})
++	case addr6:
++		destination.Addr = netip.IPv6Loopback()
++	}
++	if destination != originDestination {
++		metadata.OriginDestination = originDestination
++		conn = bufio.NewNATPacketConn(bufio.NewNetPacketConn(conn), originDestination, destination)
++	}
++	metadata.Destination = destination
++	t.logger.InfoContext(ctx, "inbound packet connection from ", source)
++	t.logger.InfoContext(ctx, "inbound packet connection to ", metadata.Destination)
++	t.router.RoutePacketConnectionEx(ctx, conn, metadata, onClose)
++}
+diff --git a/protocol/zerotier/port.go b/protocol/zerotier/port.go
+new file mode 100644
+index 00000000..f16cd43d
+--- /dev/null
++++ b/protocol/zerotier/port.go
+@@ -0,0 +1,134 @@
++//go:build with_zerotier
++
++package zerotier
++
++import (
++	"net/netip"
++
++	"github.com/sagernet/sing-box/adapter"
++	C "github.com/sagernet/sing-box/constant"
++	"github.com/sagernet/sing-box/log"
++	"github.com/sagernet/sing-tun"
++	"github.com/sagernet/sing-tun/gtcpip/header"
++	E "github.com/sagernet/sing/common/exceptions"
++	M "github.com/sagernet/sing/common/metadata"
++	N "github.com/sagernet/sing/common/network"
++)
++
++func (t *Endpoint) PortAddresses() (netip.Addr, netip.Addr) {
++	t.stateMu.RLock()
++	defer t.stateMu.RUnlock()
++	return t.inet4Address, t.inet6Address
++}
++
++func (t *Endpoint) PortMTU() uint32 {
++	t.stateMu.RLock()
++	defer t.stateMu.RUnlock()
++	if t.systemInterface {
++		if t.systemInterfaceMTU != 0 {
++			return t.systemInterfaceMTU
++		}
++	}
++	if t.currentMTU != 0 {
++		return t.currentMTU
++	}
++	return 0
++}
++
++func (t *Endpoint) UpstreamPort() any {
++	t.stateMu.RLock()
++	defer t.stateMu.RUnlock()
++	return t.stack
++}
++
++func (t *Endpoint) JudgeFlow(network uint8, source netip.AddrPort, destination netip.AddrPort, firstPacket []byte) tun.FlowVerdict {
++	inet4Address, inet6Address := t.PortAddresses()
++	if destination.Addr() == inet4Address || destination.Addr() == inet6Address {
++		if t.systemInterface {
++			return tun.FlowVerdict{Action: tun.ActionAccept}
++		}
++		return adapter.JudgeHostFlow(t.ctx, t.network, t.logger, network, source, destination)
++	}
++	return adapter.JudgeFlow(t.router, adapter.InboundContext{Inbound: t.Tag(), InboundType: t.Type()}, network, source, destination, firstPacket)
++}
++
++func (t *Endpoint) NewDNSPacket(payload []byte, source M.Socksaddr, destination M.Socksaddr, writer N.PacketWriter) {
++	ctx := log.ContextWithNewID(t.ctx)
++	var metadata adapter.InboundContext
++	metadata.Inbound = t.Tag()
++	metadata.InboundType = t.Type()
++	metadata.Network = N.NetworkUDP
++	metadata.Source = source
++	metadata.Destination = destination
++	metadata.Protocol = C.ProtocolDNS
++	t.logger.InfoContext(ctx, "inbound DNS packet from ", source)
++	t.router.HijackDNSPacket(ctx, payload, writer, metadata)
++}
++
++func (t *Endpoint) AttachReturn(returnPath tun.Return) error {
++	t.returnAccess.Lock()
++	defer t.returnAccess.Unlock()
++	if t.returnPath == returnPath {
++		return nil
++	}
++	if t.returnPath != nil {
++		return E.New("return path already attached")
++	}
++	t.returnPath = returnPath
++	return nil
++}
++
++func (t *Endpoint) DetachReturn(returnPath tun.Return) error {
++	t.returnAccess.Lock()
++	defer t.returnAccess.Unlock()
++	if t.returnPath == returnPath {
++		t.returnPath = nil
++	}
++	return nil
++}
++
++func (t *Endpoint) WritePackets(packets [][]byte) error {
++	if !t.started.Load() {
++		return E.New("ZeroTier is not ready yet")
++	}
++	t.stateMu.RLock()
++	ipLink := t.ipLink
++	inet4Address := t.inet4Address
++	inet6Address := t.inet6Address
++	t.stateMu.RUnlock()
++	if ipLink == nil {
++		return E.New("ZeroTier is not ready yet")
++	}
++	var unmatched [][]byte
++	for _, packet := range packets {
++		err := ipLink.WritePacket(packet)
++		if err != nil {
++			unmatched = append(unmatched, packet)
++		}
++	}
++	if len(unmatched) == 0 {
++		return nil
++	}
++	t.returnAccess.Lock()
++	returnPath := t.returnPath
++	t.returnAccess.Unlock()
++	if returnPath == nil {
++		return nil
++	}
++	headroom := returnPath.ReturnHeadroom()
++	var replies [][]byte
++	for _, packet := range unmatched {
++		source := inet4Address
++		if header.IPVersion(packet) == header.IPv6Version {
++			source = inet6Address
++		}
++		reply, replyOk := tun.BuildICMPError(packet, tun.ICMPErrorNoRoute, source, 0, headroom)
++		if replyOk {
++			replies = append(replies, reply)
++		}
++	}
++	if len(replies) > 0 {
++		returnPath.ReturnPackets(replies)
++	}
++	return nil
++}
+diff --git a/protocol/zerotier/state.go b/protocol/zerotier/state.go
+new file mode 100644
+index 00000000..65467fa7
+--- /dev/null
++++ b/protocol/zerotier/state.go
+@@ -0,0 +1,61 @@
++//go:build with_zerotier
++
++package zerotier
++
++import (
++	"context"
++	"io/fs"
++	"os"
++	"path/filepath"
++	"strings"
++
++	"github.com/sagernet/sing/service/filemanager"
++)
++
++type stateFS struct {
++	ctx       context.Context
++	directory string
++}
++
++func newStateFS(ctx context.Context, directory string) stateFS {
++	return stateFS{ctx: ctx, directory: directory}
++}
++
++func (s stateFS) resolve(name string) (string, error) {
++	if !fs.ValidPath(name) {
++		return "", fs.ErrInvalid
++	}
++	path := filepath.Join(s.directory, filepath.FromSlash(name))
++	relative, err := filepath.Rel(s.directory, path)
++	if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(os.PathSeparator)) {
++		return "", fs.ErrInvalid
++	}
++	return path, nil
++}
++
++func (s stateFS) Open(name string) (fs.File, error) {
++	path, err := s.resolve(name)
++	if err != nil {
++		return nil, err
++	}
++	return filemanager.Open(s.ctx, path)
++}
++
++func (s stateFS) WriteFile(name string, data []byte, perm fs.FileMode) error {
++	path, err := s.resolve(name)
++	if err != nil {
++		return err
++	}
++	if err = filemanager.MkdirAll(s.ctx, filepath.Dir(path), 0o700); err != nil {
++		return err
++	}
++	return filemanager.WriteFile(s.ctx, path, data, perm)
++}
++
++func (s stateFS) Remove(name string) error {
++	path, err := s.resolve(name)
++	if err != nil {
++		return err
++	}
++	return filemanager.Remove(s.ctx, path)
++}
+diff --git a/protocol/zerotier/transport.go b/protocol/zerotier/transport.go
+new file mode 100644
+index 00000000..1ab191b5
+--- /dev/null
++++ b/protocol/zerotier/transport.go
+@@ -0,0 +1,60 @@
++//go:build with_zerotier
++
++package zerotier
++
++import (
++	"context"
++	"fmt"
++	"net"
++	"net/netip"
++
++	zttransport "github.com/metacubex/zerotier-go/transport"
++	"github.com/sagernet/sing-box/adapter"
++	"github.com/sagernet/sing/common"
++	"github.com/sagernet/sing/common/control"
++	"github.com/sagernet/sing/common/logger"
++	M "github.com/sagernet/sing/common/metadata"
++	N "github.com/sagernet/sing/common/network"
++)
++
++type wireDialer struct {
++	dialer N.Dialer
++}
++
++func (d wireDialer) DialContext(ctx context.Context, network, address string) (net.Conn, error) {
++	return d.dialer.DialContext(ctx, network, M.ParseSocksaddr(address))
++}
++
++func (d wireDialer) ListenPacket(ctx context.Context, network, address string, _ netip.AddrPort) (net.PacketConn, error) {
++	return d.dialer.ListenPacket(ctx, M.ParseSocksaddr(address))
++}
++
++func transportInterfaces(networkManager adapter.NetworkManager) zttransport.InterfaceProvider {
++	if networkManager == nil {
++		return nil
++	}
++	return func() ([]zttransport.Interface, error) {
++		finder := networkManager.InterfaceFinder()
++		if finder == nil {
++			return nil, nil
++		}
++		return common.Map(finder.Interfaces(), func(it control.Interface) zttransport.Interface {
++			return zttransport.Interface{
++				Name:      it.Name,
++				Flags:     it.Flags,
++				Addresses: it.Addresses,
++			}
++		}), nil
++	}
++}
++
++func transportLog(logger logger.ContextLogger) zttransport.LogFunc {
++	return func(level zttransport.LogLevel, format string, arguments ...interface{}) {
++		message := fmt.Sprintf(format, arguments...)
++		if level == zttransport.LogInfo {
++			logger.Info(message)
++		} else {
++			logger.Debug(message)
++		}
++	}
++}

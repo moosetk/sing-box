@@ -1,0 +1,111 @@
+diff --git a/.github/workflows/linux-zerotier-binaries.yml b/.github/workflows/linux-zerotier-binaries.yml
+new file mode 100644
+--- /dev/null
++++ b/.github/workflows/linux-zerotier-binaries.yml
+@@ -0,0 +1,106 @@
++name: Linux binaries (ZeroTier)
++
++# Narrow official Linux CLI archives for this fork only:
++#   sing-box-$VERSION-linux-amd64.tar.gz
++#   sing-box-$VERSION-linux-arm64.tar.gz
++# Matches the unsuffixed official purego archive names. Adds with_zerotier on
++# top of release/DEFAULT_BUILD_TAGS (+ with_purego). Does NOT modify
++# release/DEFAULT_BUILD_TAGS_*. Does not build glibc/musl packages, deb/rpm/apk,
++# Windows, macOS, SFM, tvOS, IPA, or arm64e.
++
++on:
++  workflow_dispatch:
++    inputs:
++      version:
++        description: "Version name (without leading v), e.g. 1.15.0-alpha.17"
++        required: true
++        type: string
++
++jobs:
++  build:
++    name: linux-${{ matrix.arch }}
++    runs-on: ubuntu-26.04
++    timeout-minutes: 60
++    strategy:
++      fail-fast: false
++      matrix:
++        include:
++          - { arch: amd64 }
++          - { arch: arm64 }
++    steps:
++      - name: Checkout
++        uses: actions/checkout@v5
++        with:
++          fetch-depth: 0
++
++      - name: Setup Go
++        uses: actions/setup-go@v5
++        with:
++          go-version: "1.27.4"
++          cache-dependency-path: go.sum
++
++      - name: Set build tags and ldflags
++        run: |
++          set -euo pipefail
++          TAGS="$(cat release/DEFAULT_BUILD_TAGS),with_purego,with_zerotier"
++          echo "BUILD_TAGS=${TAGS}" >> "${GITHUB_ENV}"
++          echo "LDFLAGS_SHARED=$(cat release/LDFLAGS)" >> "${GITHUB_ENV}"
++          echo "VERSION=${{ inputs.version }}" >> "${GITHUB_ENV}"
++          echo "DIR_NAME=sing-box-${{ inputs.version }}-linux-${{ matrix.arch }}" >> "${GITHUB_ENV}"
++
++      - name: Build
++        run: |
++          set -euo pipefail
++          mkdir -p dist
++          go build -v -trimpath -o dist/sing-box -tags "${BUILD_TAGS}" \
++            -ldflags "-X 'github.com/sagernet/sing-box/constant.Version=${VERSION}' ${LDFLAGS_SHARED} -s -w -buildid=" \
++            ./cmd/sing-box
++        env:
++          CGO_ENABLED: "0"
++          GOOS: linux
++          GOARCH: ${{ matrix.arch }}
++
++      - name: Extract libcronet.so
++        run: |
++          set -euo pipefail
++          CRONET_GO_VERSION=$(cat .github/CRONET_GO_VERSION)
++          LIBRARY_PATH="lib/linux_${{ matrix.arch }}/libcronet.so"
++          git init "$RUNNER_TEMP/cronet-go-lib"
++          git -C "$RUNNER_TEMP/cronet-go-lib" remote add origin https://github.com/sagernet/cronet-go.git
++          git -C "$RUNNER_TEMP/cronet-go-lib" sparse-checkout set --no-cone "/$LIBRARY_PATH"
++          git -C "$RUNNER_TEMP/cronet-go-lib" fetch --depth=1 --filter=blob:none origin "$CRONET_GO_VERSION"
++          git -C "$RUNNER_TEMP/cronet-go-lib" checkout FETCH_HEAD
++          cp "$RUNNER_TEMP/cronet-go-lib/$LIBRARY_PATH" dist/
++
++      - name: Verify ZeroTier log-format strings
++        run: |
++          set -euo pipefail
++          if ! grep -a -F -q 'assigned addresses:' dist/sing-box; then
++            echo "missing 'assigned addresses:' in linux binary"
++            exit 1
++          fi
++          if ! grep -a -F -q 'route table:' dist/sing-box; then
++            echo "missing 'route table:' in linux binary"
++            exit 1
++          fi
++          echo "ok: linux-${{ matrix.arch }} contains ZeroTier log-format fix"
++
++      - name: Archive
++        run: |
++          set -euo pipefail
++          cd dist
++          mkdir -p "${DIR_NAME}"
++          cp ../LICENSE "${DIR_NAME}"
++          cp sing-box "${DIR_NAME}"
++          cp libcronet.so "${DIR_NAME}"
++          tar -czvf "${DIR_NAME}.tar.gz" "${DIR_NAME}"
++          rm -r "${DIR_NAME}" sing-box libcronet.so
++          sha256sum "${DIR_NAME}.tar.gz" | tee SHA256SUMS
++
++      - name: Upload artifact
++        uses: actions/upload-artifact@v4
++        with:
++          name: linux-zerotier-${{ matrix.arch }}
++          path: dist/
++          retention-days: 1
++          if-no-files-found: error
