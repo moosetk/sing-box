@@ -1,6 +1,6 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-06 13:30（Asia/Shanghai）。
+更新于 2026-12-06 14:08（Asia/Shanghai）。
 
 ## 仓库与 PR
 
@@ -19,11 +19,27 @@
 
 ## 正式预发布
 
-### 进行中：对齐上游 1.15.0-alpha.17
+### v1.15.0-alpha.17（当前）
 
-- 上游 tip：`fcb5e9cd`（Bump version → 1.15.0-alpha.17）
-- 计划 tag：`v1.15.0-alpha.17`（fork 尚无此 tag；不要动 `v1.15.0-alpha.16` / `v1.15.0-alpha.16.1`）
-- 客户端显示版本需先升到 `1.15.0-alpha.17`（Android `VERSION_NAME` / `VERSION_CODE`，Apple `MARKETING_VERSION`），再用 merge commit 合入对应分支，然后在 sing-box tip 上重跑 SFA / SFI / Linux-ZT。
+- Tag：`v1.15.0-alpha.17`（annotated，指向 `05684abc`；上游 tip `fcb5e9cd`）
+- 预发布：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.17
+- 标题：`v1.15.0-alpha.17 (moosetk fork, ZeroTier)`
+- 同步 PR：https://github.com/moosetk/sing-box/pull/9（merge commit）
+- 客户端版本：Android PR https://github.com/moosetk/sing-box-for-android/pull/3（`VERSION_NAME=1.15.0-alpha.17` / `VERSION_CODE=755`）；Apple PR https://github.com/moosetk/sing-box-for-apple/pull/3（`MARKETING_VERSION=1.15.0-alpha.17`）
+- 构建（均在 tip `05684abc`）：
+  - SFA：Actions run [`47613851652`](https://github.com/moosetk/sing-box/actions/runs/47613851652)
+  - SFI：Actions run [`47613854268`](https://github.com/moosetk/sing-box/actions/runs/47613854268)
+  - Linux：Actions run [`47613856581`](https://github.com/moosetk/sing-box/actions/runs/47613856581)
+- **未**移动 `v1.15.0-alpha.16` / `v1.15.0-alpha.16.1`。
+
+| 资产 | 大小（字节） | SHA-256 |
+| --- | ---: | --- |
+| `SFA-1.15.0-alpha.17-arm64-v8a.apk` | 36,984,219 | `d649415742359216410b1dc314e8f80126ffb0faeed61326e981132df13a587e` |
+| `SFA-1.15.0-alpha.17-armeabi-v7a.apk` | 37,077,953 | `c5385189c75aa646225baf63465339a2b01003e6cdee55cba4095fb0f8f8a472` |
+| `SFI-1.15.0-alpha.17-iphoneos-arm64.deb` | 28,587,044 | `d6dc1ba2167445b89daea02c8a445712fb2a7f9bf94eeb3de4bb436d31eb2e6d` |
+| `sing-box-1.15.0-alpha.17-linux-amd64.tar.gz` | 31,820,775 | `c61178bb2d50588b28cd6b4a50e6eab04180246bdec92a7fb4fd56bc6a6eb7ff` |
+| `sing-box-1.15.0-alpha.17-linux-arm64.tar.gz` | 29,138,148 | `7cd40c85a4a955aaf97a85cc9a28f6436cac4e25ac6a7284a9765dfe8a2eb056` |
+| `SHA256SUMS` | 527 | （见 Release 附件） |
 
 ### v1.15.0-alpha.16.1（上一版，保留）
 
@@ -64,11 +80,11 @@
 - 关闭官方 Build / Linux / Docker 自动触发：PR #5 → `39884c9b`
 - 发版前 libbox 字符串校验：PR #6 → `4c34262c`
 - 校验步骤改用 `grep -a` 避免 SIGPIPE：PR #7 → `a6356a73`
-- `patches/`、窄 Linux amd64/arm64 workflow、工作日同步说明：见本轮同步 PR
+- `patches/`、窄 Linux amd64/arm64 workflow、工作日同步说明：PR #9 → `05684abc`
 
 ## 进行中
 
-上游同步到 `fcb5e9cd`（1.15.0-alpha.17）并准备正式预发布 `v1.15.0-alpha.17`（含 Linux amd64/arm64）。
+无。`v1.15.0-alpha.17` 已发布。不要移动 `v1.15.0-alpha.16` / `v1.15.0-alpha.16.1`。
 
 ## 不要做
 
