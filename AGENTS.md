@@ -57,6 +57,7 @@
 
 - **SFA**：仅 `armeabi-v7a` 和 `arm64-v8a`，使用上述 `ANDROID_KEYSTORE_*` secret 签名。不要构建 x86 / x86_64，也不要再做一个带其它 ABI 的 universal / fat 包。
 - **SFI**：仅 rootless、`Architecture: iphoneos-arm64` 的越狱 / Procursus 风格 `.deb`。不要构建 `iphoneos-arm64e`，也不要产出 IPA 或其它 Apple 客户端（不要 SFM、tvOS、模拟器）。
+- **Linux CLI（窄构建）**：仅 `sing-box-$VERSION-linux-amd64.tar.gz` 与 `sing-box-$VERSION-linux-arm64.tar.gz`（与官方 unsuffixed purego 归档同名）。通过 `.github/workflows/linux-zerotier-binaries.yml` 在 `release/DEFAULT_BUILD_TAGS` + `with_purego` 之上额外加 `with_zerotier`。不要改 `release/DEFAULT_BUILD_TAGS_*`，不要编 glibc/musl 变体、deb/rpm/apk、Windows、macOS 桌面、SFM、tvOS、IPA 或 arm64e。
 
 其它平台或官方完整发布矩阵，除非用户明确要求，否则不要编译。
 
@@ -69,11 +70,20 @@ CI 在本仓库的 workflow 里检出上述分支并构建 libbox。workflow 只
 
 ## 发版与合并
 
-**不要擅自打官方 tag，也不要创建 GitHub Release**，除非用户明确要求。
+**不要擅自打官方 tag，也不要创建 GitHub Release**，除非用户明确要求（或按下方「工作日上游同步」在无冲突时自动发版）。
 
 合并指向本仓库的应用 / 同步 PR 时使用 merge commit，不要 squash 或 rebase。未经用户明确要求，不要合并 PR。
 
 默认分支是上游的 `testing`。功能做在 `feature/zerotier-endpoint`，PR 合入 `testing`。Git 作者与提交者使用 `Moose <26472247+moosetk@users.noreply.github.com>`。
+
+## 工作日上游同步与正式发版
+
+Grok Bot 例行任务 **「sing-box 上游同步与正式发版」** 在工作日约 11:00（Asia/Shanghai）检查上游。流程细节与补丁重放见 `patches/README.md`。摘要：
+
+1. 若 `SagerNet/sing-box` 的 `testing` 有新提交：合并进本仓库 `testing`（merge commit），必要时重放 `patches/` 中的 ZeroTier / fork CI / 文档补丁。
+2. **无冲突**（或冲突仅限 fork 面且可干净保留 ZeroTier / `with_zerotier` / 手动官方 workflow）：合并后按上游版本打正式预发布。若该 tag 已存在，追加数字后缀（如 `v1.15.0-alpha.16.2`），**不要移动**已有 tag。
+3. **有无法干净解决的冲突**，或 Lint/Test 无法修复：停止，不合并、不发版，并报告冲突文件。
+4. 正式资产仅：已签名 SFA（armeabi-v7a / arm64-v8a）、SFI iphoneos-arm64 deb、上述两个 Linux tar.gz，以及 `SHA256SUMS`。在发版 tip 上重跑 `sfa-zerotier.yml`、`sfi-zerotier-deb.yml`、`linux-zerotier-binaries.yml`；发布前确认 `assigned addresses:` 与 `route table:`。
 
 ## 正式发版校验
 
@@ -92,5 +102,5 @@ CI 在本仓库的 workflow 里检出上述分支并构建 libbox。workflow 只
 - 不要改官方 SFA / SFI 的包名或 Bundle ID。
 - 不要把 `with_zerotier` 默默加入官方默认构建标签。
 - 不要把 L2/ARP/NDP 从 iplink 挪走，也不要把 userspace 栈改成 raw Ethernet TAP。
-- 不要编译官方完整客户端矩阵（SFM、tvOS、Windows、Linux 发行包等），除非用户明确要求。
+- 不要编译官方完整客户端矩阵（SFM、tvOS、Windows、完整 Linux 发行包矩阵等），除非用户明确要求。窄 Linux amd64/arm64（带 `with_zerotier`）除外，见上文。
 - 不要把密钥、密码或本机绝对路径写进仓库文档。
