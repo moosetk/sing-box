@@ -1,12 +1,20 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-07 14:31（Asia/Shanghai）。
+更新于 2026-12-07 16:55（Asia/Shanghai）。
 
 全局规则以 [`moosetk/agent-guide`](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 `AGENTS.md`。换手前先读本文件。
 
-## 当前状态（2026-12-07 已暂停，问题未解决）
+## 当前状态（2026-12-07 已在工作区修复，待测试/发版）
 
-Xiang Xiang 要求**暂停**继续排查 Linux ZeroTier「控制器看不到节点」的问题，并把现状写清，方便其它 agent 接手。**不要**在未另行要求时继续深挖或再打一版。
+已在 `third_party/zerotier-go` 定位并修复 Linux `v1.15.0-alpha.17.2` 仍无法从控制器拿到配置的根因（**尚未提交、尚未触发 CI/Linux 构建**）：
+
+- **根因：** PR #13（`v1.15.0-alpha.17.2`）只扇出了 `VerbWhois`，但 `sendNetworkConfigRequestPacketLocked` 仍通过 `bondedPathsLocked` → `bestPeerPathLocked` → `bestRootPeerPathLocked` 只向延迟最低的**单个**根（ASB 上为 `778cde7190` / `103.195.103.66:9993`）发送 `VerbNetworkConfigRequest`。控制器 `dea1cf6acb` 到 `778cde7190` 不通，导致入网请求全部丢失。
+- **已改代码（未提交）：**
+  - `third_party/zerotier-go/node.go`：新增 `usableRootPathsLocked`，并在 `contactNetworkSpecialistsLocked` 无直连路径时向所有存活根发送中继 `HELLO`。
+  - `third_party/zerotier-go/bonding.go`：`bondedPathsLocked` 在无直连路径且发送 `VerbNetworkConfigRequest` 时返回 `usableRootPathsLocked`（经 `trySendPacketWithFlowLocked` 自动多路径克隆发送与 `pending` 追踪）。
+  - `third_party/zerotier-go/node_test.go`：新增 `TestNetworkConfigRequestFansOutToUsableRootsWithoutDirectPath`。
+  - `third_party/zerotier-go/FORK.md`：补充第 3 条 fork delta 说明。
+- **待办：** 在具备 Go 工具链的环境 / CI 上运行 `third_party/zerotier-go` 单测、提交并仅触发 `.github/workflows/linux-zerotier-binaries.yml` 验证（不重编 SFA / SFI）。
 
 **未解决：** 官方 Linux sing-box ZeroTier 端点跑在 ASB 云主机上时，**即使已经是 `v1.15.0-alpha.17.2`**，仍不会出现在自建控制器的 peers / members 里。
 
@@ -186,7 +194,7 @@ CGO: disabled
 
 ## 进行中
 
-Linux ZeroTier 在自建控制器上不可见的问题**已暂停、尚未解决**。完整事实、已尝试修复与未决问题见上文「当前状态」。SFA / SFI 仍用 `v1.15.0-alpha.17`。不要移动已有 tag，不要在未要求时重编 SFA / SFI 或再打 Linux 版。
+已在本地工作区实现 `VerbNetworkConfigRequest` 与中继 specialist `HELLO` 的多根扇出修复（未提交、未在本地跑 `go test`）。SFA / SFI 仍用 `v1.15.0-alpha.17`。不要移动已有 tag，不要在未要求时重编 SFA / SFI。
 
 ## 不要做
 

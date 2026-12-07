@@ -429,6 +429,11 @@ func (n *Node) bondQoSIntervalLocked(peer *peer) time.Duration {
 // bondedPathsLocked selects physical paths for one outbound packet and uses
 // single as storage for the common one-path result.
 func (n *Node) bondedPathsLocked(peer *peer, verb Verb, flowID int32, packetID uint64, now time.Time, single []pathKey) []pathKey {
+	if !peer.root && verb == VerbNetworkConfigRequest && !n.bestDirectPeerPathLocked(peer, now).endpoint.IsValid() {
+		if rootPaths := n.usableRootPathsLocked(now); len(rootPaths) != 0 {
+			return rootPaths
+		}
+	}
 	policy := n.bondingPolicyForPeerLocked(peer)
 	if peer.root || policy == BondingNone {
 		return singleValidPath(single, n.bestPeerPathLocked(peer, now))

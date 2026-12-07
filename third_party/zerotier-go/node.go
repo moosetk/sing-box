@@ -2247,6 +2247,12 @@ func (n *Node) contactNetworkSpecialistsLocked(network *Network, now time.Time) 
 		if sent {
 			continue
 		}
+		if rootPaths := n.usableRootPathsLocked(now); len(rootPaths) != 0 {
+			for _, upstream := range rootPaths {
+				_ = n.sendHelloAtPathLocked(address, upstream, now)
+			}
+			continue
+		}
 		upstream := n.bestRootPathLocked(now)
 		if upstream.endpoint.IsValid() {
 			_ = n.sendHelloAtPathLocked(address, upstream, now)
@@ -5066,6 +5072,30 @@ func (n *Node) bestRootPeerPathLocked(now time.Time) (*peer, pathKey) {
 		return selectedPeer, selectedPath
 	}
 	return fallback, pathKey{}
+}
+
+// usableRootPathsLocked returns the best direct path for every planet or moon
+// root currently reachable, deduplicated by pathKey.
+func (n *Node) usableRootPathsLocked(now time.Time) []pathKey {
+	allRoots := n.allRootsLocked()
+	paths := make([]pathKey, 0, len(allRoots))
+	seen := make(map[pathKey]struct{}, len(allRoots))
+	for _, root := range allRoots {
+		peer := n.peers[root.Identity.Address()]
+		if peer == nil {
+			continue
+		}
+		path := n.bestDirectPeerPathLocked(peer, now)
+		if !path.endpoint.IsValid() {
+			continue
+		}
+		if _, exists := seen[path]; exists {
+			continue
+		}
+		seen[path] = struct{}{}
+		paths = append(paths, path)
+	}
+	return paths
 }
 
 // pathLatency returns a measured path latency or the unknown-latency sentinel.

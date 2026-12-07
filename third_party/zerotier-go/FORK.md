@@ -12,6 +12,10 @@ Local changes vs upstream pin:
 2. `requestWhoisLocked` — fan WHOIS to every planet/moon root with a usable
    path, not only `bestRoot`. Needed when a self-hosted controller and a leaf
    share Earth but have disjoint live root sets.
+3. `bondedPathsLocked` / `contactNetworkSpecialistsLocked` — when a controller
+   or network specialist has no direct path yet, fan `VerbNetworkConfigRequest`
+   and relayed specialist `HELLO` to every planet/moon root with a usable path
+   (`usableRootPathsLocked`), not only `bestRoot`.
 
 Upstream project is MPL-2.0; see `LICENSE` / `NOTICE`. Prefer returning these
 deltas upstream when possible, then drop the replace.
