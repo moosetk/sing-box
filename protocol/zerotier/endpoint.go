@@ -471,6 +471,10 @@ func (t *Endpoint) handleNodeEvent(event zerotier.Event) {
 	case zerotier.EventNodeIdentityCollision:
 		t.logger.Error("identity collision for node ", event.NodeAddress)
 		go t.recoverIdentityCollision()
+	case zerotier.EventNetworkConfigPending:
+		// Join returns before the controller answers. Self-hosted controllers often
+		// need moons/planet or WHOIS never resolves — keep this visible at info.
+		t.logger.Info("network ", formatNetworkID(event.NetworkID), " waiting for controller configuration; ensure moons/planet can reach controller ", zerotier.Controller(event.NetworkID))
 	case zerotier.EventNetworkConfigReady:
 		t.logger.Info("network ", formatNetworkID(event.NetworkID), " controller configuration accepted")
 	case zerotier.EventNetworkConfigChanged:

@@ -1,6 +1,6 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-06 14:08（Asia/Shanghai）。
+更新于 2026-12-07 13:45（Asia/Shanghai）。
 
 ## 仓库与 PR
 
@@ -84,7 +84,11 @@
 
 ## 进行中
 
-无。`v1.15.0-alpha.17` 已发布。不要移动 `v1.15.0-alpha.16` / `v1.15.0-alpha.16.1`。
+- Linux ZeroTier「能启动、无报错 / 开了 9993 控制器仍看不到节点」排查（2026-12-07）：
+  - 官方 `v1.15.0-alpha.17` linux 包 **已含** `with_zerotier`（Tags 含 `with_zerotier,with_purego`）。
+  - 默认 `listen_port`/`secondary_port`=`0`（临时 UDP），**不是**官方 One 的 `9993`；出站仍打根/对端 UDP 9993，TCP 回退默认 TCP 443。只开入站 9993 不够，也解释不了「控制器看不到」。
+  - **更可能**：自建控制器/Moon（XX-Studio）时配置未写 `moons`/`planet`。`Join` 对控制器地址（`network_id>>24`）做 WHOIS；找不到 peer 时返回 nil 并静默等待，`EventNetworkConfigPending` 原先不打日志。公共 Earth 根找不到私有控制器 → 永远不上线到该控制器。
+  - 另：`wireDialer.ListenPacket` 经 `DefaultDialer` 丢掉目标端口 → 显式 `listen_port` 绑失败（仅 debug）。修复分支 `fix/zerotier-listen-port`（含 Pending 日志与自建 Moon 文档）。未要求发新版，勿重打 tag。
 
 ## 不要做
 

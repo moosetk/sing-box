@@ -33,7 +33,10 @@ go build -tags "with_zerotier,$(tr '\n' ',' < release/DEFAULT_BUILD_TAGS_OTHERS 
 4. Watch the log for `using ZeroTier identity …`. If the network requires
    authorization, approve that identity address in ZeroTier Central (or your
    controller). Wait for Info lines that list assigned addresses and the route
-   table.
+   table. Default `listen_port`/`secondary_port` are `0` (ephemeral UDP), **not**
+   official ZeroTier One `9993`. Outbound still uses UDP 9993 to roots/peers
+   (and TCP 443 for TCP fallback). Opening only inbound host `9993` does not
+   match the default listen sockets.
 5. On another device already on the same ZeroTier network, run a reachable HTTP
    service (for example at `10.144.0.2:80`). Then test from this machine:
 

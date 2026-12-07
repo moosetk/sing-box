@@ -69,11 +69,21 @@ icon: material/new-box
 要加入的 ZeroTier Moon（Orbit）。每项需要：
 
 - `world`：Moon 的 world ID
-- `seed`：Moon 的 seed 地址
+- `seed`：Moon 的 seed / root 的 ZeroTier 地址
+
+**自建控制器 / Moon：** 没有单独的 `controller` URL 字段。控制器身份由
+`network_id` 推导（`network_id >> 24`）。`Join` 通过 planet/moon 根节点做
+WHOIS，再向该控制器要配置。默认只用 Earth planet、又不配 `moons`/`planet` 时，
+节点只联系公共 ZeroTier 根——适合 ZeroTier Central；你自己 Moon 上的私有控制器
+（例如跑在 XX-Studio 上的）看不到这个成员。请像官方 ZeroTier One 一样配置 `moons`
+（和/或私有 `planet`）。只开放入站 UDP `9993` 不会让节点出现在私有控制器上。
 
 #### planet
 
 私有 planet 文件路径。默认使用库内置的 Earth planet。
+
+若部署完全替换公共根，使用自定义 planet；若只是在 Earth 之外再 orbit 一个
+Moon，优先用 `moons`。
 
 #### system_interface
 
@@ -109,11 +119,17 @@ icon: material/new-box
 
 #### listen_port
 
-物理主 UDP 监听端口。`0` 表示由引擎自动选择。
+物理主 UDP 监听端口。`0` 表示由引擎选择临时端口。
+
+默认**不是**官方 ZeroTier One 的 `9993`，除非你在这里显式设置。
+出站仍会访问根服务器/对等节点的 **UDP 9993**（以及其它对等端口）；
+TCP 回退（默认 `auto`）还可能连接公共中继的 **TCP 443**。
+只在主机防火墙上放行入站 `9993`，对默认临时监听端口没有作用。
 
 #### secondary_port
 
-物理次 UDP 端口。`0` 表示由引擎自行管理。
+物理次 UDP 端口。`0` 表示由引擎管理（可轮换）。
+与 `listen_port` 相同：只有需要稳定入站 UDP 端口做防火墙 / NAT 规则时才显式设置。
 
 #### tcp_fallback_mode
 

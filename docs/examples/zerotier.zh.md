@@ -25,7 +25,7 @@ go build -tags "with_zerotier,$(tr '\n' ',' < release/DEFAULT_BUILD_TAGS_OTHERS 
 ./sing-box run -c docs/examples/zerotier-socks.json
 ```
 
-4. 在日志中查找 `using ZeroTier identity …`。若网络需要授权，在 ZeroTier Central（或你的控制器）中批准该身份地址。等待 Info 日志列出已分配地址和路由表。
+4. 在日志中查找 `using ZeroTier identity …`。若网络需要授权，在 ZeroTier Central（或你的控制器）中批准该身份地址。等待 Info 日志列出已分配地址和路由表。默认 `listen_port`/`secondary_port` 为 `0`（临时 UDP 端口），**不是**官方 ZeroTier One 的 `9993`。出站仍会访问根服务器/对等节点的 UDP 9993（以及 TCP 回退用的 TCP 443）。只开放主机入站 `9993` 对不上默认监听端口。
 5. 在同一 ZeroTier 网络中的另一台设备上运行可访问的 HTTP 服务（例如 `10.144.0.2:80`），然后在本机测试：
 
 ```sh
