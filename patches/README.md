@@ -71,3 +71,11 @@ git add patches/*.patch
 ```
 
 Keep patch numbering stable; replace file bodies in place.
+
+## Vendored zerotier-go
+
+`third_party/zerotier-go` plus `replace github.com/metacubex/zerotier-go => ./third_party/zerotier-go`
+carries Earth planet + WHOIS fan-out fixes. Keep it when re-applying patches after
+upstream sync; do not drop the replace line during `go mod tidy` without restoring
+those fixes.
+

@@ -88,6 +88,14 @@ Path to a private planet file. The built-in Earth planet is used by default.
 Use a custom planet when your deployment replaces public roots entirely. Prefer
 `moons` when you only need to orbit an extra Moon alongside Earth.
 
+This fork vendors a current official Earth `default_planet.bin` (roots
+`cafe80ed74`, `778cde7190`, `cafefd6717`, `cafe04eba9`) and fans WHOIS out to
+every live root. That matters for self-hosted controllers that can reach only a
+subset of Earth roots: if the leaf’s preferred root is one the controller never
+contacts (for example `778cde7190` / `103.195.103.66` while the controller only
+sees the `cafe*` planets), the member never appears on the controller even though
+the leaf log shows `is online via …` and `waiting for controller configuration`.
+
 #### system_interface
 
 Create a system L3 TUN interface so the operating system and other processes can use the ZeroTier addresses and routes.

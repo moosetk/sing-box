@@ -45,10 +45,10 @@ index 79fbcc83..ff4f5098 100644
  | `openvpn-server` | [OpenVPN 服务器](./openvpn-server/)         |
 diff --git a/docs/configuration/endpoint/zerotier.md b/docs/configuration/endpoint/zerotier.md
 new file mode 100644
-index 00000000..7bc5a1b4
+index 00000000..b373eb90
 --- /dev/null
 +++ b/docs/configuration/endpoint/zerotier.md
-@@ -0,0 +1,235 @@
+@@ -0,0 +1,243 @@
 +---
 +icon: material/new-box
 +---
@@ -138,6 +138,14 @@ index 00000000..7bc5a1b4
 +
 +Use a custom planet when your deployment replaces public roots entirely. Prefer
 +`moons` when you only need to orbit an extra Moon alongside Earth.
++
++This fork vendors a current official Earth `default_planet.bin` (roots
++`cafe80ed74`, `778cde7190`, `cafefd6717`, `cafe04eba9`) and fans WHOIS out to
++every live root. That matters for self-hosted controllers that can reach only a
++subset of Earth roots: if the leaf’s preferred root is one the controller never
++contacts (for example `778cde7190` / `103.195.103.66` while the controller only
++sees the `cafe*` planets), the member never appears on the controller even though
++the leaf log shows `is online via …` and `waiting for controller configuration`.
 +
 +#### system_interface
 +
@@ -286,10 +294,10 @@ index 00000000..7bc5a1b4
 +```
 diff --git a/docs/configuration/endpoint/zerotier.zh.md b/docs/configuration/endpoint/zerotier.zh.md
 new file mode 100644
-index 00000000..6afbceb0
+index 00000000..fc3faa54
 --- /dev/null
 +++ b/docs/configuration/endpoint/zerotier.zh.md
-@@ -0,0 +1,231 @@
+@@ -0,0 +1,239 @@
 +---
 +icon: material/new-box
 +---
@@ -376,6 +384,14 @@ index 00000000..6afbceb0
 +
 +若部署完全替换公共根，使用自定义 planet；若只是在 Earth 之外再 orbit 一个
 +Moon，优先用 `moons`。
++
++本 fork 内置了较新的官方 Earth `default_planet.bin`（根
++`cafe80ed74`、`778cde7190`、`cafefd6717`、`cafe04eba9`），并把 WHOIS 扇出到所有
++当前可达的根。这对「只能连上部分 Earth 根」的自建控制器很重要：若 leaf 的首选根
++是控制器根本联系不到的那一个（例如 leaf 只 online 在 `778cde7190` /
++`103.195.103.66`，而控制器 `listpeers` 里只有 `cafe*`），即使日志有
++`is online via …` 和 `waiting for controller configuration`，成员也不会出现在
++控制器上。
 +
 +#### system_interface
 +
