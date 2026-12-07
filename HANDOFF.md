@@ -22,6 +22,10 @@
 - amd64 runner（identity `73b4e88a41`）：网络配置请求**全部经 `778cde7190`（103.195.103.66）中继**发出 46 次，始终没有任何来自控制器的包（没有 HELLO，也没有任何根的 rendezvous），因此没有直连路径，也没有收到回复。
 - 这与 owner 观察到的 “只 `online via 103.195.103.66:9993`、控制器 `listpeers` 里 `778cde7190` 路径为 `-`” 完全吻合：控制器自己到不了 `778cde7190`，中继到它的请求很可能无法被送达或无法被引入（introduce）。
 
+**官方客户端对照结果（防止把结论说重）：** 同一个失败的 amd64 job（run `47772691674`）里，官方 ZeroTier One 1.16.2（identity `65780fd7cb`）**同样**没有到控制器 `dea1cf6acb` 的任何 peer：`listpeers` 只有 4 个 PLANET（`778cde7190` / `cafe04eba9` / `cafe80ed74` / `cafefd6717`），`listnetworks` 停在 `dea1cf6acb5e6277 ... REQUESTING_CONFIGURATION PRIVATE`。因此 amd64 这一条**目前不能算 sing-box 独有缺陷**：两个客户端在那台 runner 上一样失败。sing-box 侧目前唯一成立的差异观察只是：arm64（`403c5e7ef1`）到达控制器并收到 `NETWORK_ACCESS_DENIED`；amd64（`73b4e88a41`）46 次网络配置请求全经单一中继根 `778cde7190` 且零回包。下文“中继选择”一段仍只是假设，不是结论。
+
+**未取证项：** 本轮没有打印 WHOIS 回包里的地址列表，所以“planet 到底有没有把控制器地址回给 leaf”**未知**。
+
 **关于“leaf 不发 RENDEZVOUS”的排查结论（已推翻一条假设）：** 官方 `node/Peer.cpp::introduce` 只由**中继节点**（根）在转发两端之间的包时发出，`node/Switch.cpp` 的 RELAY 分支就是这么做的。zerotier-go 作为 leaf 不发 RENDEZVOUS 与官方一致，不是 bug。
 
 **中继选择（当前最有嫌疑的引擎差异，尚未证实）：** 官方 `Topology::getUpstreamPeer` 也是“单根、按 relayQuality 选最优”，但它每次按质量重新选择。zerotier-go 的网络配置请求同样只走 `bestRoot` 单路径，且在无回复时不会切换到其它根（amd64 run 中 46 次都走 `778cde7190`）。arm64 run 则经 `185.152.67.145` 中继，控制器能回。因此“根选择固定 + 无回复时不切根”可能是 ASB 症状的直接原因；未在本仓库修复，需要进一步设计（例如把网络配置请求扇出到所有可用根，或无回复时轮换根）后再做 A/B 验证。
@@ -47,6 +51,8 @@ curl -s -H "X-ZT1-Auth: $TOKEN" http://127.0.0.1:9993/controller/network/dea1cf6
 1. 先拿到上面 member 结果，确定是“请求未到达控制器”还是“回复未回到 leaf”。
 2. 若是前者：在 zerotier-go 的 `sendNetworkConfigRequestPacketLocked` 增加“多根扇出 / 无回复轮换根”，并用同一 GitHub runner + 网络做 A/B（诊断分支已删除，需要时按上文方法在临时分支上重做 `workflow_dispatch` 复现）。
 3. 若是后者：检查 leaf 对 `778cde7190` 中继回包的处理与直连 HELLO 的回程路径。
+4. **决定性 A/B（未做，须等协调者批准后才跑）：** 在那台失败的 amd64 runner 上，sing-box 持续钉死 `778cde7190` 之后，让官方 ZeroTier One 连续跑满 5 分钟，记录它的上游根是否随时间更换、最终是否拿到控制器回包（`NETWORK_ACCESS_DENIED` 或 `NETWORK_CONFIG`）。只有 One 换根后到达控制器、而 sing-box 始终不动，“单根固定 + 无回复不轮换根”才成立为缺陷；若 One 同样一直拿不到回包，则问题在 runner / 网络环境，不是 sing-box 引擎。
+5. 可选补取证（同样须批准）：在诊断钩子里打印 WHOIS 回包的地址列表，回答“planet 有没有回控制器地址”。
 
 **没有做的事：** 未合并任何 zerotier-go 改动，未改 `release/DEFAULT_BUILD_TAGS_*`，未打 tag，未创建 Release，未构建 / 替换 SFA / SFI。诊断用的临时分支与 worktree 已删除。
 
