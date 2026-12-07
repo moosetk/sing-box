@@ -4,6 +4,52 @@
 
 全局规则以 [`moosetk/agent-guide`](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 `AGENTS.md`。换手前先读本文件。
 
+## 2026-12-07 诊断补充（GitHub Actions 真机复现，未合并任何引擎改动）
+
+在临时诊断分支（已删除，不合并）上给 zerotier-go 加了只写日志的钩子，用 Linux arm64 / amd64 GitHub-hosted runner 真实 join owner 网络 `dea1cf6acb5e6277`，并在同一 job 里用官方 ZeroTier One 对照（先停 sing-box）。
+
+- 运行：[`47772691674`](https://github.com/moosetk/sing-box/actions/runs/47772691674)（owner 网络）、[`47771221788`](https://github.com/moosetk/sing-box/actions/runs/47771221788)（假网络，仅用于验证协议往返）。
+
+**已确认正常的部分（不是 join / planet / WHOIS 的问题）：**
+
+- 四个 `cafe*` / `778cde7190` 根的 HELLO 与 PLANET 路径都能建立；WHOIS 扇出到所有根都会发出，并能拿到控制器 `dea1cf6acb` 的 identity。
+- 网络配置请求每 5 秒发出一次，状态机走 `requesting` → `pending`，没有卡死。
+- arm64 runner（identity `403c5e7ef1`）：控制器 `dea1cf6acb` 直接 HELLO 到达，建立了直连路径（控制器公网地址，见 run 日志），控制器回 `NETWORK_ACCESS_DENIED`（error 7）。这说明控制器**已经收到并处理了**该 identity 的请求，只是未授权——即“已到达控制器”，与 ASB 上“控制器看不到节点”不同。
+- 日志里出现的 `sendto: network is unreachable`（IPv6 socket 发往 cafe* IPv6 根）只出现在没有 IPv6 默认路由的 runner 上，是 runner 环境问题，不影响 IPv4 路径。
+
+**未通过的部分（与 ASB 症状一致）：**
+
+- amd64 runner（identity `73b4e88a41`）：网络配置请求**全部经 `778cde7190`（103.195.103.66）中继**发出 46 次，始终没有任何来自控制器的包（没有 HELLO，也没有任何根的 rendezvous），因此没有直连路径，也没有收到回复。
+- 这与 owner 观察到的 “只 `online via 103.195.103.66:9993`、控制器 `listpeers` 里 `778cde7190` 路径为 `-`” 完全吻合：控制器自己到不了 `778cde7190`，中继到它的请求很可能无法被送达或无法被引入（introduce）。
+
+**关于“leaf 不发 RENDEZVOUS”的排查结论（已推翻一条假设）：** 官方 `node/Peer.cpp::introduce` 只由**中继节点**（根）在转发两端之间的包时发出，`node/Switch.cpp` 的 RELAY 分支就是这么做的。zerotier-go 作为 leaf 不发 RENDEZVOUS 与官方一致，不是 bug。
+
+**中继选择（当前最有嫌疑的引擎差异，尚未证实）：** 官方 `Topology::getUpstreamPeer` 也是“单根、按 relayQuality 选最优”，但它每次按质量重新选择。zerotier-go 的网络配置请求同样只走 `bestRoot` 单路径，且在无回复时不会切换到其它根（amd64 run 中 46 次都走 `778cde7190`）。arm64 run 则经 `185.152.67.145` 中继，控制器能回。因此“根选择固定 + 无回复时不切根”可能是 ASB 症状的直接原因；未在本仓库修复，需要进一步设计（例如把网络配置请求扇出到所有可用根，或无回复时轮换根）后再做 A/B 验证。
+
+**待 owner 核对（决定性数据）：** 在 ztncui 的 `dea1cf6acb5e6277` 成员列表里查看是否出现以下两个 identity（未授权成员也会出现）：
+
+- `403c5e7ef1`：应出现（arm64 runner，控制器已回 access denied）。
+- `73b4e88a41`：若**不出现**，说明 amd64 那条路径的请求从未到达控制器，问题在中继根一侧；若**出现**，说明控制器收到了但回复回不来，问题在回程路径。
+
+查看命令（在 Mac 上，`X-ZT1-Auth` 从本机 authtoken 文件读取，不要粘贴到文档或聊天里）：
+
+```sh
+sudo zerotier-cli listpeers | grep -E 'PLANET|LEAF'
+TOKEN=$(sudo cat "/Library/Application Support/ZeroTier/One/authtoken.secret")
+curl -s -H "X-ZT1-Auth: $TOKEN" http://127.0.0.1:9993/controller/network/dea1cf6acb5e6277/member/73b4e88a41
+curl -s -H "X-ZT1-Auth: $TOKEN" http://127.0.0.1:9993/controller/network/dea1cf6acb5e6277/member/403c5e7ef1
+```
+
+（若 `/controller/...` 在官方 One 上返回 404，则改用 ztncui 页面检索这两个 ID。）
+
+**下一步建议（未做）：**
+
+1. 先拿到上面 member 结果，确定是“请求未到达控制器”还是“回复未回到 leaf”。
+2. 若是前者：在 zerotier-go 的 `sendNetworkConfigRequestPacketLocked` 增加“多根扇出 / 无回复轮换根”，并用同一 GitHub runner + 网络做 A/B（诊断分支已删除，需要时按上文方法在临时分支上重做 `workflow_dispatch` 复现）。
+3. 若是后者：检查 leaf 对 `778cde7190` 中继回包的处理与直连 HELLO 的回程路径。
+
+**没有做的事：** 未合并任何 zerotier-go 改动，未改 `release/DEFAULT_BUILD_TAGS_*`，未打 tag，未创建 Release，未构建 / 替换 SFA / SFI。诊断用的临时分支与 worktree 已删除。
+
 ## 当前状态（2026-12-07 已暂停，问题未解决）
 
 Xiang Xiang 要求**暂停**继续排查 Linux ZeroTier「控制器看不到节点」的问题，并把现状写清，方便其它 agent 接手。**不要**在未另行要求时继续深挖或再打一版。
