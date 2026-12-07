@@ -4810,6 +4810,82 @@ func TestNetworkConfigRequestUsesDirectControllerPath(t *testing.T) {
 	}
 }
 
+func TestNetworkConfigRequestFansOutToUsableRootsWithoutDirectPath(t *testing.T) {
+	identity, err := ParseIdentity(knownGoodIdentity)
+	if err != nil {
+		t.Fatal(err)
+	}
+	controller, err := GenerateIdentity()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rootA, err := GenerateIdentity()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rootB, err := GenerateIdentity()
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpointA := netip.MustParseAddrPort("198.51.100.10:9993")
+	endpointB := netip.MustParseAddrPort("198.51.100.11:9993")
+	planet := World{
+		Type:                  WorldTypePlanet,
+		ID:                    1,
+		Timestamp:             1,
+		UpdatesMustBeSignedBy: rootA.PublicKey(),
+		Roots: []WorldRoot{
+			{Identity: rootA, Endpoints: []netip.AddrPort{endpointA}},
+			{Identity: rootB, Endpoints: []netip.AddrPort{endpointB}},
+		},
+	}
+	networkID := controller.Address().Uint64()<<24 | 0x1234
+	var sent []sentWirePacket
+	node, err := NewNode(NodeConfig{
+		Identity: identity,
+		Planet:   &planet,
+		Sender: WireSenderFunc(func(_ int64, remote netip.AddrPort, packet []byte) error {
+			sent = append(sent, sentWirePacket{remote: remote, data: append([]byte(nil), packet...)})
+			return nil
+		}),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	node.mu.Lock()
+	if err = node.addPeerLocked(controller, false); err != nil {
+		node.mu.Unlock()
+		t.Fatal(err)
+	}
+	// Make rootA lower-latency (bestRoot), while rootB is also alive.
+	node.peers[rootA.Address()].lastReceive = now
+	node.peers[rootA.Address()].paths[pathKey{localSocket: 1, endpoint: endpointA}] = &peerPathState{
+		lastReceive: now, latency: time.Millisecond, latencyMeasured: true, priority: 1,
+	}
+	node.peers[rootB.Address()].lastReceive = now
+	node.peers[rootB.Address()].paths[pathKey{localSocket: 1, endpoint: endpointB}] = &peerPathState{
+		lastReceive: now, latency: 100 * time.Millisecond, latencyMeasured: true, priority: 1,
+	}
+	node.networks[networkID] = newNetwork(networkID)
+	err = node.sendNetworkConfigRequestPacketLocked(networkID, now)
+	pendingCount := len(node.pending)
+	node.mu.Unlock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sent) != 2 {
+		t.Fatalf("network config request sent %d packets, want 2: %+v", len(sent), sent)
+	}
+	seen := map[netip.AddrPort]bool{sent[0].remote: true, sent[1].remote: true}
+	if !seen[endpointA] || !seen[endpointB] {
+		t.Fatalf("network config request targets = %v, want %s and %s", seen, endpointA, endpointB)
+	}
+	if pendingCount != 2 {
+		t.Fatalf("pending count = %d, want 2", pendingCount)
+	}
+}
+
 func TestNetworkConfigRequestAcceptsMultipleOKChunks(t *testing.T) {
 	identity, _ := ParseIdentity(knownGoodIdentity)
 	controller, _ := GenerateIdentity()
