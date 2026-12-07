@@ -112,13 +112,13 @@ index 00000000..456af30f
 +- 不要把密钥、密码或本机绝对路径写进仓库文档。
 diff --git a/HANDOFF.md b/HANDOFF.md
 new file mode 100644
-index 00000000..38b600ae
+index 00000000..6df6ff19
 --- /dev/null
 +++ b/HANDOFF.md
-@@ -0,0 +1,95 @@
+@@ -0,0 +1,106 @@
 +# sing-box ZeroTier Endpoint 交接
 +
-+更新于 2026-12-07 13:45（Asia/Shanghai）。
++更新于 2026-12-07 13:58（Asia/Shanghai）。
 +
 +## 仓库与 PR
 +
@@ -137,7 +137,22 @@ index 00000000..38b600ae
 +
 +## 正式预发布
 +
-+### v1.15.0-alpha.17（当前）
++### v1.15.0-alpha.17.1（当前，仅 Linux）
++
++- Tag：`v1.15.0-alpha.17.1`（annotated，指向 `1ec2ffb5`；合入 PR #11）
++- 预发布：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.17.1
++- 标题：`v1.15.0-alpha.17.1 (Linux-only ZeroTier listen-port fix)`
++- **仅** Linux amd64/arm64 + `SHA256SUMS`。**未**重编 SFA / SFI；客户端请继续用 `v1.15.0-alpha.17`。
++- Linux：Actions run [`47759762495`](https://github.com/moosetk/sing-box/actions/runs/47759762495)
++- **未**移动 `v1.15.0-alpha.16` / `v1.15.0-alpha.16.1` / `v1.15.0-alpha.17`。
++
++| 资产 | 大小（字节） | SHA-256 |
++| --- | ---: | --- |
++| `sing-box-1.15.0-alpha.17.1-linux-amd64.tar.gz` | 31,821,459 | `eb313fb3120261896537dfdb0a982460d0b4b4eafa90f2e44bd54b1b2f8305ef` |
++| `sing-box-1.15.0-alpha.17.1-linux-arm64.tar.gz` | 29,140,320 | `893a92756b77ee8eaf6e7088bf5c18e58a17b66791f6afa11889b2b6791a70ad` |
++| `SHA256SUMS` | 224 | （见 Release 附件） |
++
++### v1.15.0-alpha.17（上一版，含 SFA/SFI；保留）
 +
 +- Tag：`v1.15.0-alpha.17`（annotated，指向 `05684abc`；上游 tip `fcb5e9cd`）
 +- 预发布：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.17
@@ -202,11 +217,7 @@ index 00000000..38b600ae
 +
 +## 进行中
 +
-+- Linux ZeroTier「能启动、无报错 / 开了 9993 控制器仍看不到节点」排查（2026-12-07）：
-+  - 官方 `v1.15.0-alpha.17` linux 包 **已含** `with_zerotier`（Tags 含 `with_zerotier,with_purego`）。
-+  - 默认 `listen_port`/`secondary_port`=`0`（临时 UDP），**不是**官方 One 的 `9993`；出站仍打根/对端 UDP 9993，TCP 回退默认 TCP 443。只开入站 9993 不够，也解释不了「控制器看不到」。
-+  - **更可能**：自建控制器/Moon（XX-Studio）时配置未写 `moons`/`planet`。`Join` 对控制器地址（`network_id>>24`）做 WHOIS；找不到 peer 时返回 nil 并静默等待，`EventNetworkConfigPending` 原先不打日志。公共 Earth 根找不到私有控制器 → 永远不上线到该控制器。
-+  - 另：`wireDialer.ListenPacket` 经 `DefaultDialer` 丢掉目标端口 → 显式 `listen_port` 绑失败（仅 debug）。修复分支 `fix/zerotier-listen-port`（含 Pending 日志与自建 Moon 文档）。未要求发新版，勿重打 tag。
++无。`v1.15.0-alpha.17.1` 已发（仅 Linux）。SFA/SFI 仍用 `v1.15.0-alpha.17`。自建控制器请在 endpoint 配置 `moons`/`planet`。不要移动已有 tag。
 +
 +## 不要做
 +
