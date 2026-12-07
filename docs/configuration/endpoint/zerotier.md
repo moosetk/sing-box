@@ -69,11 +69,24 @@ The directory is created with permission `0700`. Multiple ZeroTier endpoints mus
 ZeroTier moons (orbits) to join. Each item requires:
 
 - `world`: moon world ID
-- `seed`: moon seed address
+- `seed`: moon seed address (ZeroTier address of a moon root / seed)
+
+**Self-hosted controllers / Moons:** there is no separate `controller` URL field.
+The network controller identity is derived from `network_id` (`network_id >> 24`).
+`Join` contacts that controller over VL1 via planet/moon roots (WHOIS). With the
+default Earth planet and **no** `moons` / `planet`, the node only talks to public
+ZeroTier roots — fine for ZeroTier Central, but a private controller on your own
+Moon (for example on XX-Studio) will never see the member. Configure `moons`
+(and/or a private `planet` file) the same way official ZeroTier One does on that
+host. Opening inbound UDP `9993` alone does not register the node on a private
+controller.
 
 #### planet
 
 Path to a private planet file. The built-in Earth planet is used by default.
+
+Use a custom planet when your deployment replaces public roots entirely. Prefer
+`moons` when you only need to orbit an extra Moon alongside Earth.
 
 #### system_interface
 
@@ -109,11 +122,18 @@ Physical UDP payload MTU. Defaults to `1432`. Allowed range: `510-10324`.
 
 #### listen_port
 
-Primary physical UDP listen port. `0` lets the engine choose a port.
+Primary physical UDP listen port. `0` lets the engine choose an ephemeral port.
+
+This is **not** official ZeroTier One’s default `9993` unless you set it here.
+Outbound traffic still contacts roots/peers on **UDP 9993** (and other peer ports);
+TCP fallback (default `auto`) may also dial the public relay on **TCP 443**.
+Opening only host inbound `9993` does nothing for the default ephemeral listen ports.
 
 #### secondary_port
 
-Secondary physical UDP port. `0` lets the engine manage it.
+Secondary physical UDP port. `0` lets the engine manage it (including rotation).
+Same notes as `listen_port`: set an explicit value only when you need a stable
+inbound UDP port for firewall / NAT rules.
 
 #### tcp_fallback_mode
 

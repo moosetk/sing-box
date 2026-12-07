@@ -45,10 +45,10 @@ index 79fbcc83..ff4f5098 100644
  | `openvpn-server` | [OpenVPN 服务器](./openvpn-server/)         |
 diff --git a/docs/configuration/endpoint/zerotier.md b/docs/configuration/endpoint/zerotier.md
 new file mode 100644
-index 00000000..2979c167
+index 00000000..7bc5a1b4
 --- /dev/null
 +++ b/docs/configuration/endpoint/zerotier.md
-@@ -0,0 +1,215 @@
+@@ -0,0 +1,235 @@
 +---
 +icon: material/new-box
 +---
@@ -120,11 +120,24 @@ index 00000000..2979c167
 +ZeroTier moons (orbits) to join. Each item requires:
 +
 +- `world`: moon world ID
-+- `seed`: moon seed address
++- `seed`: moon seed address (ZeroTier address of a moon root / seed)
++
++**Self-hosted controllers / Moons:** there is no separate `controller` URL field.
++The network controller identity is derived from `network_id` (`network_id >> 24`).
++`Join` contacts that controller over VL1 via planet/moon roots (WHOIS). With the
++default Earth planet and **no** `moons` / `planet`, the node only talks to public
++ZeroTier roots — fine for ZeroTier Central, but a private controller on your own
++Moon (for example on XX-Studio) will never see the member. Configure `moons`
++(and/or a private `planet` file) the same way official ZeroTier One does on that
++host. Opening inbound UDP `9993` alone does not register the node on a private
++controller.
 +
 +#### planet
 +
 +Path to a private planet file. The built-in Earth planet is used by default.
++
++Use a custom planet when your deployment replaces public roots entirely. Prefer
++`moons` when you only need to orbit an extra Moon alongside Earth.
 +
 +#### system_interface
 +
@@ -160,11 +173,18 @@ index 00000000..2979c167
 +
 +#### listen_port
 +
-+Primary physical UDP listen port. `0` lets the engine choose a port.
++Primary physical UDP listen port. `0` lets the engine choose an ephemeral port.
++
++This is **not** official ZeroTier One’s default `9993` unless you set it here.
++Outbound traffic still contacts roots/peers on **UDP 9993** (and other peer ports);
++TCP fallback (default `auto`) may also dial the public relay on **TCP 443**.
++Opening only host inbound `9993` does nothing for the default ephemeral listen ports.
 +
 +#### secondary_port
 +
-+Secondary physical UDP port. `0` lets the engine manage it.
++Secondary physical UDP port. `0` lets the engine manage it (including rotation).
++Same notes as `listen_port`: set an explicit value only when you need a stable
++inbound UDP port for firewall / NAT rules.
 +
 +#### tcp_fallback_mode
 +
@@ -266,10 +286,10 @@ index 00000000..2979c167
 +```
 diff --git a/docs/configuration/endpoint/zerotier.zh.md b/docs/configuration/endpoint/zerotier.zh.md
 new file mode 100644
-index 00000000..c2a502a5
+index 00000000..6afbceb0
 --- /dev/null
 +++ b/docs/configuration/endpoint/zerotier.zh.md
-@@ -0,0 +1,215 @@
+@@ -0,0 +1,231 @@
 +---
 +icon: material/new-box
 +---
@@ -341,11 +361,21 @@ index 00000000..c2a502a5
 +要加入的 ZeroTier Moon（Orbit）。每项需要：
 +
 +- `world`：Moon 的 world ID
-+- `seed`：Moon 的 seed 地址
++- `seed`：Moon 的 seed / root 的 ZeroTier 地址
++
++**自建控制器 / Moon：** 没有单独的 `controller` URL 字段。控制器身份由
++`network_id` 推导（`network_id >> 24`）。`Join` 通过 planet/moon 根节点做
++WHOIS，再向该控制器要配置。默认只用 Earth planet、又不配 `moons`/`planet` 时，
++节点只联系公共 ZeroTier 根——适合 ZeroTier Central；你自己 Moon 上的私有控制器
++（例如跑在 XX-Studio 上的）看不到这个成员。请像官方 ZeroTier One 一样配置 `moons`
++（和/或私有 `planet`）。只开放入站 UDP `9993` 不会让节点出现在私有控制器上。
 +
 +#### planet
 +
 +私有 planet 文件路径。默认使用库内置的 Earth planet。
++
++若部署完全替换公共根，使用自定义 planet；若只是在 Earth 之外再 orbit 一个
++Moon，优先用 `moons`。
 +
 +#### system_interface
 +
@@ -381,11 +411,17 @@ index 00000000..c2a502a5
 +
 +#### listen_port
 +
-+物理主 UDP 监听端口。`0` 表示由引擎自动选择。
++物理主 UDP 监听端口。`0` 表示由引擎选择临时端口。
++
++默认**不是**官方 ZeroTier One 的 `9993`，除非你在这里显式设置。
++出站仍会访问根服务器/对等节点的 **UDP 9993**（以及其它对等端口）；
++TCP 回退（默认 `auto`）还可能连接公共中继的 **TCP 443**。
++只在主机防火墙上放行入站 `9993`，对默认临时监听端口没有作用。
 +
 +#### secondary_port
 +
-+物理次 UDP 端口。`0` 表示由引擎自行管理。
++物理次 UDP 端口。`0` 表示由引擎管理（可轮换）。
++与 `listen_port` 相同：只有需要稳定入站 UDP 端口做防火墙 / NAT 规则时才显式设置。
 +
 +#### tcp_fallback_mode
 +
@@ -584,10 +620,10 @@ index 00000000..6b661c52
 +}
 diff --git a/docs/examples/zerotier.md b/docs/examples/zerotier.md
 new file mode 100644
-index 00000000..2e686b78
+index 00000000..277025ce
 --- /dev/null
 +++ b/docs/examples/zerotier.md
-@@ -0,0 +1,104 @@
+@@ -0,0 +1,107 @@
 +# ZeroTier endpoint example
 +
 +This fork needs a sing-box binary built with `-tags with_zerotier`. Replace
@@ -623,7 +659,10 @@ index 00000000..2e686b78
 +4. Watch the log for `using ZeroTier identity …`. If the network requires
 +   authorization, approve that identity address in ZeroTier Central (or your
 +   controller). Wait for Info lines that list assigned addresses and the route
-+   table.
++   table. Default `listen_port`/`secondary_port` are `0` (ephemeral UDP), **not**
++   official ZeroTier One `9993`. Outbound still uses UDP 9993 to roots/peers
++   (and TCP 443 for TCP fallback). Opening only inbound host `9993` does not
++   match the default listen sockets.
 +5. On another device already on the same ZeroTier network, run a reachable HTTP
 +   service (for example at `10.144.0.2:80`). Then test from this machine:
 +
@@ -694,7 +733,7 @@ index 00000000..2e686b78
 +A Chinese version of these steps is in [zerotier.zh.md](zerotier.zh.md).
 diff --git a/docs/examples/zerotier.zh.md b/docs/examples/zerotier.zh.md
 new file mode 100644
-index 00000000..a7410b01
+index 00000000..0935dc59
 --- /dev/null
 +++ b/docs/examples/zerotier.zh.md
 @@ -0,0 +1,66 @@
@@ -725,7 +764,7 @@ index 00000000..a7410b01
 +./sing-box run -c docs/examples/zerotier-socks.json
 +```
 +
-+4. 在日志中查找 `using ZeroTier identity …`。若网络需要授权，在 ZeroTier Central（或你的控制器）中批准该身份地址。等待 Info 日志列出已分配地址和路由表。
++4. 在日志中查找 `using ZeroTier identity …`。若网络需要授权，在 ZeroTier Central（或你的控制器）中批准该身份地址。等待 Info 日志列出已分配地址和路由表。默认 `listen_port`/`secondary_port` 为 `0`（临时 UDP 端口），**不是**官方 ZeroTier One 的 `9993`。出站仍会访问根服务器/对等节点的 UDP 9993（以及 TCP 回退用的 TCP 443）。只开放主机入站 `9993` 对不上默认监听端口。
 +5. 在同一 ZeroTier 网络中的另一台设备上运行可访问的 HTTP 服务（例如 `10.144.0.2:80`），然后在本机测试：
 +
 +```sh

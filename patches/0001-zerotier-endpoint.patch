@@ -1009,10 +1009,10 @@ index 00000000..071c72fe
 +}
 diff --git a/protocol/zerotier/endpoint.go b/protocol/zerotier/endpoint.go
 new file mode 100644
-index 00000000..c3bdbbfb
+index 00000000..247a867b
 --- /dev/null
 +++ b/protocol/zerotier/endpoint.go
-@@ -0,0 +1,668 @@
+@@ -0,0 +1,672 @@
 +//go:build with_zerotier
 +
 +package zerotier
@@ -1486,6 +1486,10 @@ index 00000000..c3bdbbfb
 +	case zerotier.EventNodeIdentityCollision:
 +		t.logger.Error("identity collision for node ", event.NodeAddress)
 +		go t.recoverIdentityCollision()
++	case zerotier.EventNetworkConfigPending:
++		// Join returns before the controller answers. Self-hosted controllers often
++		// need moons/planet or WHOIS never resolves — keep this visible at info.
++		t.logger.Info("network ", formatNetworkID(event.NetworkID), " waiting for controller configuration; ensure moons/planet can reach controller ", zerotier.Controller(event.NetworkID))
 +	case zerotier.EventNetworkConfigReady:
 +		t.logger.Info("network ", formatNetworkID(event.NetworkID), " controller configuration accepted")
 +	case zerotier.EventNetworkConfigChanged:
@@ -1890,10 +1894,10 @@ index 00000000..65467fa7
 +}
 diff --git a/protocol/zerotier/transport.go b/protocol/zerotier/transport.go
 new file mode 100644
-index 00000000..1ab191b5
+index 00000000..e65fe133
 --- /dev/null
 +++ b/protocol/zerotier/transport.go
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,88 @@
 +//go:build with_zerotier
 +
 +package zerotier
@@ -1906,6 +1910,7 @@ index 00000000..1ab191b5
 +
 +	zttransport "github.com/metacubex/zerotier-go/transport"
 +	"github.com/sagernet/sing-box/adapter"
++	"github.com/sagernet/sing-box/common/dialer"
 +	"github.com/sagernet/sing/common"
 +	"github.com/sagernet/sing/common/control"
 +	"github.com/sagernet/sing/common/logger"
@@ -1921,8 +1926,35 @@ index 00000000..1ab191b5
 +	return d.dialer.DialContext(ctx, network, M.ParseSocksaddr(address))
 +}
 +
++// ListenPacket binds the exact UDP address requested by zerotier-go.
++//
++// sing-box DefaultDialer.ListenPacket ignores destination.Port and always binds
++// DialerOptions.UDPBindPort (usually 0). That breaks ZeroTier listen_port /
++// secondary_port: the engine sees "bound port X instead of Y", drops shared UDP
++// sockets, and only keeps connected-UDP fallback (logged at debug). Bind with
++// net.ListenConfig instead, reusing the dialer's UDP listener control when
++// available so bind_interface / netns / fragment options still apply.
 +func (d wireDialer) ListenPacket(ctx context.Context, network, address string, _ netip.AddrPort) (net.PacketConn, error) {
-+	return d.dialer.ListenPacket(ctx, M.ParseSocksaddr(address))
++	listenConfig := net.ListenConfig{}
++	if controlFunc := udpListenerControl(d.dialer); controlFunc != nil {
++		listenConfig.Control = controlFunc
++	}
++	return listenConfig.ListenPacket(ctx, network, address)
++}
++
++func udpListenerControl(value any) control.Func {
++	for value != nil {
++		if listener, ok := value.(dialer.UDPListener); ok {
++			controlFunc, _ := listener.UDPListenerControl()
++			return controlFunc
++		}
++		upstream, ok := value.(interface{ Upstream() any })
++		if !ok {
++			return nil
++		}
++		value = upstream.Upstream()
++	}
++	return nil
 +}
 +
 +func transportInterfaces(networkManager adapter.NetworkManager) zttransport.InterfaceProvider {
