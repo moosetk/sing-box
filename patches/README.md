@@ -29,7 +29,9 @@ around 11:00 Asia/Shanghai. Manual / agent sync should follow the same steps:
    surfaces and resolve by keeping fork pieces + upstream dependency bumps):
    - ensure `with_zerotier` remains in `cmd/internal/build_libbox` shared tags;
    - ensure `TypeZeroTier` remains in `constant/proxy.go`;
-   - ensure `github.com/metacubex/zerotier-go` remains in `go.mod` (`go mod tidy`);
+   - ensure `github.com/metacubex/zerotier-go` remains in `go.mod` (`go mod tidy`)
+     together with `replace github.com/metacubex/zerotier-go => ./third_party/zerotier-go`
+     and the `third_party/zerotier-go` tree;
    - keep official Build / Linux / Docker on `workflow_dispatch` only.
 4. If the merge is messy or ZeroTier files were dropped, abort and apply this
    series on top of a clean `upstream/testing` checkout instead:
@@ -51,6 +53,10 @@ around 11:00 Asia/Shanghai. Manual / agent sync should follow the same steps:
    `sfa-zerotier.yml`, `sfi-zerotier-deb.yml`, and
    `linux-zerotier-binaries.yml` on the release tip; verify
    `assigned addresses:` / `route table:` before publishing.
+   If Xiang Xiang asks for a **Linux-only** follow-up and SFA/SFI must stay on
+   an earlier tag (currently `v1.15.0-alpha.17`), run only
+   `linux-zerotier-binaries.yml`. Do not run the SFA/SFI workflows, and do not
+   move existing tags (`v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2`).
 8. If there are conflicts that cannot be cleanly resolved, or Lint/Test fail in
    a way that cannot be fixed: **stop**, do not merge or release, and report the
    conflict paths.
@@ -75,7 +81,8 @@ Keep patch numbering stable; replace file bodies in place.
 ## Vendored zerotier-go
 
 `third_party/zerotier-go` plus `replace github.com/metacubex/zerotier-go => ./third_party/zerotier-go`
-carries Earth planet + WHOIS fan-out fixes. Keep it when re-applying patches after
-upstream sync; do not drop the replace line during `go mod tidy` without restoring
-those fixes.
+carries Earth planet + WHOIS fan-out fixes (see `third_party/zerotier-go/FORK.md`).
+Keep the tree and the replace line when re-applying patches or running `go mod tidy`.
+As of 2026-12-07 those changes are in `v1.15.0-alpha.17.2` but have **not** made the
+ASB Linux leaf visible on the self-hosted controller; see `HANDOFF.md`.
 

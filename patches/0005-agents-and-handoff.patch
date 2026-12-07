@@ -1,9 +1,9 @@
 diff --git a/AGENTS.md b/AGENTS.md
 new file mode 100644
-index 00000000..456af30f
+index 00000000..ee9e8bad
 --- /dev/null
 +++ b/AGENTS.md
-@@ -0,0 +1,106 @@
+@@ -0,0 +1,110 @@
 +# sing-box（moosetk fork，ZeroTier Endpoint）
 +
 +全局规则以 [`moosetk/agent-guide`](https://github.com/moosetk/agent-guide) 为准。打开本仓库不会自动读取总指南，项目 agent 还应去读那个仓库。下面短抄其中会在本仓库用到的红线；完整条文以总指南为准。
@@ -49,7 +49,7 @@ index 00000000..456af30f
 +
 +这是 [SagerNet/sing-box](https://github.com/SagerNet/sing-box) 的 fork，增加原生 ZeroTier Endpoint（`type: "zerotier"`），协议引擎为 [github.com/metacubex/zerotier-go](https://github.com/metacubex/zerotier-go)，通过构建标签 `with_zerotier` 启用。该引擎为 MPL-2.0，sing-box 为 GPL-3.0；不要因为许可证分歧而停下手头实现，但文档和 PR 中应如实记录。
 +
-+不要把 `with_zerotier` 默默写进 `release/DEFAULT_BUILD_TAGS_*`，除非要把官方默认标签集也打开该功能。SFA / SFI / libbox 构建通过 `cmd/internal/build_libbox` 的 shared tags 启用 `with_zerotier`。
++不要把 `with_zerotier` 默默写进 `release/DEFAULT_BUILD_TAGS_*`，除非要把官方默认标签集也打开该功能。SFA / SFI / libbox 构建通过 `cmd/internal/build_libbox` 的 shared tags 启用 `with_zerotier`。Linux 窄构建与 vendored 引擎见 `patches/README.md`：`go.mod` 用 `replace` 指向 `third_party/zerotier-go`，`go mod tidy` 时不要丢掉该 replace。
 +
 +架构约束（不要改掉这些边界）：
 +
@@ -87,9 +87,10 @@ index 00000000..456af30f
 +Grok Bot 例行任务 **「sing-box 上游同步与正式发版」** 在工作日约 11:00（Asia/Shanghai）检查上游。流程细节与补丁重放见 `patches/README.md`。摘要：
 +
 +1. 若 `SagerNet/sing-box` 的 `testing` 有新提交：合并进本仓库 `testing`（merge commit），必要时重放 `patches/` 中的 ZeroTier / fork CI / 文档补丁。
-+2. **无冲突**（或冲突仅限 fork 面且可干净保留 ZeroTier / `with_zerotier` / 手动官方 workflow）：合并后按上游版本打正式预发布。若该 tag 已存在，追加数字后缀（如 `v1.15.0-alpha.16.2`），**不要移动**已有 tag。
++2. **无冲突**（或冲突仅限 fork 面且可干净保留 ZeroTier / `with_zerotier` / `third_party/zerotier-go` replace / 手动官方 workflow）：合并后按上游版本打正式预发布。若该 tag 已存在，追加数字后缀（如 `v1.15.0-alpha.16.2`），**不要移动**已有 tag（包括 `v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2`）。
 +3. **有无法干净解决的冲突**，或 Lint/Test 无法修复：停止，不合并、不发版，并报告冲突文件。
 +4. 正式资产仅：已签名 SFA（armeabi-v7a / arm64-v8a）、SFI iphoneos-arm64 deb、上述两个 Linux tar.gz，以及 `SHA256SUMS`。在发版 tip 上重跑 `sfa-zerotier.yml`、`sfi-zerotier-deb.yml`、`linux-zerotier-binaries.yml`；发布前确认 `assigned addresses:` 与 `route table:`。
++5. **在 Xiang Xiang 明确要求之前，不要重编或替换 SFA / SFI**；手机/平板继续用 `v1.15.0-alpha.17`。若用户只要 Linux 修复版，只跑 `linux-zerotier-binaries.yml`，不要跑 SFA / SFI workflow，也不要改客户端仓库版本号。
 +
 +## 正式发版校验
 +
@@ -99,7 +100,7 @@ index 00000000..456af30f
 +- SFI `iphoneos-arm64` deb 内 `Library.framework/Library` 同样含有上述字符串。
 +- workflow 里已有同名校验步骤；若校验失败，不要发版。
 +
-+不要移动或覆盖已发布的 tag（例如 `v1.15.0-alpha.16`）；需要修复时打新 tag（如 `v1.15.0-alpha.16.1`）。
++不要移动或覆盖已发布的 tag（例如 `v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2`）；需要修复时打新 tag（如 `v1.15.0-alpha.17.3`）。
 +
 +## 不要做
 +
@@ -109,35 +110,103 @@ index 00000000..456af30f
 +- 不要把 `with_zerotier` 默默加入官方默认构建标签。
 +- 不要把 L2/ARP/NDP 从 iplink 挪走，也不要把 userspace 栈改成 raw Ethernet TAP。
 +- 不要编译官方完整客户端矩阵（SFM、tvOS、Windows、完整 Linux 发行包矩阵等），除非用户明确要求。窄 Linux amd64/arm64（带 `with_zerotier`）除外，见上文。
-+- 不要把密钥、密码或本机绝对路径写进仓库文档。
++- 不要把密钥、密码、`identity_secret`、ZeroTier authtoken 或本机用户绝对路径写进仓库文档或回复。
++- 未经明确要求，不要在用户的 Mac 上跑命令，也不要用 Cursor CloudAgent；仓库工作在 bot 的 cloud box 上用 `gh` 完成。
++- 不要在同一台机器上同时跑官方 ZeroTier One 与 sing-box ZeroTier（端口/路径会冲突）。
++- 未经 Xiang Xiang 要求，不要重编或替换现有 SFA / SFI（当前客户端继续用 `v1.15.0-alpha.17`）。
 diff --git a/HANDOFF.md b/HANDOFF.md
 new file mode 100644
-index 00000000..2c4c7011
+index 00000000..b7bcf572
 --- /dev/null
 +++ b/HANDOFF.md
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,193 @@
 +# sing-box ZeroTier Endpoint 交接
 +
-+更新于 2026-12-07 14:26（Asia/Shanghai）。
++更新于 2026-12-07 14:31（Asia/Shanghai）。
++
++全局规则以 [`moosetk/agent-guide`](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 `AGENTS.md`。换手前先读本文件。
++
++## 当前状态（2026-12-07 已暂停，问题未解决）
++
++Xiang Xiang 要求**暂停**继续排查 Linux ZeroTier「控制器看不到节点」的问题，并把现状写清，方便其它 agent 接手。**不要**在未另行要求时继续深挖或再打一版。
++
++**未解决：** 官方 Linux sing-box ZeroTier 端点跑在 ASB 云主机上时，**即使已经是 `v1.15.0-alpha.17.2`**，仍不会出现在自建控制器的 peers / members 里。
++
++用户已确认 17.2 确实在跑：
++
++```
++sing-box version 1.15.0-alpha.17.2
++Environment: go1.27.4 linux/arm64
++Tags: …,with_purego,with_zerotier
++Revision: f12c0dbdfc98c42f583161a1104fcaff65ee40b5
++CGO: disabled
++```
++
++启动命令：`sing-box run -C /etc/sing-box`。最新日志仍是：端点 `zt-ep6`，节点 `8fe584fa11`，`waiting for controller configuration; ensure moons/planet can reach controller dea1cf6acb`，随后只有 `is online via 103.195.103.66:9993`。没有 `assigned addresses`。问题**没有**被 17.2 修好。
++
++### 环境
++
++- **控制器：** 仅自建 ZeroTier controller，**没有**自建 Moon。跑在 XX-Studio Mac 上的官方 ZeroTier One **1.16.2**，身份 `dea1cf6acb`（ONLINE）。网络 ID `dea1cf6acb5e6277`。
++- **控制面板：** ztncui，https://ztncui.yxyu.top/（需登录）。
++- **Mac authtoken 路径**（不要写成 Linux 的 `/var/lib/zerotier-one/`）：
++  - `/Library/Application Support/ZeroTier/One/authtoken.secret`
++  - 或 `~/Library/Application Support/ZeroTier/One/authtoken.secret`
++  - **不要**在文档、日志或对话中回显 authtoken 或 `identity_secret`。
++- **在 Mac 上有用的检查：**
++  - `sudo zerotier-cli info`（期望 `dea1cf6acb`）
++  - `sudo zerotier-cli listpeers`
++  - 用 `X-ZT1-Auth` 访问 `http://127.0.0.1:9993/controller/network/dea1cf6acb5e6277/member` 以及 `.../member/<id>`
++- **控制器 `listpeers`（2026-12-07 抓取）：** 没有 `8fe584fa11`。PLANET `778cde7190` 路径为 `-`、延迟 -1。有活路径的 PLANET：
++  - `cafe04eba9`（`2a02:6ea0:d405::9993/9993`）
++  - `cafe80ed74`（`185.152.67.145/9993`）
++  - `cafefd6717`（`79.127.159.187/9993`）
++- **已认证控制器成员列表**含官方云上 One 节点 `d8e89e99f0`、控制器自身 `dea1cf6acb` 以及其它许多成员，**不含** `8fe584fa11`。
++- **云主机：** Debian 13 arm64，主机名 **ASB**，`10.0.0.111`，网卡 `enp0s6`。官方 ZeroTier One 节点曾是 `d8e89e99f0`，**能够**在该控制器上注册。用户已 `systemctl stop/disable` 并可选 `apt remove --purge` 卸掉 `zerotier-one`（purge 会删掉 `/var/lib/zerotier-one` 身份）。**不要**在同一台机器上同时跑官方 One 和 sing-box ZeroTier（端口/路径冲突也会让 `d8e89e99f0` 不稳定）。
++- 官方 SFA / SFI 包名保持 `io.nekohasekai.sfa` / `io.nekohasekai.sfajb`。
++
++### 已经试过什么
++
++- **`v1.15.0-alpha.17`（2026-12-06）：** 第一次自动同步后的正式预发布，SFA + SFI + linux-amd64/arm64，tip `05684abc`。Xiang Xiang 的 SFA / SFI 在**同一自建网络**上工作正常。
++- **Linux 17 / 17.1 日志：** 能启动、没有硬错误；`authorize this ID`；随后 `online via 103.195.103.66:9993`（`778cde7190` / root-mia-01.zerotier.com）；没有 `assigned addresses`。17 还曾大约每 30 秒出现 IPv6 shared-UDP `bound port X instead of Y`，TCP 回退到官方中继 `204.80.128.1:443` 并 i/o timeout，约 225s 后 `direct UDP recovered`——仍然没有在控制器上注册。
++- **只开放入站 UDP 9993 没有帮助。** sing-box 默认 `listen_port` 是临时端口，不是官方 One 的 9993。
++- **PR #11 / `v1.15.0-alpha.17.1`（merge `1ec2ffb5`）：** 修好 `listen_port` / `secondary_port` 绑定；`EventNetworkConfigPending` 打 info 日志。仅 Linux。绑定失败日志消失。日志出现 `waiting for controller configuration; ensure moons/planet can reach controller dea1cf6acb`，但仍然只有 `online via 103.195.103.66:9993`。控制器 peers/members 里依然没有该节点。
++- **当时判断（部分已被后续事实修正）：** 这个环境**不是**「必须配置 moons」——官方 One 不用 Moon 就能注册。pinned `zerotier-go@13fa6f45` 内置 Earth 约 2022-02（`cafe9efeb9`、`778cde7190`、`62f865ae71`、`cafe04eba9`），缺少当时控制器活着的 `cafe80ed74` / `cafefd6717`。WHOIS 只发给 `bestRoot`。若 bestRoot 是 `778cde7190` 而控制器到不了该根，`Join` 会在无硬错误的情况下卡住（只剩 pending 日志）。
++- **PR #13 / `v1.15.0-alpha.17.2`（merge `f12c0dbd`；HANDOFF 后续 PR #14 → `6971d684`）：** 更新当前 Earth planet，并把 WHOIS 扇出到所有存活的 planet/moon 根；zerotier-go 放到 `third_party/`（`go.mod` replace）。仅 Linux。Workflow [`47763325812`](https://github.com/moosetk/sing-box/actions/runs/47763325812)。资产：
++  - linux-amd64 SHA-256 `ddf75d2a2ddfc6d0759ce4dd981ecd1c8f8364c0178dac66fd22abc5ef369f3e`
++  - linux-arm64 SHA-256 `31ad1fc1ad20b34afbb510a483f51d1dcc5077548b1b56d00b4b933212bbde62`
++  - 发布前已确认二进制含当前根 IPv4（`185.152.67.145`、`79.127.159.187`、`84.17.53.155`、`103.195.103.66`），2022 旧 IP 已不在包内。
++- 用户确认 17.2 已在 ASB 运行（见上），日志仍只 `online via 103.195.103.66:9993`。**修复未生效。按 Xiang Xiang 要求暂停，交给其它 agent。**
++
++### SFA / SFI
++
++- alpha.17 客户端里也曾是同一份 zerotier-go、同一份偏旧 planet、同一套只问 `bestRoot` 的 WHOIS；该问题是**条件触发**的：只有当 leaf 首选的活根是控制器到不了的那一个时才会出现。手机/平板很可能走了双方都能到的 cafe* 根（可能是 IPv6 `cafe04eba9`）。
++- Xiang Xiang 明确：SFA 和 SFI **等到以后的版本再动**；继续用 https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.17 。**未经要求不要重编它们。**
++
++### 下一任 agent 的未决问题
++
++- 为什么 17.2 已经带上当前 cafe* IPv4 根和 WHOIS 扇出，却仍然只 `online via 103.195.103.66`？ASB 是否根本到不了 cafe* 的 UDP 9993？bestRoot 是否粘住了？`state_directory` 里是否持久化了旧 planet/路径？换一份干净的 state 目录会不会有帮助？debug 日志里能否看到对其它根的 WHOIS？
++- 若放行/恢复 XX-Studio 到 `778cde7190` / `103.195.103.66:9993` 的路径，控制器 Mac 会不会重新出现该 PLANET 活路径？
++- **不要**重打任何正式 tag（`v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2`）。不要跑 Windows / macOS 或其它用不到的 Linux 发行包。在 bot 的 cloud box 上用 `gh` 工作；不要在用户的 Mac 上跑命令，也不要用 Cursor CloudAgent，除非 Xiang Xiang 明确要求。
 +
 +## 仓库与 PR
 +
 +- 核心 fork：https://github.com/moosetk/sing-box（默认分支 `testing`，含 ZeroTier Endpoint）
 +- 客户端 fork：https://github.com/moosetk/sing-box-for-android（`dev` / `feature/zerotier-sfa-abi`）、https://github.com/moosetk/sing-box-for-apple（`dev` / `feature/zerotier-sfi-arm64-deb`）
 +- 应用 / 同步 PR 一律用 **merge commit** 合并（禁止 squash / rebase）。
-+- 上游：`SagerNet/sing-box` `testing`。fork 独有 delta 固化在 `patches/`（见 `patches/README.md`）。
++- 上游：`SagerNet/sing-box` `testing`。fork 独有 delta 固化在 `patches/`（见 `patches/README.md`）。`github.com/metacubex/zerotier-go` 通过 `replace` 指向 `third_party/zerotier-go`（当前 Earth planet + WHOIS 扇出）。
 +
 +## 工作日自动同步与发版
 +
 +- Grok Bot 例行任务名称：**「sing-box 上游同步与正式发版」**（工作日约 11:00 Asia/Shanghai）。
-+- 有上游更新且合并 / 补丁重放干净 → merge commit 合入 `testing` → 打正式预发布。
++- 有上游更新且合并 / 补丁重放干净 → merge commit 合入 `testing` → 打正式预发布。同步时须保留 `third_party/zerotier-go` 与 `go.mod` 的 replace。
 +- 冲突无法干净解决，或 Lint/Test 无法修复 → 停止并报告，不合并、不发版。
-+- 版本跟随上游；若 tag 已存在则追加数字后缀。不要移动 `v1.15.0-alpha.16` / `v1.15.0-alpha.16.1` 等已有 tag。
++- 版本跟随上游；若 tag 已存在则追加数字后缀。不要移动 `v1.15.0-alpha.16` / `v1.15.0-alpha.16.1` / `v1.15.0-alpha.17` / `v1.15.0-alpha.17.1` / `v1.15.0-alpha.17.2`。
 +- 正式资产：SFA armeabi-v7a + arm64-v8a、SFI iphoneos-arm64 deb、`sing-box-$VERSION-linux-amd64.tar.gz`、`sing-box-$VERSION-linux-arm64.tar.gz`、`SHA256SUMS`。Linux 通过 `linux-zerotier-binaries.yml`（`DEFAULT_BUILD_TAGS` + `with_purego` + `with_zerotier`，不改 `DEFAULT_BUILD_TAGS_*`）。
++- **当前例外（用户未改口之前）：** 不要重编 SFA / SFI；它们继续使用 `v1.15.0-alpha.17`。若只需 Linux 修复版，只跑 `linux-zerotier-binaries.yml`，不要跑 `sfa-zerotier.yml` / `sfi-zerotier-deb.yml`。
 +
 +## 正式预发布
 +
-+### v1.15.0-alpha.17.2（当前，仅 Linux）
++### v1.15.0-alpha.17.2（当前 Linux 包；控制器可见性问题仍未解决）
 +
 +- Tag：`v1.15.0-alpha.17.2`（annotated，指向 `f12c0dbd`；合入 PR #13）
 +- 预发布：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.17.2
@@ -145,6 +214,7 @@ index 00000000..2c4c7011
 +- **仅** Linux amd64/arm64 + `SHA256SUMS`。**未**重编 SFA / SFI；客户端请继续用 `v1.15.0-alpha.17`。
 +- Linux：Actions run [`47763325812`](https://github.com/moosetk/sing-box/actions/runs/47763325812)
 +- **未**移动 `v1.15.0-alpha.16` / `v1.15.0-alpha.16.1` / `v1.15.0-alpha.17` / `v1.15.0-alpha.17.1`。
++- ASB 已升级到该版本并核对 Revision `f12c0dbd`，但自建控制器仍看不到 `8fe584fa11`（见上文「当前状态」）。
 +
 +| 资产 | 大小（字节） | SHA-256 |
 +| --- | ---: | --- |
@@ -167,7 +237,7 @@ index 00000000..2c4c7011
 +| `sing-box-1.15.0-alpha.17.1-linux-arm64.tar.gz` | 29,140,320 | `893a92756b77ee8eaf6e7088bf5c18e58a17b66791f6afa11889b2b6791a70ad` |
 +| `SHA256SUMS` | 224 | （见 Release 附件） |
 +
-+### v1.15.0-alpha.17（上一版，含 SFA/SFI；保留）
++### v1.15.0-alpha.17（当前 SFA/SFI；保留）
 +
 +- Tag：`v1.15.0-alpha.17`（annotated，指向 `05684abc`；上游 tip `fcb5e9cd`）
 +- 预发布：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.17
@@ -179,6 +249,7 @@ index 00000000..2c4c7011
 +  - SFI：Actions run [`47613854268`](https://github.com/moosetk/sing-box/actions/runs/47613854268)
 +  - Linux：Actions run [`47613856581`](https://github.com/moosetk/sing-box/actions/runs/47613856581)
 +- **未**移动 `v1.15.0-alpha.16` / `v1.15.0-alpha.16.1`。
++- 手机/平板继续用这一版，直到 Xiang Xiang 要求重编。
 +
 +| 资产 | 大小（字节） | SHA-256 |
 +| --- | ---: | --- |
@@ -212,7 +283,9 @@ index 00000000..2c4c7011
 +
 +## 已完成的实现
 +
-+原生 `type: "zerotier"` Endpoint 已按设计落地。`with_zerotier` 仅在 libbox shared tags 与窄 Linux workflow 中启用，不写进 `release/DEFAULT_BUILD_TAGS_*`。zerotier-go 钉在 `13fa6f45da5f3a3753e93bebd6b32583f1b3f59d`。示例见 `docs/examples/zerotier.md`。
++原生 `type: "zerotier"` Endpoint 已按设计落地。`with_zerotier` 仅在 libbox shared tags 与窄 Linux workflow 中启用，不写进 `release/DEFAULT_BUILD_TAGS_*`。上游模块仍声明为 `github.com/metacubex/zerotier-go`（原 pin `13fa6f45da5f3a3753e93bebd6b32583f1b3f59d`），源码经 `replace` 使用 `third_party/zerotier-go`（更新后的 Earth `default_planet.bin` + WHOIS 全根扇出；见 `third_party/zerotier-go/FORK.md`）。示例见 `docs/examples/zerotier.md`。
++
++这些改动**尚未**让 ASB 上的 Linux leaf 出现在自建控制器上。
 +
 +## 按设计推迟或未做的部分
 +
@@ -229,11 +302,14 @@ index 00000000..2c4c7011
 +- 发版前 libbox 字符串校验：PR #6 → `4c34262c`
 +- 校验步骤改用 `grep -a` 避免 SIGPIPE：PR #7 → `a6356a73`
 +- `patches/`、窄 Linux amd64/arm64 workflow、工作日同步说明：PR #9 → `05684abc`
++- ZeroTier listen_port 绑定 + Pending 日志 + 自建 Moon 文档：PR #11 → `1ec2ffb5`（Linux-only 发版 `v1.15.0-alpha.17.1`）
++- 当前 Earth planet + WHOIS 全根扇出：PR #13 → `f12c0dbd`（Linux-only 发版 `v1.15.0-alpha.17.2`）
++- 记录 17.2 发版：PR #14 → `6971d684`
 +
 +## 进行中
 +
-+无。`v1.15.0-alpha.17.2` 已发（仅 Linux：当前 Earth planet + WHOIS 全根扇出）。SFA/SFI 仍用 `v1.15.0-alpha.17`（同一根/WHOIS 问题理论上也可能在客户端出现，但现有手机/平板未触发）。不要移动已有 tag。
++Linux ZeroTier 在自建控制器上不可见的问题**已暂停、尚未解决**。完整事实、已尝试修复与未决问题见上文「当前状态」。SFA / SFI 仍用 `v1.15.0-alpha.17`。不要移动已有 tag，不要在未要求时重编 SFA / SFI 或再打 Linux 版。
 +
 +## 不要做
 +
-+不要 squash / rebase 已合并的历史。不要改官方 SFA / SFI 包名。不要删除或缩短正式 GitHub Release 资产的保留期。不要使用用户的 Mac 或 CloudAgent 来编 iOS。不要把未校验的旧 artifact 挂到新正式 Release。不要擅自重跑官方完整 Build / Linux 发行包 / Docker / Windows / macOS 矩阵。不要移动已有 tag。
++不要 squash / rebase 已合并的历史。不要改官方 SFA / SFI 包名。不要删除或缩短正式 GitHub Release 资产的保留期。不要使用用户的 Mac 或 CloudAgent 来编 iOS，也不要在用户的 Mac 上跑排查命令，除非 Xiang Xiang 明确要求。不要把未校验的旧 artifact 挂到新正式 Release。不要擅自重跑官方完整 Build / Linux 发行包 / Docker / Windows / macOS 矩阵。不要移动已有 tag（包括 `v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2`）。未经要求不要重编 SFA / SFI。不要在同一主机同时跑官方 ZeroTier One 与 sing-box ZeroTier。不要回显 `identity_secret` 或 authtoken。
