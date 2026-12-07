@@ -43,7 +43,7 @@
 
 这是 [SagerNet/sing-box](https://github.com/SagerNet/sing-box) 的 fork，增加原生 ZeroTier Endpoint（`type: "zerotier"`），协议引擎为 [github.com/metacubex/zerotier-go](https://github.com/metacubex/zerotier-go)，通过构建标签 `with_zerotier` 启用。该引擎为 MPL-2.0，sing-box 为 GPL-3.0；不要因为许可证分歧而停下手头实现，但文档和 PR 中应如实记录。
 
-不要把 `with_zerotier` 默默写进 `release/DEFAULT_BUILD_TAGS_*`，除非要把官方默认标签集也打开该功能。SFA / SFI / libbox 构建通过 `cmd/internal/build_libbox` 的 shared tags 启用 `with_zerotier`。
+不要把 `with_zerotier` 默默写进 `release/DEFAULT_BUILD_TAGS_*`，除非要把官方默认标签集也打开该功能。SFA / SFI / libbox 构建通过 `cmd/internal/build_libbox` 的 shared tags 启用 `with_zerotier`。Linux 窄构建与 vendored 引擎见 `patches/README.md`：`go.mod` 用 `replace` 指向 `third_party/zerotier-go`，`go mod tidy` 时不要丢掉该 replace。
 
 架构约束（不要改掉这些边界）：
 
@@ -81,9 +81,10 @@ CI 在本仓库的 workflow 里检出上述分支并构建 libbox。workflow 只
 Grok Bot 例行任务 **「sing-box 上游同步与正式发版」** 在工作日约 11:00（Asia/Shanghai）检查上游。流程细节与补丁重放见 `patches/README.md`。摘要：
 
 1. 若 `SagerNet/sing-box` 的 `testing` 有新提交：合并进本仓库 `testing`（merge commit），必要时重放 `patches/` 中的 ZeroTier / fork CI / 文档补丁。
-2. **无冲突**（或冲突仅限 fork 面且可干净保留 ZeroTier / `with_zerotier` / 手动官方 workflow）：合并后按上游版本打正式预发布。若该 tag 已存在，追加数字后缀（如 `v1.15.0-alpha.16.2`），**不要移动**已有 tag。
+2. **无冲突**（或冲突仅限 fork 面且可干净保留 ZeroTier / `with_zerotier` / `third_party/zerotier-go` replace / 手动官方 workflow）：合并后按上游版本打正式预发布。若该 tag 已存在，追加数字后缀（如 `v1.15.0-alpha.16.2`），**不要移动**已有 tag（包括 `v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2`）。
 3. **有无法干净解决的冲突**，或 Lint/Test 无法修复：停止，不合并、不发版，并报告冲突文件。
 4. 正式资产仅：已签名 SFA（armeabi-v7a / arm64-v8a）、SFI iphoneos-arm64 deb、上述两个 Linux tar.gz，以及 `SHA256SUMS`。在发版 tip 上重跑 `sfa-zerotier.yml`、`sfi-zerotier-deb.yml`、`linux-zerotier-binaries.yml`；发布前确认 `assigned addresses:` 与 `route table:`。
+5. **在 Xiang Xiang 明确要求之前，不要重编或替换 SFA / SFI**；手机/平板继续用 `v1.15.0-alpha.17`。若用户只要 Linux 修复版，只跑 `linux-zerotier-binaries.yml`，不要跑 SFA / SFI workflow，也不要改客户端仓库版本号。
 
 ## 正式发版校验
 
@@ -93,7 +94,7 @@ Grok Bot 例行任务 **「sing-box 上游同步与正式发版」** 在工作�
 - SFI `iphoneos-arm64` deb 内 `Library.framework/Library` 同样含有上述字符串。
 - workflow 里已有同名校验步骤；若校验失败，不要发版。
 
-不要移动或覆盖已发布的 tag（例如 `v1.15.0-alpha.16`）；需要修复时打新 tag（如 `v1.15.0-alpha.16.1`）。
+不要移动或覆盖已发布的 tag（例如 `v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2`）；需要修复时打新 tag（如 `v1.15.0-alpha.17.3`）。
 
 ## 不要做
 
@@ -103,4 +104,7 @@ Grok Bot 例行任务 **「sing-box 上游同步与正式发版」** 在工作�
 - 不要把 `with_zerotier` 默默加入官方默认构建标签。
 - 不要把 L2/ARP/NDP 从 iplink 挪走，也不要把 userspace 栈改成 raw Ethernet TAP。
 - 不要编译官方完整客户端矩阵（SFM、tvOS、Windows、完整 Linux 发行包矩阵等），除非用户明确要求。窄 Linux amd64/arm64（带 `with_zerotier`）除外，见上文。
-- 不要把密钥、密码或本机绝对路径写进仓库文档。
+- 不要把密钥、密码、`identity_secret`、ZeroTier authtoken 或本机用户绝对路径写进仓库文档或回复。
+- 未经明确要求，不要在用户的 Mac 上跑命令，也不要用 Cursor CloudAgent；仓库工作在 bot 的 cloud box 上用 `gh` 完成。
+- 不要在同一台机器上同时跑官方 ZeroTier One 与 sing-box ZeroTier（端口/路径会冲突）。
+- 未经 Xiang Xiang 要求，不要重编或替换现有 SFA / SFI（当前客户端继续用 `v1.15.0-alpha.17`）。
