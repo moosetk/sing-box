@@ -1,6 +1,6 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-07 14:18（Asia/Shanghai）。
+更新于 2026-12-07 14:26（Asia/Shanghai）。
 
 ## 仓库与 PR
 
@@ -19,7 +19,22 @@
 
 ## 正式预发布
 
-### v1.15.0-alpha.17.1（当前，仅 Linux）
+### v1.15.0-alpha.17.2（当前，仅 Linux）
+
+- Tag：`v1.15.0-alpha.17.2`（annotated，指向 `f12c0dbd`；合入 PR #13）
+- 预发布：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.17.2
+- 标题：`v1.15.0-alpha.17.2 (Linux-only Earth planet + WHOIS fan-out)`
+- **仅** Linux amd64/arm64 + `SHA256SUMS`。**未**重编 SFA / SFI；客户端请继续用 `v1.15.0-alpha.17`。
+- Linux：Actions run [`47763325812`](https://github.com/moosetk/sing-box/actions/runs/47763325812)
+- **未**移动 `v1.15.0-alpha.16` / `v1.15.0-alpha.16.1` / `v1.15.0-alpha.17` / `v1.15.0-alpha.17.1`。
+
+| 资产 | 大小（字节） | SHA-256 |
+| --- | ---: | --- |
+| `sing-box-1.15.0-alpha.17.2-linux-amd64.tar.gz` | 31,820,860 | `ddf75d2a2ddfc6d0759ce4dd981ecd1c8f8364c0178dac66fd22abc5ef369f3e` |
+| `sing-box-1.15.0-alpha.17.2-linux-arm64.tar.gz` | 29,143,497 | `31ad1fc1ad20b34afbb510a483f51d1dcc5077548b1b56d00b4b933212bbde62` |
+| `SHA256SUMS` | 224 | （见 Release 附件） |
+
+### v1.15.0-alpha.17.1（上一版 Linux；保留）
 
 - Tag：`v1.15.0-alpha.17.1`（annotated，指向 `1ec2ffb5`；合入 PR #11）
 - 预发布：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.17.1
@@ -99,7 +114,7 @@
 
 ## 进行中
 
-- 自建控制器（无 Moon）+ Linux leaf 只 `online via 778cde7190`、控制器 `listpeers` 无该 leaf：根集合分裂。`third_party/zerotier-go` 更新 Earth planet + WHOIS 全根扇出（draft/fix 分支，未发版）。SFA/SFI 仍用 `v1.15.0-alpha.17`；Linux 临时可用 `v1.15.0-alpha.17.1`。不要移动已有 tag。
+无。`v1.15.0-alpha.17.2` 已发（仅 Linux：当前 Earth planet + WHOIS 全根扇出）。SFA/SFI 仍用 `v1.15.0-alpha.17`（同一根/WHOIS 问题理论上也可能在客户端出现，但现有手机/平板未触发）。不要移动已有 tag。
 
 ## 不要做
 
