@@ -1,20 +1,20 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-07 16:55（Asia/Shanghai）。
+更新于 2026-12-07 17:04（Asia/Shanghai）。
 
 全局规则以 [`moosetk/agent-guide`](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 `AGENTS.md`。换手前先读本文件。
 
-## 当前状态（2026-12-07 已在工作区修复，待测试/发版）
+## 当前状态（2026-12-07 已发版 `v1.15.0-alpha.17.3`，待 ASB 实机验证）
 
-已在 `third_party/zerotier-go` 定位并修复 Linux `v1.15.0-alpha.17.2` 仍无法从控制器拿到配置的根因（**尚未提交、尚未触发 CI/Linux 构建**）：
+已在 `third_party/zerotier-go` 修复 Linux `v1.15.0-alpha.17.2` 仍无法从控制器拿到配置的根因（PR #17 → `3082c7be`），并发布 Linux-only 预发布 **`v1.15.0-alpha.17.3`**（仅 Linux amd64/arm64，SFA/SFI 仍用 `v1.15.0-alpha.17`）：
 
 - **根因：** PR #13（`v1.15.0-alpha.17.2`）只扇出了 `VerbWhois`，但 `sendNetworkConfigRequestPacketLocked` 仍通过 `bondedPathsLocked` → `bestPeerPathLocked` → `bestRootPeerPathLocked` 只向延迟最低的**单个**根（ASB 上为 `778cde7190` / `103.195.103.66:9993`）发送 `VerbNetworkConfigRequest`。控制器 `dea1cf6acb` 到 `778cde7190` 不通，导致入网请求全部丢失。
-- **已改代码（未提交）：**
+- **修复内容（PR #17 → `3082c7be`）：**
   - `third_party/zerotier-go/node.go`：新增 `usableRootPathsLocked`，并在 `contactNetworkSpecialistsLocked` 无直连路径时向所有存活根发送中继 `HELLO`。
   - `third_party/zerotier-go/bonding.go`：`bondedPathsLocked` 在无直连路径且发送 `VerbNetworkConfigRequest` 时返回 `usableRootPathsLocked`（经 `trySendPacketWithFlowLocked` 自动多路径克隆发送与 `pending` 追踪）。
-  - `third_party/zerotier-go/node_test.go`：新增 `TestNetworkConfigRequestFansOutToUsableRootsWithoutDirectPath`。
+  - `third_party/zerotier-go/node_test.go`：新增 `TestNetworkConfigRequestFansOutToUsableRootsWithoutDirectPath`（注：CI `linux-zerotier-binaries.yml` 只跑构建与字符串校验，未单独跑 `go test`）。
   - `third_party/zerotier-go/FORK.md`：补充第 3 条 fork delta 说明。
-- **待办：** 在具备 Go 工具链的环境 / CI 上运行 `third_party/zerotier-go` 单测、提交并仅触发 `.github/workflows/linux-zerotier-binaries.yml` 验证（不重编 SFA / SFI）。
+- **待办：** 在 ASB 升级到 `v1.15.0-alpha.17.3` 并验证能否从自建控制器 `dea1cf6acb` / 官方控制器收到 `assigned addresses:` 与 `route table:`。
 
 **未解决：** 官方 Linux sing-box ZeroTier 端点跑在 ASB 云主机上时，**即使已经是 `v1.15.0-alpha.17.2`**，仍不会出现在自建控制器的 peers / members 里。
 
@@ -92,7 +92,22 @@ CGO: disabled
 
 ## 正式预发布
 
-### v1.15.0-alpha.17.2（当前 Linux 包；控制器可见性问题仍未解决）
+### v1.15.0-alpha.17.3（当前 Linux 包；NetworkConfigRequest 多根扇出修复）
+
+- Tag：`v1.15.0-alpha.17.3`（annotated，指向 `3082c7be`；合入 PR #17）
+- 预发布：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.17.3
+- 标题：`v1.15.0-alpha.17.3 (Linux-only NetworkConfigRequest fan-out)`
+- **仅** Linux amd64/arm64 + `SHA256SUMS`。**未**重编 SFA / SFI；客户端请继续用 `v1.15.0-alpha.17`。
+- Linux：Actions run [`47785273535`](https://github.com/moosetk/sing-box/actions/runs/47785273535)（已通过 `assigned addresses:` 与 `route table:` 校验）
+- **未**移动 `v1.15.0-alpha.16` / `v1.15.0-alpha.16.1` / `v1.15.0-alpha.17` / `v1.15.0-alpha.17.1` / `v1.15.0-alpha.17.2`。
+
+| 资产 | 大小（字节） | SHA-256 |
+| --- | ---: | --- |
+| `sing-box-1.15.0-alpha.17.3-linux-amd64.tar.gz` | 31,821,248 | `62612d1e4bb4738e74599ee5f9ee655c5d420ff648236f282d785e756a628526` |
+| `sing-box-1.15.0-alpha.17.3-linux-arm64.tar.gz` | 29,145,464 | `abfe7bfc5fb7ea5d8994c6fea7d2cf1771a0d6272d3caa374a2437c5881e8dde` |
+| `SHA256SUMS` | 224 | （见 Release 附件） |
+
+### v1.15.0-alpha.17.2（上一版 Linux；保留）
 
 - Tag：`v1.15.0-alpha.17.2`（annotated，指向 `f12c0dbd`；合入 PR #13）
 - 预发布：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.17.2
@@ -191,10 +206,12 @@ CGO: disabled
 - ZeroTier listen_port 绑定 + Pending 日志 + 自建 Moon 文档：PR #11 → `1ec2ffb5`（Linux-only 发版 `v1.15.0-alpha.17.1`）
 - 当前 Earth planet + WHOIS 全根扇出：PR #13 → `f12c0dbd`（Linux-only 发版 `v1.15.0-alpha.17.2`）
 - 记录 17.2 发版：PR #14 → `6971d684`
+- 暂停记录：PR #15 → `42d73225`
+- `VerbNetworkConfigRequest` 与中继 specialist `HELLO` 多根扇出：PR #17 → `3082c7be`（Linux-only 发版 `v1.15.0-alpha.17.3`）
 
 ## 进行中
 
-已在本地工作区实现 `VerbNetworkConfigRequest` 与中继 specialist `HELLO` 的多根扇出修复（未提交、未在本地跑 `go test`）。SFA / SFI 仍用 `v1.15.0-alpha.17`。不要移动已有 tag，不要在未要求时重编 SFA / SFI。
+已发布 Linux-only 预发布 `v1.15.0-alpha.17.3`（`3082c7be`），待 ASB 实机验证。SFA / SFI 仍用 `v1.15.0-alpha.17`。不要移动已有 tag（含 `v1.15.0-alpha.17.3`），不要在未要求时重编 SFA / SFI。
 
 ## 不要做
 
