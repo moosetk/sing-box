@@ -1,6 +1,6 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-07 13:58（Asia/Shanghai）。
+更新于 2026-12-07 14:18（Asia/Shanghai）。
 
 ## 仓库与 PR
 
@@ -99,7 +99,7 @@
 
 ## 进行中
 
-无。`v1.15.0-alpha.17.1` 已发（仅 Linux）。SFA/SFI 仍用 `v1.15.0-alpha.17`。自建控制器请在 endpoint 配置 `moons`/`planet`。不要移动已有 tag。
+- 自建控制器（无 Moon）+ Linux leaf 只 `online via 778cde7190`、控制器 `listpeers` 无该 leaf：根集合分裂。`third_party/zerotier-go` 更新 Earth planet + WHOIS 全根扇出（draft/fix 分支，未发版）。SFA/SFI 仍用 `v1.15.0-alpha.17`；Linux 临时可用 `v1.15.0-alpha.17.1`。不要移动已有 tag。
 
 ## 不要做
 

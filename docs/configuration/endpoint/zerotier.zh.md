@@ -85,6 +85,14 @@ WHOIS，再向该控制器要配置。默认只用 Earth planet、又不配 `moo
 若部署完全替换公共根，使用自定义 planet；若只是在 Earth 之外再 orbit 一个
 Moon，优先用 `moons`。
 
+本 fork 内置了较新的官方 Earth `default_planet.bin`（根
+`cafe80ed74`、`778cde7190`、`cafefd6717`、`cafe04eba9`），并把 WHOIS 扇出到所有
+当前可达的根。这对「只能连上部分 Earth 根」的自建控制器很重要：若 leaf 的首选根
+是控制器根本联系不到的那一个（例如 leaf 只 online 在 `778cde7190` /
+`103.195.103.66`，而控制器 `listpeers` 里只有 `cafe*`），即使日志有
+`is online via …` 和 `waiting for controller configuration`，成员也不会出现在
+控制器上。
+
 #### system_interface
 
 创建系统 L3 TUN 接口，让操作系统和其他进程可以直接使用 ZeroTier 地址与路由。
