@@ -1,8 +1,22 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-07 17:04（Asia/Shanghai）。
+更新于 2026-12-08 12:01（Asia/Shanghai）。
 
 全局规则以 [`moosetk/agent-guide`](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 `AGENTS.md`。换手前先读本文件。
+
+## 正式发版 v1.15.0-alpha.18（2026-12-08 工作日上游同步）
+
+已将上游 `SagerNet/sing-box` `testing` tip `bbfdc9d5c`（changelog **1.15.0-alpha.18**，84 个新提交）以 merge commit 合入本仓库 `testing`（[PR #19](https://github.com/moosetk/sing-box/pull/19) → merge `de75c5023`），并发布完整官方预发布 **[v1.15.0-alpha.18](https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.18)**：
+
+- 签名 SFA `armeabi-v7a` / `arm64-v8a`（`io.nekohasekai.sfa`）
+- SFI rootless `iphoneos-arm64` deb（`io.nekohasekai.sfajb`）
+- `sing-box-1.15.0-alpha.18-linux-amd64.tar.gz` / `linux-arm64`（DEFAULT_BUILD_TAGS + `with_purego` + `with_zerotier`）
+- `SHA256SUMS`
+- 发布前已确认 SFA `libbox.so`、SFI `Library.framework/Library`、两端 Linux 二进制含 `assigned addresses:` / `route table:`
+- 客户端：`sing-box-for-android` `VERSION_NAME=1.15.0-alpha.18` / `VERSION_CODE=756`（[PR #4](https://github.com/moosetk/sing-box-for-android/pull/4)）；`sing-box-for-apple` `MARKETING_VERSION=1.15.0-alpha.18`（[PR #4](https://github.com/moosetk/sing-box-for-apple/pull/4)）
+- `patches/` 已按 alpha.18 tip 重生。未移动既有 tag。
+
+**说明：** 本发版是工作日上游同步的完整官方包；下方「17.3 / ASB 控制器可见性」诊断与待实机验证内容仍保留作历史。本发版未继续深挖该问题。
 
 ## 当前状态（2026-12-07 已发版 `v1.15.0-alpha.17.3`，待 ASB 实机验证）
 
@@ -92,7 +106,26 @@ CGO: disabled
 
 ## 正式预发布
 
-### v1.15.0-alpha.17.3（当前 Linux 包；NetworkConfigRequest 多根扇出修复）
+### v1.15.0-alpha.18（当前完整官方包；工作日上游同步）
+
+- Tag：`v1.15.0-alpha.18`（annotated，指向 `de75c5023`；合入 PR #19）
+- 预发布：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.18
+- 标题：`v1.15.0-alpha.18 (moosetk fork, ZeroTier)`
+- 完整：SFA armeabi-v7a / arm64-v8a + SFI iphoneos-arm64 deb + Linux amd64/arm64 + `SHA256SUMS`
+- 构建 tip：`de75c5023`；上游 tip：`bbfdc9d5c`
+- Workflows：SFA [`47979380373`](https://github.com/moosetk/sing-box/actions/runs/47979380373)、SFI [`47979384041`](https://github.com/moosetk/sing-box/actions/runs/47979384041)、Linux [`47979387159`](https://github.com/moosetk/sing-box/actions/runs/47979387159)
+- **未**移动 `v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2` / `.17.3`
+
+| 资产 | 大小（字节） | SHA-256 |
+| --- | ---: | --- |
+| `SFA-1.15.0-alpha.18-arm64-v8a.apk` | 36,987,743 | `0dcf822ab727530521b1093639da2b5ffe95d4e9b8f9b4d3cdf58db87c045081` |
+| `SFA-1.15.0-alpha.18-armeabi-v7a.apk` | 37,086,749 | `cb73bbbf107301271090e13f6f2549aadaa5c820c28ebeb976938bafd94897c6` |
+| `SFI-1.15.0-alpha.18-iphoneos-arm64.deb` | 28,592,644 | `44f873cee73963e613f30f6c4ba5348192b7a5beba72d9defb29de303dfdf6e4` |
+| `sing-box-1.15.0-alpha.18-linux-amd64.tar.gz` | 31,831,794 | `3311f9ff6be6bcc37411c16f69a410b7278a59592280e350b093b6b47086cce2` |
+| `sing-box-1.15.0-alpha.18-linux-arm64.tar.gz` | 29,146,318 | `1b9bc06b23f33beb36bf6d3d3d19697269aa246f1b5028094faf083c6a64ebfb` |
+
+### v1.15.0-alpha.17.3（上一版 Linux-only；保留）
+
 
 - Tag：`v1.15.0-alpha.17.3`（annotated，指向 `3082c7be`；合入 PR #17）
 - 预发布：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.17.3
