@@ -1,5 +1,5 @@
 diff --git a/constant/proxy.go b/constant/proxy.go
-index 2993eb91..13e2a843 100644
+index 2993eb91b..13e2a8433 100644
 --- a/constant/proxy.go
 +++ b/constant/proxy.go
 @@ -32,6 +32,7 @@ const (
@@ -20,7 +20,7 @@ index 2993eb91..13e2a843 100644
  		return "Tailcat"
  	case TypeCloudflared:
 diff --git a/docs/configuration/endpoint/index.md b/docs/configuration/endpoint/index.md
-index 995109b1..1d930f94 100644
+index 995109b12..1d930f94a 100644
 --- a/docs/configuration/endpoint/index.md
 +++ b/docs/configuration/endpoint/index.md
 @@ -23,6 +23,7 @@ An endpoint is a protocol with inbound and outbound behavior.
@@ -32,7 +32,7 @@ index 995109b1..1d930f94 100644
  | `openvpn-client` | [OpenVPN Client](./openvpn-client/)     |
  | `openvpn-server` | [OpenVPN Server](./openvpn-server/)     |
 diff --git a/docs/configuration/endpoint/index.zh.md b/docs/configuration/endpoint/index.zh.md
-index 79fbcc83..ff4f5098 100644
+index 79fbcc835..ff4f5098b 100644
 --- a/docs/configuration/endpoint/index.zh.md
 +++ b/docs/configuration/endpoint/index.zh.md
 @@ -23,6 +23,7 @@
@@ -45,7 +45,7 @@ index 79fbcc83..ff4f5098 100644
  | `openvpn-server` | [OpenVPN 服务器](./openvpn-server/)         |
 diff --git a/docs/configuration/endpoint/zerotier.md b/docs/configuration/endpoint/zerotier.md
 new file mode 100644
-index 00000000..b373eb90
+index 000000000..b373eb908
 --- /dev/null
 +++ b/docs/configuration/endpoint/zerotier.md
 @@ -0,0 +1,243 @@
@@ -294,7 +294,7 @@ index 00000000..b373eb90
 +```
 diff --git a/docs/configuration/endpoint/zerotier.zh.md b/docs/configuration/endpoint/zerotier.zh.md
 new file mode 100644
-index 00000000..fc3faa54
+index 000000000..fc3faa540
 --- /dev/null
 +++ b/docs/configuration/endpoint/zerotier.zh.md
 @@ -0,0 +1,239 @@
@@ -539,7 +539,7 @@ index 00000000..fc3faa54
 +```
 diff --git a/docs/examples/zerotier-socks.json b/docs/examples/zerotier-socks.json
 new file mode 100644
-index 00000000..c90f1704
+index 000000000..c90f17044
 --- /dev/null
 +++ b/docs/examples/zerotier-socks.json
 @@ -0,0 +1,41 @@
@@ -586,7 +586,7 @@ index 00000000..c90f1704
 +}
 diff --git a/docs/examples/zerotier-tun.json b/docs/examples/zerotier-tun.json
 new file mode 100644
-index 00000000..6b661c52
+index 000000000..6b661c52a
 --- /dev/null
 +++ b/docs/examples/zerotier-tun.json
 @@ -0,0 +1,44 @@
@@ -636,7 +636,7 @@ index 00000000..6b661c52
 +}
 diff --git a/docs/examples/zerotier.md b/docs/examples/zerotier.md
 new file mode 100644
-index 00000000..277025ce
+index 000000000..277025ce1
 --- /dev/null
 +++ b/docs/examples/zerotier.md
 @@ -0,0 +1,107 @@
@@ -749,7 +749,7 @@ index 00000000..277025ce
 +A Chinese version of these steps is in [zerotier.zh.md](zerotier.zh.md).
 diff --git a/docs/examples/zerotier.zh.md b/docs/examples/zerotier.zh.md
 new file mode 100644
-index 00000000..0935dc59
+index 000000000..0935dc594
 --- /dev/null
 +++ b/docs/examples/zerotier.zh.md
 @@ -0,0 +1,66 @@
@@ -820,7 +820,7 @@ index 00000000..0935dc59
 +
 +英文版见 [zerotier.md](zerotier.md)。
 diff --git a/docs/installation/build-from-source.md b/docs/installation/build-from-source.md
-index da78a12f..a5082127 100644
+index da78a12f6..a5082127a 100644
 --- a/docs/installation/build-from-source.md
 +++ b/docs/installation/build-from-source.md
 @@ -62,6 +62,7 @@ go build -tags "tag_a tag_b" ./cmd/sing-box
@@ -832,7 +832,7 @@ index da78a12f..a5082127 100644
  | `with_ocm`                         | :material-check:     | Build with OpenAI Codex Multiplexer service support.                                                                                                                                                                                                                                                                           |
  | `with_naive_outbound`              | :material-check:     | Build with NaiveProxy outbound support, see [NaiveProxy outbound](/configuration/outbound/naive/).                                                                                                                                                                                                                             |
 diff --git a/docs/installation/build-from-source.zh.md b/docs/installation/build-from-source.zh.md
-index 777abc34..75fedd2b 100644
+index 777abc34f..75fedd2bd 100644
 --- a/docs/installation/build-from-source.zh.md
 +++ b/docs/installation/build-from-source.zh.md
 @@ -66,6 +66,7 @@ go build -tags "tag_a tag_b" ./cmd/sing-box
@@ -844,7 +844,7 @@ index 777abc34..75fedd2b 100644
  | `with_ocm`                         | :material-check:  | 构建 OpenAI Codex Multiplexer 服务支持。                                                                                                                                                                                                                                                                                             |
  | `with_naive_outbound`              | :material-check:  | 构建 NaiveProxy 出站支持，参阅 [NaiveProxy 出站](/zh/configuration/outbound/naive/)。                                                                                                                                                                                                                                                         |
 diff --git a/docs/schema.json b/docs/schema.json
-index 4fdd9764..e8983a07 100644
+index 4e5dd44a8..2f9611b6e 100644
 --- a/docs/schema.json
 +++ b/docs/schema.json
 @@ -5204,6 +5204,187 @@
@@ -1035,7 +1035,7 @@ index 4fdd9764..e8983a07 100644
          }
        ]
      },
-@@ -18218,6 +18399,18 @@
+@@ -18221,6 +18402,18 @@
          }
        },
        "additionalProperties": false
@@ -1055,7 +1055,7 @@ index 4fdd9764..e8983a07 100644
    }
  }
 diff --git a/include/registry.go b/include/registry.go
-index fbb398d1..cf756305 100644
+index fbb398d11..cf756305d 100644
 --- a/include/registry.go
 +++ b/include/registry.go
 @@ -118,6 +118,7 @@ func EndpointRegistry() *endpoint.Registry {
@@ -1067,7 +1067,7 @@ index fbb398d1..cf756305 100644
  	return registry
  }
 diff --git a/mkdocs.yml b/mkdocs.yml
-index ecad4edd..87dbae72 100644
+index ecad4edd0..87dbae72e 100644
 --- a/mkdocs.yml
 +++ b/mkdocs.yml
 @@ -155,6 +155,7 @@ nav:

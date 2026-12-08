@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
-index 98aa1720..4cbf9550 100644
+index 98aa1720b..4cbf95507 100644
 --- a/.github/workflows/build.yml
 +++ b/.github/workflows/build.yml
 @@ -30,11 +30,6 @@ on:
@@ -87,7 +87,7 @@ index 98aa1720..4cbf9550 100644
      name: Build Apple App Store clients
      runs-on: ${{ matrix.if && 'xcode-27' || 'ubuntu-latest' }}
 diff --git a/.github/workflows/docker.yml b/.github/workflows/docker.yml
-index 14a67cc0..28caaa24 100644
+index 14a67cc04..28caaa24f 100644
 --- a/.github/workflows/docker.yml
 +++ b/.github/workflows/docker.yml
 @@ -5,9 +5,6 @@ on:
@@ -101,7 +101,7 @@ index 14a67cc0..28caaa24 100644
      inputs:
        tag:
 diff --git a/.github/workflows/linux.yml b/.github/workflows/linux.yml
-index 00f1c3c8..8969ae00 100644
+index 00f1c3c83..8969ae002 100644
 --- a/.github/workflows/linux.yml
 +++ b/.github/workflows/linux.yml
 @@ -11,9 +11,6 @@ on:
@@ -124,7 +124,7 @@ index 00f1c3c8..8969ae00 100644
      runs-on: ubuntu-latest
 diff --git a/.github/workflows/sfa-zerotier.yml b/.github/workflows/sfa-zerotier.yml
 new file mode 100644
-index 00000000..49966c2e
+index 000000000..49966c2ec
 --- /dev/null
 +++ b/.github/workflows/sfa-zerotier.yml
 @@ -0,0 +1,178 @@
@@ -308,7 +308,7 @@ index 00000000..49966c2e
 +          if-no-files-found: error
 diff --git a/.github/workflows/sfi-zerotier-deb.yml b/.github/workflows/sfi-zerotier-deb.yml
 new file mode 100644
-index 00000000..d46ca0a3
+index 000000000..d46ca0a31
 --- /dev/null
 +++ b/.github/workflows/sfi-zerotier-deb.yml
 @@ -0,0 +1,118 @@
