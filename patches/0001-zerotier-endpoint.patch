@@ -1,6 +1,6 @@
 diff --git a/include/zerotier.go b/include/zerotier.go
 new file mode 100644
-index 00000000..a7f1dae4
+index 000000000..a7f1dae44
 --- /dev/null
 +++ b/include/zerotier.go
 @@ -0,0 +1,12 @@
@@ -18,7 +18,7 @@ index 00000000..a7f1dae4
 +}
 diff --git a/include/zerotier_stub.go b/include/zerotier_stub.go
 new file mode 100644
-index 00000000..ca835778
+index 000000000..ca8357788
 --- /dev/null
 +++ b/include/zerotier_stub.go
 @@ -0,0 +1,20 @@
@@ -44,7 +44,7 @@ index 00000000..ca835778
 +}
 diff --git a/option/zerotier.go b/option/zerotier.go
 new file mode 100644
-index 00000000..ccada948
+index 000000000..ccada948f
 --- /dev/null
 +++ b/option/zerotier.go
 @@ -0,0 +1,28 @@
@@ -78,7 +78,7 @@ index 00000000..ccada948
 +}
 diff --git a/protocol/zerotier/bridge.go b/protocol/zerotier/bridge.go
 new file mode 100644
-index 00000000..ea9f2f4f
+index 000000000..ea9f2f4f9
 --- /dev/null
 +++ b/protocol/zerotier/bridge.go
 @@ -0,0 +1,571 @@
@@ -655,7 +655,7 @@ index 00000000..ea9f2f4f
 +}
 diff --git a/protocol/zerotier/bridge_test.go b/protocol/zerotier/bridge_test.go
 new file mode 100644
-index 00000000..1d853b5a
+index 000000000..1d853b5a7
 --- /dev/null
 +++ b/protocol/zerotier/bridge_test.go
 @@ -0,0 +1,223 @@
@@ -884,7 +884,7 @@ index 00000000..1d853b5a
 +}
 diff --git a/protocol/zerotier/config_test.go b/protocol/zerotier/config_test.go
 new file mode 100644
-index 00000000..071c72fe
+index 000000000..071c72fe1
 --- /dev/null
 +++ b/protocol/zerotier/config_test.go
 @@ -0,0 +1,119 @@
@@ -1009,7 +1009,7 @@ index 00000000..071c72fe
 +}
 diff --git a/protocol/zerotier/endpoint.go b/protocol/zerotier/endpoint.go
 new file mode 100644
-index 00000000..247a867b
+index 000000000..247a867b6
 --- /dev/null
 +++ b/protocol/zerotier/endpoint.go
 @@ -0,0 +1,672 @@
@@ -1687,7 +1687,7 @@ index 00000000..247a867b
 +}
 diff --git a/protocol/zerotier/port.go b/protocol/zerotier/port.go
 new file mode 100644
-index 00000000..f16cd43d
+index 000000000..f16cd43d0
 --- /dev/null
 +++ b/protocol/zerotier/port.go
 @@ -0,0 +1,134 @@
@@ -1827,7 +1827,7 @@ index 00000000..f16cd43d
 +}
 diff --git a/protocol/zerotier/state.go b/protocol/zerotier/state.go
 new file mode 100644
-index 00000000..65467fa7
+index 000000000..65467fa7f
 --- /dev/null
 +++ b/protocol/zerotier/state.go
 @@ -0,0 +1,61 @@
@@ -1894,7 +1894,7 @@ index 00000000..65467fa7
 +}
 diff --git a/protocol/zerotier/transport.go b/protocol/zerotier/transport.go
 new file mode 100644
-index 00000000..e65fe133
+index 000000000..e65fe133c
 --- /dev/null
 +++ b/protocol/zerotier/transport.go
 @@ -0,0 +1,88 @@
@@ -1984,5 +1984,55 @@ index 00000000..e65fe133
 +		} else {
 +			logger.Debug(message)
 +		}
++	}
++}
+diff --git a/protocol/zerotier/transport_test.go b/protocol/zerotier/transport_test.go
+new file mode 100644
+index 000000000..235068a59
+--- /dev/null
++++ b/protocol/zerotier/transport_test.go
+@@ -0,0 +1,44 @@
++//go:build with_zerotier
++
++package zerotier
++
++import (
++	"context"
++	"net"
++	"net/netip"
++	"strconv"
++	"testing"
++
++	M "github.com/sagernet/sing/common/metadata"
++)
++
++type ignorePortDialer struct{}
++
++func (ignorePortDialer) DialContext(context.Context, string, M.Socksaddr) (net.Conn, error) {
++	return nil, net.ErrClosed
++}
++
++func (ignorePortDialer) ListenPacket(ctx context.Context, destination M.Socksaddr) (net.PacketConn, error) {
++	// Mimic sing-box DefaultDialer: ignore destination.Port and bind :0.
++	return (&net.ListenConfig{}).ListenPacket(ctx, "udp4", "0.0.0.0:0")
++}
++
++func TestWireDialerListenPacketHonorsAddressPort(t *testing.T) {
++	listener, err := net.ListenPacket("udp4", "127.0.0.1:0")
++	if err != nil {
++		t.Fatal(err)
++	}
++	wantedPort := listener.LocalAddr().(*net.UDPAddr).Port
++	_ = listener.Close()
++
++	address := net.JoinHostPort("127.0.0.1", strconv.Itoa(wantedPort))
++	conn, err := wireDialer{dialer: ignorePortDialer{}}.ListenPacket(context.Background(), "udp4", address, netip.AddrPort{})
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer conn.Close()
++	gotPort := conn.LocalAddr().(*net.UDPAddr).Port
++	if gotPort != wantedPort {
++		t.Fatalf("ListenPacket bound %d, want %d", gotPort, wantedPort)
 +	}
 +}

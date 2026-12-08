@@ -1,5 +1,6 @@
 diff --git a/.github/workflows/linux-zerotier-binaries.yml b/.github/workflows/linux-zerotier-binaries.yml
 new file mode 100644
+index 000000000..10d9a70e9
 --- /dev/null
 +++ b/.github/workflows/linux-zerotier-binaries.yml
 @@ -0,0 +1,106 @@
