@@ -10,10 +10,13 @@
 
 按 `patches/README.md` 备用办法：在干净的 `upstream/testing`（`d23e153a3`）上重放 `patches/`，并恢复 `third_party/zerotier-go` 与 test 模块对 `zerotier-go` 的依赖，再以 **merge commit** 合入 `testing`（保留双亲，不 squash / rebase / force-push）。
 
-- **本次不发版、不打 tag、不移动既有 tag**（本仓库已有 `v1.15.0-alpha.18`）。
-- 本地已验证：`go build -tags with_zerotier ./cmd/sing-box` 成功；`go test ./protocol/zerotier/ -tags with_zerotier` 通过；二进制含 `assigned addresses:` / `route table:`；`with_zerotier` 仅在 libbox shared tags，未写入 `DEFAULT_BUILD_TAGS_*`。
-- `patches/` 已按新的上游 tip 重生。
-- 上游 App Store 构建若设置 `tun.loopback_address` 会报错；GitHub / Linux 构建不受影响。
+- 重放分支：`sync/reapply-upstream-d23e153a` @ `744e4a7f8`
+- `testing` tip：merge `f4ea1efec`（parents：`397a35aba` ← 原 fork tip，`744e4a7f8` ← 重放 tip）；树与重放 tip 一致，等于上游 `d23e153a3` + fork 独有改动
+- **本次不发版、不打 tag、不移动既有 tag**（本仓库已有 `v1.15.0-alpha.18` → `de75c5023`）
+- 本地已验证：`go build -tags with_zerotier ./cmd/sing-box` 成功；`go test ./protocol/zerotier/ -tags with_zerotier` 通过；二进制含 `assigned addresses:` / `route table:`；`with_zerotier` 仅在 libbox shared tags，未写入 `DEFAULT_BUILD_TAGS_*`
+- `patches/` 已按新的上游 tip 重生
+- 上游 App Store 构建若设置 `tun.loopback_address` 会报错；GitHub / Linux 构建不受影响
+- 未开同步 PR（本地 merge commit 后直接快进推送 `testing`）；侧枝保留于 `sync/reapply-upstream-d23e153a`
 
 ### 发版规则（2026-12-11 起）
 
