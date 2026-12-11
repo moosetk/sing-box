@@ -44,19 +44,22 @@ around 11:00 Asia/Shanghai. Manual / agent sync should follow the same steps:
    ```
 5. When clean: open a PR into `testing` and merge with a **merge commit**
    (`gh pr merge --merge --match-head-commit …`). Never squash or rebase.
-6. When clean: cut an official pre-release following upstream’s version. If that
-   tag already exists on the fork, append a numeric suffix (e.g.
-   `v1.15.0-alpha.16.2`). Do not move existing tags.
-7. Official assets only: signed SFA `armeabi-v7a` + `arm64-v8a`, SFI
-   `iphoneos-arm64` deb, `sing-box-$VERSION-linux-amd64.tar.gz`,
+6. Release **only when upstream has published a release**, and use **exactly the
+   same version** as upstream (no `.1` / `.2` suffix). Sync and release are
+   separate: a clean sync may land on `testing` with no tag/release. If the
+   upstream version tag already exists on this fork, or upstream has not
+   released yet: sync only; do not tag, do not create/overwrite a Release, and
+   do not move existing tags.
+7. When releasing: official assets only — signed SFA `armeabi-v7a` +
+   `arm64-v8a`, SFI `iphoneos-arm64` deb, `sing-box-$VERSION-linux-amd64.tar.gz`,
    `sing-box-$VERSION-linux-arm64.tar.gz`, plus `SHA256SUMS`. Re-run
    `sfa-zerotier.yml`, `sfi-zerotier-deb.yml`, and
    `linux-zerotier-binaries.yml` on the release tip; verify
    `assigned addresses:` / `route table:` before publishing.
-   If Xiang Xiang asks for a **Linux-only** follow-up and SFA/SFI must stay on
-   an earlier tag (currently `v1.15.0-alpha.17`), run only
+   If Xiang Xiang asks for a **Linux-only** package, run only
    `linux-zerotier-binaries.yml`. Do not run the SFA/SFI workflows, and do not
-   move existing tags (`v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2`).
+   move existing tags (`v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2`
+   / `.17.3` / `.18`).
 8. If there are conflicts that cannot be cleanly resolved, or Lint/Test fail in
    a way that cannot be fixed: **stop**, do not merge or release, and report the
    conflict paths.

@@ -12,7 +12,7 @@ index 626d221b8..929edcd62 100644
  	// memcTags = append(memcTags, "with_tailscale")
  	sharedTags = append(sharedTags, "with_tailscale", "ts_omit_logtail", "ts_omit_ssh", "ts_omit_drive", "ts_omit_taildrop", "ts_omit_webclient", "ts_omit_doctor", "ts_omit_capture", "ts_omit_kube", "ts_omit_aws", "ts_omit_synology", "ts_omit_bird")
 diff --git a/go.mod b/go.mod
-index 6e1b955af..cc3cf2be9 100644
+index 2d2765827..25b50c1a9 100644
 --- a/go.mod
 +++ b/go.mod
 @@ -27,6 +27,7 @@ require (
@@ -39,7 +39,7 @@ index 6e1b955af..cc3cf2be9 100644
 +
 +replace github.com/metacubex/zerotier-go => ./third_party/zerotier-go
 diff --git a/go.sum b/go.sum
-index 6d8100b0a..cc9e2d8fb 100644
+index 0e6190cea..a3358126d 100644
 --- a/go.sum
 +++ b/go.sum
 @@ -212,8 +212,8 @@ github.com/oschwald/maxminddb-golang v1.13.1 h1:G3wwjdN9JmIK2o/ermkHM+98oX5fS+k5

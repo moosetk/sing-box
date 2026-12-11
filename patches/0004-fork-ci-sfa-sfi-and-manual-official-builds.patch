@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
-index 98aa1720b..4cbf95507 100644
+index 36cf6fd17..7068a4611 100644
 --- a/.github/workflows/build.yml
 +++ b/.github/workflows/build.yml
 @@ -30,11 +30,6 @@ on:
@@ -78,7 +78,7 @@ index 98aa1720b..4cbf95507 100644
    build_apple:
      name: Build Apple release clients
      runs-on: ${{ matrix.if && 'xcode-27' || 'ubuntu-latest' }}
-@@ -1637,6 +1640,7 @@ jobs:
+@@ -1638,6 +1641,7 @@ jobs:
          with:
            name: binary-apple-${{ matrix.type }}${{ matrix.variant && format('-{0}', matrix.variant) || '' }}
            path: 'dist'

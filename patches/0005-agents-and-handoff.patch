@@ -1,9 +1,9 @@
 diff --git a/AGENTS.md b/AGENTS.md
 new file mode 100644
-index 000000000..33fa6fe7b
+index 000000000..72d2fdddc
 --- /dev/null
 +++ b/AGENTS.md
-@@ -0,0 +1,110 @@
+@@ -0,0 +1,111 @@
 +# sing-box（moosetk fork，ZeroTier Endpoint）
 +
 +全局规则以 [`moosetk/agent-guide`](https://github.com/moosetk/agent-guide) 为准。打开本仓库不会自动读取总指南，项目 agent 还应去读那个仓库。下面短抄其中会在本仓库用到的红线；完整条文以总指南为准。
@@ -86,11 +86,12 @@ index 000000000..33fa6fe7b
 +
 +Grok Bot 例行任务 **「sing-box 上游同步与正式发版」** 在工作日约 11:00（Asia/Shanghai）检查上游。流程细节与补丁重放见 `patches/README.md`。摘要：
 +
-+1. 若 `SagerNet/sing-box` 的 `testing` 有新提交：合并进本仓库 `testing`（merge commit），必要时重放 `patches/` 中的 ZeroTier / fork CI / 文档补丁。
-+2. **无冲突**（或冲突仅限 fork 面且可干净保留 ZeroTier / `with_zerotier` / `third_party/zerotier-go` replace / 手动官方 workflow）：合并后按上游版本打正式预发布。若该 tag 已存在，追加数字后缀（如 `v1.15.0-alpha.16.2`），**不要移动**已有 tag（包括 `v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2` / `.17.3` / `.18`）。
-+3. **有无法干净解决的冲突**，或 Lint/Test 无法修复：停止，不合并、不发版，并报告冲突文件。
-+4. 正式资产仅：已签名 SFA（armeabi-v7a / arm64-v8a）、SFI iphoneos-arm64 deb、上述两个 Linux tar.gz，以及 `SHA256SUMS`。在发版 tip 上重跑 `sfa-zerotier.yml`、`sfi-zerotier-deb.yml`、`linux-zerotier-binaries.yml`；发布前确认 `assigned addresses:` 与 `route table:`。
-+5. 工作日上游同步无冲突时，按完整官方包发版（SFA + SFI + Linux）。若用户**只要** Linux 修复版，只跑 `linux-zerotier-binaries.yml`，不要跑 SFA / SFI workflow，也不要改客户端仓库版本号。当前完整客户端包：`v1.15.0-alpha.18`。
++1. 若 `SagerNet/sing-box` 的 `testing` 有新提交：合并进本仓库 `testing`（merge commit），必要时重放 `patches/` 中的 ZeroTier / fork CI / 文档补丁。同步与发版是两件事：可以只同步、不发版。
++2. **只有上游正式发版时，本 fork 才发版。** 版本号必须与上游完全相同（例如上游 `v1.15.0-alpha.19` → 本仓库也发 `v1.15.0-alpha.19`），**不要**再追加 `.1` / `.2` 这类数字后缀。若上游尚未发版、或同名 tag 已在本仓库存在：只同步进 `testing`，**不要**打 tag、不要创建/覆盖 Release，也**不要移动**已有 tag（包括 `v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2` / `.17.3` / `.18`）。
++3. **无冲突**（或冲突仅限 fork 面且可干净保留 ZeroTier / `with_zerotier` / `third_party/zerotier-go` replace / 手动官方 workflow）：先合入 `testing`；仅当本条与第 2 条同时满足时，再按上游同名版本打正式预发布。
++4. **有无法干净解决的冲突**，或 Lint/Test 无法修复：停止，不合并、不发版，并报告冲突文件。
++5. 正式资产仅：已签名 SFA（armeabi-v7a / arm64-v8a）、SFI iphoneos-arm64 deb、上述两个 Linux tar.gz，以及 `SHA256SUMS`。在发版 tip 上重跑 `sfa-zerotier.yml`、`sfi-zerotier-deb.yml`、`linux-zerotier-binaries.yml`；发布前确认 `assigned addresses:` 与 `route table:`。
++6. 发版时默认按完整官方包（SFA + SFI + Linux）。若用户**只要** Linux 包，只跑 `linux-zerotier-binaries.yml`，不要跑 SFA / SFI workflow，也不要改客户端仓库版本号。当前完整客户端包：`v1.15.0-alpha.18`。
 +
 +## 正式发版校验
 +
@@ -100,7 +101,7 @@ index 000000000..33fa6fe7b
 +- SFI `iphoneos-arm64` deb 内 `Library.framework/Library` 同样含有上述字符串。
 +- workflow 里已有同名校验步骤；若校验失败，不要发版。
 +
-+不要移动或覆盖已发布的 tag（例如 `v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2` / `.17.3` / `.18`）；需要修复时打新 tag。
++不要移动或覆盖已发布的 tag（例如 `v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2` / `.17.3` / `.18`）。fork 修复若上游尚未发新版本：只合入 `testing`，等上游发版后再用与上游相同的版本号发版。
 +
 +## 不要做
 +
@@ -116,15 +117,34 @@ index 000000000..33fa6fe7b
 +- 当前完整官方客户端包为 `v1.15.0-alpha.18`（含 SFA / SFI / Linux）。Linux-only 修复版（如曾发的 `.17.1`–`.17.3`）仍保留；除非用户只要 Linux 修复，否则工作日同步应编完整包。
 diff --git a/HANDOFF.md b/HANDOFF.md
 new file mode 100644
-index 000000000..08bc54e0a
+index 000000000..f568aed97
 --- /dev/null
 +++ b/HANDOFF.md
-@@ -0,0 +1,251 @@
+@@ -0,0 +1,271 @@
 +# sing-box ZeroTier Endpoint 交接
 +
-+更新于 2026-12-08 12:01（Asia/Shanghai）。
++更新于 2026-12-11 15:55（Asia/Shanghai）。
 +
 +全局规则以 [`moosetk/agent-guide`](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 `AGENTS.md`。换手前先读本文件。
++
++## 上游 history rewrite 补丁重放同步（2026-12-11，只同步不发版）
++
++上游 `SagerNet/sing-box` `testing` 于 2026-12-11 重写历史，tip 现为 `d23e153a3`（含「Disable loopback address in App Store builds」等；上游 GitHub Release / tag 仍为 **v1.15.0-alpha.18**）。本仓库原 `testing` tip `397a35aba` 与上游已分叉，直接 merge 会冲突。
++
++按 `patches/README.md` 备用办法：在干净的 `upstream/testing`（`d23e153a3`）上重放 `patches/`，并恢复 `third_party/zerotier-go` 与 test 模块对 `zerotier-go` 的依赖，再以 **merge commit** 合入 `testing`（保留双亲，不 squash / rebase / force-push）。
++
++- **本次不发版、不打 tag、不移动既有 tag**（本仓库已有 `v1.15.0-alpha.18`）。
++- 本地已验证：`go build -tags with_zerotier ./cmd/sing-box` 成功；`go test ./protocol/zerotier/ -tags with_zerotier` 通过；二进制含 `assigned addresses:` / `route table:`；`with_zerotier` 仅在 libbox shared tags，未写入 `DEFAULT_BUILD_TAGS_*`。
++- `patches/` 已按新的上游 tip 重生。
++- 上游 App Store 构建若设置 `tun.loopback_address` 会报错；GitHub / Linux 构建不受影响。
++
++### 发版规则（2026-12-11 起）
++
++Xiang Xiang 明确：
++
++1. **只有上游发版时，moosetk/sing-box 才发版。**
++2. **版本号与上游完全相同**，不再追加 `.1` / `.2` 后缀。
++3. 上游尚未发版、或同名 tag 已存在于本仓库时：只同步 `testing`，不打 tag、不发 Release。
 +
 +## 正式发版 v1.15.0-alpha.18（2026-12-08 工作日上游同步）
 +
@@ -220,11 +240,12 @@ index 000000000..08bc54e0a
 +## 工作日自动同步与发版
 +
 +- Grok Bot 例行任务名称：**「sing-box 上游同步与正式发版」**（工作日约 11:00 Asia/Shanghai）。
-+- 有上游更新且合并 / 补丁重放干净 → merge commit 合入 `testing` → 打正式预发布。同步时须保留 `third_party/zerotier-go` 与 `go.mod` 的 replace。
++- 有上游更新且合并 / 补丁重放干净 → merge commit 合入 `testing`。同步时须保留 `third_party/zerotier-go` 与 `go.mod` 的 replace。
++- **只有上游发版时才发版**；版本号与上游相同，**不加** `.1` / `.2` 后缀。上游未发版或同名 tag 已存在 → 只同步，不打 tag、不发 Release。
 +- 冲突无法干净解决，或 Lint/Test 无法修复 → 停止并报告，不合并、不发版。
-+- 版本跟随上游；若 tag 已存在则追加数字后缀。不要移动 `v1.15.0-alpha.16` / `v1.15.0-alpha.16.1` / `v1.15.0-alpha.17` / `v1.15.0-alpha.17.1` / `v1.15.0-alpha.17.2`。
++- 不要移动 `v1.15.0-alpha.16` / `v1.15.0-alpha.16.1` / `v1.15.0-alpha.17` / `v1.15.0-alpha.17.1` / `v1.15.0-alpha.17.2` / `v1.15.0-alpha.17.3` / `v1.15.0-alpha.18`。
 +- 正式资产：SFA armeabi-v7a + arm64-v8a、SFI iphoneos-arm64 deb、`sing-box-$VERSION-linux-amd64.tar.gz`、`sing-box-$VERSION-linux-arm64.tar.gz`、`SHA256SUMS`。Linux 通过 `linux-zerotier-binaries.yml`（`DEFAULT_BUILD_TAGS` + `with_purego` + `with_zerotier`，不改 `DEFAULT_BUILD_TAGS_*`）。
-+- **当前例外（用户未改口之前）：** 不要重编 SFA / SFI；它们继续使用 `v1.15.0-alpha.17`。若只需 Linux 修复版，只跑 `linux-zerotier-binaries.yml`，不要跑 `sfa-zerotier.yml` / `sfi-zerotier-deb.yml`。
++- 若用户只要 Linux 包，只跑 `linux-zerotier-binaries.yml`，不要跑 `sfa-zerotier.yml` / `sfi-zerotier-deb.yml`，也不要改客户端版本号。
 +
 +## 正式预发布
 +

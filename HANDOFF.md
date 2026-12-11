@@ -1,8 +1,27 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-08 12:01（Asia/Shanghai）。
+更新于 2026-12-11 15:55（Asia/Shanghai）。
 
 全局规则以 [`moosetk/agent-guide`](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 `AGENTS.md`。换手前先读本文件。
+
+## 上游 history rewrite 补丁重放同步（2026-12-11，只同步不发版）
+
+上游 `SagerNet/sing-box` `testing` 于 2026-12-11 重写历史，tip 现为 `d23e153a3`（含「Disable loopback address in App Store builds」等；上游 GitHub Release / tag 仍为 **v1.15.0-alpha.18**）。本仓库原 `testing` tip `397a35aba` 与上游已分叉，直接 merge 会冲突。
+
+按 `patches/README.md` 备用办法：在干净的 `upstream/testing`（`d23e153a3`）上重放 `patches/`，并恢复 `third_party/zerotier-go` 与 test 模块对 `zerotier-go` 的依赖，再以 **merge commit** 合入 `testing`（保留双亲，不 squash / rebase / force-push）。
+
+- **本次不发版、不打 tag、不移动既有 tag**（本仓库已有 `v1.15.0-alpha.18`）。
+- 本地已验证：`go build -tags with_zerotier ./cmd/sing-box` 成功；`go test ./protocol/zerotier/ -tags with_zerotier` 通过；二进制含 `assigned addresses:` / `route table:`；`with_zerotier` 仅在 libbox shared tags，未写入 `DEFAULT_BUILD_TAGS_*`。
+- `patches/` 已按新的上游 tip 重生。
+- 上游 App Store 构建若设置 `tun.loopback_address` 会报错；GitHub / Linux 构建不受影响。
+
+### 发版规则（2026-12-11 起）
+
+Xiang Xiang 明确：
+
+1. **只有上游发版时，moosetk/sing-box 才发版。**
+2. **版本号与上游完全相同**，不再追加 `.1` / `.2` 后缀。
+3. 上游尚未发版、或同名 tag 已存在于本仓库时：只同步 `testing`，不打 tag、不发 Release。
 
 ## 正式发版 v1.15.0-alpha.18（2026-12-08 工作日上游同步）
 
@@ -98,11 +117,12 @@ CGO: disabled
 ## 工作日自动同步与发版
 
 - Grok Bot 例行任务名称：**「sing-box 上游同步与正式发版」**（工作日约 11:00 Asia/Shanghai）。
-- 有上游更新且合并 / 补丁重放干净 → merge commit 合入 `testing` → 打正式预发布。同步时须保留 `third_party/zerotier-go` 与 `go.mod` 的 replace。
+- 有上游更新且合并 / 补丁重放干净 → merge commit 合入 `testing`。同步时须保留 `third_party/zerotier-go` 与 `go.mod` 的 replace。
+- **只有上游发版时才发版**；版本号与上游相同，**不加** `.1` / `.2` 后缀。上游未发版或同名 tag 已存在 → 只同步，不打 tag、不发 Release。
 - 冲突无法干净解决，或 Lint/Test 无法修复 → 停止并报告，不合并、不发版。
-- 版本跟随上游；若 tag 已存在则追加数字后缀。不要移动 `v1.15.0-alpha.16` / `v1.15.0-alpha.16.1` / `v1.15.0-alpha.17` / `v1.15.0-alpha.17.1` / `v1.15.0-alpha.17.2`。
+- 不要移动 `v1.15.0-alpha.16` / `v1.15.0-alpha.16.1` / `v1.15.0-alpha.17` / `v1.15.0-alpha.17.1` / `v1.15.0-alpha.17.2` / `v1.15.0-alpha.17.3` / `v1.15.0-alpha.18`。
 - 正式资产：SFA armeabi-v7a + arm64-v8a、SFI iphoneos-arm64 deb、`sing-box-$VERSION-linux-amd64.tar.gz`、`sing-box-$VERSION-linux-arm64.tar.gz`、`SHA256SUMS`。Linux 通过 `linux-zerotier-binaries.yml`（`DEFAULT_BUILD_TAGS` + `with_purego` + `with_zerotier`，不改 `DEFAULT_BUILD_TAGS_*`）。
-- **当前例外（用户未改口之前）：** 不要重编 SFA / SFI；它们继续使用 `v1.15.0-alpha.17`。若只需 Linux 修复版，只跑 `linux-zerotier-binaries.yml`，不要跑 `sfa-zerotier.yml` / `sfi-zerotier-deb.yml`。
+- 若用户只要 Linux 包，只跑 `linux-zerotier-binaries.yml`，不要跑 `sfa-zerotier.yml` / `sfi-zerotier-deb.yml`，也不要改客户端版本号。
 
 ## 正式预发布
 

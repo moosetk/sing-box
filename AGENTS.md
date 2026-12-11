@@ -80,11 +80,12 @@ CI 在本仓库的 workflow 里检出上述分支并构建 libbox。workflow 只
 
 Grok Bot 例行任务 **「sing-box 上游同步与正式发版」** 在工作日约 11:00（Asia/Shanghai）检查上游。流程细节与补丁重放见 `patches/README.md`。摘要：
 
-1. 若 `SagerNet/sing-box` 的 `testing` 有新提交：合并进本仓库 `testing`（merge commit），必要时重放 `patches/` 中的 ZeroTier / fork CI / 文档补丁。
-2. **无冲突**（或冲突仅限 fork 面且可干净保留 ZeroTier / `with_zerotier` / `third_party/zerotier-go` replace / 手动官方 workflow）：合并后按上游版本打正式预发布。若该 tag 已存在，追加数字后缀（如 `v1.15.0-alpha.16.2`），**不要移动**已有 tag（包括 `v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2` / `.17.3` / `.18`）。
-3. **有无法干净解决的冲突**，或 Lint/Test 无法修复：停止，不合并、不发版，并报告冲突文件。
-4. 正式资产仅：已签名 SFA（armeabi-v7a / arm64-v8a）、SFI iphoneos-arm64 deb、上述两个 Linux tar.gz，以及 `SHA256SUMS`。在发版 tip 上重跑 `sfa-zerotier.yml`、`sfi-zerotier-deb.yml`、`linux-zerotier-binaries.yml`；发布前确认 `assigned addresses:` 与 `route table:`。
-5. 工作日上游同步无冲突时，按完整官方包发版（SFA + SFI + Linux）。若用户**只要** Linux 修复版，只跑 `linux-zerotier-binaries.yml`，不要跑 SFA / SFI workflow，也不要改客户端仓库版本号。当前完整客户端包：`v1.15.0-alpha.18`。
+1. 若 `SagerNet/sing-box` 的 `testing` 有新提交：合并进本仓库 `testing`（merge commit），必要时重放 `patches/` 中的 ZeroTier / fork CI / 文档补丁。同步与发版是两件事：可以只同步、不发版。
+2. **只有上游正式发版时，本 fork 才发版。** 版本号必须与上游完全相同（例如上游 `v1.15.0-alpha.19` → 本仓库也发 `v1.15.0-alpha.19`），**不要**再追加 `.1` / `.2` 这类数字后缀。若上游尚未发版、或同名 tag 已在本仓库存在：只同步进 `testing`，**不要**打 tag、不要创建/覆盖 Release，也**不要移动**已有 tag（包括 `v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2` / `.17.3` / `.18`）。
+3. **无冲突**（或冲突仅限 fork 面且可干净保留 ZeroTier / `with_zerotier` / `third_party/zerotier-go` replace / 手动官方 workflow）：先合入 `testing`；仅当本条与第 2 条同时满足时，再按上游同名版本打正式预发布。
+4. **有无法干净解决的冲突**，或 Lint/Test 无法修复：停止，不合并、不发版，并报告冲突文件。
+5. 正式资产仅：已签名 SFA（armeabi-v7a / arm64-v8a）、SFI iphoneos-arm64 deb、上述两个 Linux tar.gz，以及 `SHA256SUMS`。在发版 tip 上重跑 `sfa-zerotier.yml`、`sfi-zerotier-deb.yml`、`linux-zerotier-binaries.yml`；发布前确认 `assigned addresses:` 与 `route table:`。
+6. 发版时默认按完整官方包（SFA + SFI + Linux）。若用户**只要** Linux 包，只跑 `linux-zerotier-binaries.yml`，不要跑 SFA / SFI workflow，也不要改客户端仓库版本号。当前完整客户端包：`v1.15.0-alpha.18`。
 
 ## 正式发版校验
 
@@ -94,7 +95,7 @@ Grok Bot 例行任务 **「sing-box 上游同步与正式发版」** 在工作�
 - SFI `iphoneos-arm64` deb 内 `Library.framework/Library` 同样含有上述字符串。
 - workflow 里已有同名校验步骤；若校验失败，不要发版。
 
-不要移动或覆盖已发布的 tag（例如 `v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2` / `.17.3` / `.18`）；需要修复时打新 tag。
+不要移动或覆盖已发布的 tag（例如 `v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2` / `.17.3` / `.18`）。fork 修复若上游尚未发新版本：只合入 `testing`，等上游发版后再用与上游相同的版本号发版。
 
 ## 不要做
 
