@@ -1,0 +1,91 @@
+# Fork patch set (ZeroTier + CI/docs)
+
+These patches capture the durable fork-only delta versus `SagerNet/sing-box`
+`testing`. They are regenerated after each successful upstream sync so the next
+sync can re-apply them if a merge drops or conflicts on ZeroTier / fork CI.
+
+## Contents
+
+| Patch | Covers |
+| --- | --- |
+| `0001-zerotier-endpoint.patch` | `protocol/zerotier`, `option/zerotier.go`, `include/zerotier*.go` |
+| `0002-zerotier-docs-and-registration.patch` | Type registration, docs/examples/schema/mkdocs for ZeroTier |
+| `0003-zerotier-build-tags-and-modules.patch` | `with_zerotier` in libbox shared tags; `zerotier-go` in go.mod/sum |
+| `0004-fork-ci-sfa-sfi-and-manual-official-builds.patch` | SFA/SFI/Linux-ZT workflows; keep official Build/Linux/Docker `workflow_dispatch`-only |
+| `0005-agents-and-handoff.patch` | `AGENTS.md`, `HANDOFF.md` (force-tracked; upstream gitignores `AGENTS.md`) |
+| `0006-linux-zerotier-binaries-workflow.patch` | Narrow `linux-amd64` / `linux-arm64` archive workflow |
+
+`with_zerotier` must **not** be added to `release/DEFAULT_BUILD_TAGS_*`.
+Libbox / SFA / SFI / the narrow Linux job pass it explicitly.
+
+## Weekday sync procedure
+
+A Grok Bot routine named **「sing-box 上游同步与正式发版」** runs on weekdays
+around 11:00 Asia/Shanghai. Manual / agent sync should follow the same steps:
+
+1. `git fetch upstream testing` and `git fetch origin testing`.
+2. Branch from `origin/testing`, then `git merge --no-ff upstream/testing`.
+3. If the merge is clean (or conflicts are limited to the ZeroTier / fork CI
+   surfaces and resolve by keeping fork pieces + upstream dependency bumps):
+   - ensure `with_zerotier` remains in `cmd/internal/build_libbox` shared tags;
+   - ensure `TypeZeroTier` remains in `constant/proxy.go`;
+   - ensure `github.com/metacubex/zerotier-go` remains in `go.mod` (`go mod tidy`)
+     together with `replace github.com/metacubex/zerotier-go => ./third_party/zerotier-go`
+     and the `third_party/zerotier-go` tree;
+   - keep official Build / Linux / Docker on `workflow_dispatch` only.
+4. If the merge is messy or ZeroTier files were dropped, abort and apply this
+   series on top of a clean `upstream/testing` checkout instead:
+   ```bash
+   git checkout -B sync/reapply upstream/testing
+   git apply --3way patches/0001-*.patch patches/0002-*.patch \
+     patches/0003-*.patch patches/0004-*.patch patches/0005-*.patch \
+     patches/0006-*.patch
+   git add -f AGENTS.md HANDOFF.md
+   ```
+5. When clean: open a PR into `testing` and merge with a **merge commit**
+   (`gh pr merge --merge --match-head-commit …`). Never squash or rebase.
+6. Release **only when upstream has published a release**, and use **exactly the
+   same version** as upstream (no `.1` / `.2` suffix). Sync and release are
+   separate: a clean sync may land on `testing` with no tag/release. If the
+   upstream version tag already exists on this fork, or upstream has not
+   released yet: sync only; do not tag, do not create/overwrite a Release, and
+   do not move existing tags.
+7. When releasing: official assets only — signed SFA `armeabi-v7a` +
+   `arm64-v8a`, SFI `iphoneos-arm64` deb, `sing-box-$VERSION-linux-amd64.tar.gz`,
+   `sing-box-$VERSION-linux-arm64.tar.gz`, plus `SHA256SUMS`. Re-run
+   `sfa-zerotier.yml`, `sfi-zerotier-deb.yml`, and
+   `linux-zerotier-binaries.yml` on the release tip; verify
+   `assigned addresses:` / `route table:` before publishing.
+   If Xiang Xiang asks for a **Linux-only** package, run only
+   `linux-zerotier-binaries.yml`. Do not run the SFA/SFI workflows, and do not
+   move existing tags (`v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2`
+   / `.17.3` / `.18`).
+8. If there are conflicts that cannot be cleanly resolved, or Lint/Test fail in
+   a way that cannot be fixed: **stop**, do not merge or release, and report the
+   conflict paths.
+
+## Regenerating this series
+
+After a successful sync commit on `testing`:
+
+```bash
+git fetch upstream testing
+base=$(git merge-base HEAD upstream/testing)  # usually upstream/testing itself after sync
+# Prefer diff vs upstream/testing tip for apply-on-clean-upstream patches:
+git diff upstream/testing -- protocol/zerotier option/zerotier.go \
+  include/zerotier.go include/zerotier_stub.go \
+  > patches/0001-zerotier-endpoint.patch
+# …same path lists as in the commit that added this directory…
+git add patches/*.patch
+```
+
+Keep patch numbering stable; replace file bodies in place.
+
+## Vendored zerotier-go
+
+`third_party/zerotier-go` plus `replace github.com/metacubex/zerotier-go => ./third_party/zerotier-go`
+carries Earth planet + WHOIS fan-out fixes (see `third_party/zerotier-go/FORK.md`).
+Keep the tree and the replace line when re-applying patches or running `go mod tidy`.
+As of 2026-12-07 those changes are in `v1.15.0-alpha.17.2` but have **not** made the
+ASB Linux leaf visible on the self-hosted controller; see `HANDOFF.md`.
+

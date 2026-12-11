@@ -1,0 +1,178 @@
+name: SFA (ZeroTier)
+
+# Signed sing-box for Android, armeabi-v7a and arm64-v8a only.
+# Signing secrets (already used on this repository; do not rename):
+#   ANDROID_KEYSTORE_BASE64
+#   ANDROID_KEYSTORE_PASSWORD
+#   ANDROID_KEY_ALIAS
+#   ANDROID_KEY_PASSWORD
+# These are mapped to official SFA local.properties keys
+# KEYSTORE_PASS / ALIAS_NAME / ALIAS_PASS, and the keystore is written to
+# app/release.keystore.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build signed SFA
+    runs-on: ubuntu-26.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout sing-box
+        uses: actions/checkout@v5
+        with:
+          path: sing-box
+          fetch-depth: 0
+
+      - name: Checkout sing-box-for-android
+        uses: actions/checkout@v5
+        with:
+          repository: moosetk/sing-box-for-android
+          ref: feature/zerotier-sfa-abi
+          path: sing-box-for-android
+          fetch-depth: 0
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.4"
+          cache-dependency-path: sing-box/go.sum
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ""
+
+      - name: Install NDK and platform packages
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install "ndk;28.0.13004108" "platform-tools"
+          # compileSdk 37 may not be on the public SDK channel yet; Gradle can
+          # download platforms after licenses are accepted.
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" || true
+
+      - name: Install gomobile
+        working-directory: sing-box
+        run: |
+          go install -v github.com/sagernet/gomobile/cmd/gomobile@v0.1.13
+          go install -v github.com/sagernet/gomobile/cmd/gobind@v0.1.13
+          "$(go env GOPATH)/bin/gomobile" init || true
+
+      - name: Build libbox (armeabi-v7a, arm64-v8a)
+        working-directory: sing-box
+        run: |
+          set -euo pipefail
+          # app/libs is gitignored, but build_libbox only copies the AAR when the directory already exists.
+          mkdir -p ../sing-box-for-android/app/libs
+          go run ./cmd/internal/build_libbox -target android -platform android/arm,android/arm64
+          if [ ! -f ../sing-box-for-android/app/libs/libbox.aar ]; then
+            if [ -f libbox.aar ]; then
+              cp libbox.aar ../sing-box-for-android/app/libs/libbox.aar
+            else
+              echo "libbox.aar was not produced"
+              ls -la . ../sing-box-for-android/app/libs || true
+              exit 1
+            fi
+          fi
+          ls -la ../sing-box-for-android/app/libs
+
+      - name: Verify libbox AAR contains ZeroTier log-format fix
+        run: |
+          set -euo pipefail
+          aar=sing-box-for-android/app/libs/libbox.aar
+          tmp=$(mktemp -d)
+          unzip -q -d "$tmp" "$aar" 'jni/*/libbox.so'
+          count=0
+          while IFS= read -r so; do
+            if grep -a -F -q 'assigned addresses:' "$so"; then
+              echo "ok: $so contains assigned addresses:"
+              count=$((count + 1))
+            else
+              echo "missing fix string in $so"
+              exit 1
+            fi
+          done < <(find "$tmp/jni" -type f -name 'libbox.so' | sort)
+          if [ "$count" -lt 2 ]; then
+            echo "expected libbox.so for armeabi-v7a and arm64-v8a inside $aar (found $count)"
+            find "$tmp" -type f || true
+            exit 1
+          fi
+          rm -rf "$tmp"
+
+      - name: Prepare Android signing
+        working-directory: sing-box-for-android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ANDROID_KEYSTORE_BASE64}" ] || [ -z "${ANDROID_KEYSTORE_PASSWORD}" ] || [ -z "${ANDROID_KEY_ALIAS}" ] || [ -z "${ANDROID_KEY_PASSWORD}" ]; then
+            echo "Missing ANDROID_KEYSTORE_* secrets; cannot produce a signed SFA build."
+            exit 1
+          fi
+          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 -d > app/release.keystore
+          umask 077
+          printf 'KEYSTORE_PASS=%s\nALIAS_NAME=%s\nALIAS_PASS=%s\n' \
+            "${ANDROID_KEYSTORE_PASSWORD}" \
+            "${ANDROID_KEY_ALIAS}" \
+            "${ANDROID_KEY_PASSWORD}" > local.properties
+
+      - name: Assemble otherRelease APKs
+        working-directory: sing-box-for-android
+        run: ./gradlew :app:assembleOtherRelease --no-daemon
+
+      - name: Collect APKs
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          find sing-box-for-android/app/build/outputs/apk -type f -name '*.apk' -print
+          mapfile -t apks < <(find sing-box-for-android/app/build/outputs/apk/other/release -type f -name '*armeabi-v7a*.apk' -o -name '*arm64-v8a*.apk' | sort)
+          if [ "${#apks[@]}" -lt 2 ]; then
+            echo "Expected split APKs for armeabi-v7a and arm64-v8a"
+            find sing-box-for-android/app/build/outputs/apk -type f -name '*.apk' || true
+            exit 1
+          fi
+          cp "${apks[@]}" artifacts/
+          (cd artifacts && sha256sum *.apk | tee SHA256SUMS)
+
+      - name: Verify APK libbox.so contains ZeroTier log-format fix
+        run: |
+          set -euo pipefail
+          for apk in artifacts/*armeabi-v7a*.apk artifacts/*arm64-v8a*.apk; do
+            [ -f "$apk" ] || { echo "missing $apk"; exit 1; }
+            tmp=$(mktemp -d)
+            unzip -q -d "$tmp" "$apk" 'lib/*/libbox.so'
+            so=$(find "$tmp/lib" -type f -name 'libbox.so' | head -n 1)
+            if [ -z "$so" ]; then
+              echo "libbox.so missing from $apk"
+              exit 1
+            fi
+            if ! grep -a -F -q 'assigned addresses:' "$so"; then
+              echo "stale libbox in $apk: missing 'assigned addresses:'"
+              exit 1
+            fi
+            if ! grep -a -F -q 'route table:' "$so"; then
+              echo "stale libbox in $apk: missing 'route table:'"
+              exit 1
+            fi
+            echo "ok: $(basename "$apk") libbox contains ZeroTier log-format fix"
+            rm -rf "$tmp"
+          done
+
+      - name: Upload SFA artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SFA-zerotier
+          path: artifacts/
+          retention-days: 1
+          if-no-files-found: error

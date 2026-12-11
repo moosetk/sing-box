@@ -1,0 +1,271 @@
+# sing-box ZeroTier Endpoint 交接
+
+更新于 2026-12-11 15:55（Asia/Shanghai）。
+
+全局规则以 [`moosetk/agent-guide`](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 `AGENTS.md`。换手前先读本文件。
+
+## 上游 history rewrite 补丁重放同步（2026-12-11，只同步不发版）
+
+上游 `SagerNet/sing-box` `testing` 于 2026-12-11 重写历史，tip 现为 `d23e153a3`（含「Disable loopback address in App Store builds」等；上游 GitHub Release / tag 仍为 **v1.15.0-alpha.18**）。本仓库原 `testing` tip `397a35aba` 与上游已分叉，直接 merge 会冲突。
+
+按 `patches/README.md` 备用办法：在干净的 `upstream/testing`（`d23e153a3`）上重放 `patches/`，并恢复 `third_party/zerotier-go` 与 test 模块对 `zerotier-go` 的依赖，再以 **merge commit** 合入 `testing`（保留双亲，不 squash / rebase / force-push）。
+
+- **本次不发版、不打 tag、不移动既有 tag**（本仓库已有 `v1.15.0-alpha.18`）。
+- 本地已验证：`go build -tags with_zerotier ./cmd/sing-box` 成功；`go test ./protocol/zerotier/ -tags with_zerotier` 通过；二进制含 `assigned addresses:` / `route table:`；`with_zerotier` 仅在 libbox shared tags，未写入 `DEFAULT_BUILD_TAGS_*`。
+- `patches/` 已按新的上游 tip 重生。
+- 上游 App Store 构建若设置 `tun.loopback_address` 会报错；GitHub / Linux 构建不受影响。
+
+### 发版规则（2026-12-11 起）
+
+Xiang Xiang 明确：
+
+1. **只有上游发版时，moosetk/sing-box 才发版。**
+2. **版本号与上游完全相同**，不再追加 `.1` / `.2` 后缀。
+3. 上游尚未发版、或同名 tag 已存在于本仓库时：只同步 `testing`，不打 tag、不发 Release。
+
+## 正式发版 v1.15.0-alpha.18（2026-12-08 工作日上游同步）
+
+已将上游 `SagerNet/sing-box` `testing` tip `bbfdc9d5c`（changelog **1.15.0-alpha.18**，84 个新提交）以 merge commit 合入本仓库 `testing`（[PR #19](https://github.com/moosetk/sing-box/pull/19) → merge `de75c5023`），并发布完整官方预发布 **[v1.15.0-alpha.18](https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.18)**：
+
+- 签名 SFA `armeabi-v7a` / `arm64-v8a`（`io.nekohasekai.sfa`）
+- SFI rootless `iphoneos-arm64` deb（`io.nekohasekai.sfajb`）
+- `sing-box-1.15.0-alpha.18-linux-amd64.tar.gz` / `linux-arm64`（DEFAULT_BUILD_TAGS + `with_purego` + `with_zerotier`）
+- `SHA256SUMS`
+- 发布前已确认 SFA `libbox.so`、SFI `Library.framework/Library`、两端 Linux 二进制含 `assigned addresses:` / `route table:`
+- 客户端：`sing-box-for-android` `VERSION_NAME=1.15.0-alpha.18` / `VERSION_CODE=756`（[PR #4](https://github.com/moosetk/sing-box-for-android/pull/4)）；`sing-box-for-apple` `MARKETING_VERSION=1.15.0-alpha.18`（[PR #4](https://github.com/moosetk/sing-box-for-apple/pull/4)）
+- `patches/` 已按 alpha.18 tip 重生。未移动既有 tag。
+
+**说明：** 本发版是工作日上游同步的完整官方包；下方「17.3 / ASB 控制器可见性」诊断与待实机验证内容仍保留作历史。本发版未继续深挖该问题。
+
+## 当前状态（2026-12-07 已发版 `v1.15.0-alpha.17.3`，待 ASB 实机验证）
+
+已在 `third_party/zerotier-go` 修复 Linux `v1.15.0-alpha.17.2` 仍无法从控制器拿到配置的根因（PR #17 → `3082c7be`），并发布 Linux-only 预发布 **`v1.15.0-alpha.17.3`**（仅 Linux amd64/arm64，SFA/SFI 仍用 `v1.15.0-alpha.17`）：
+
+- **根因：** PR #13（`v1.15.0-alpha.17.2`）只扇出了 `VerbWhois`，但 `sendNetworkConfigRequestPacketLocked` 仍通过 `bondedPathsLocked` → `bestPeerPathLocked` → `bestRootPeerPathLocked` 只向延迟最低的**单个**根（ASB 上为 `778cde7190` / `103.195.103.66:9993`）发送 `VerbNetworkConfigRequest`。控制器 `dea1cf6acb` 到 `778cde7190` 不通，导致入网请求全部丢失。
+- **修复内容（PR #17 → `3082c7be`）：**
+  - `third_party/zerotier-go/node.go`：新增 `usableRootPathsLocked`，并在 `contactNetworkSpecialistsLocked` 无直连路径时向所有存活根发送中继 `HELLO`。
+  - `third_party/zerotier-go/bonding.go`：`bondedPathsLocked` 在无直连路径且发送 `VerbNetworkConfigRequest` 时返回 `usableRootPathsLocked`（经 `trySendPacketWithFlowLocked` 自动多路径克隆发送与 `pending` 追踪）。
+  - `third_party/zerotier-go/node_test.go`：新增 `TestNetworkConfigRequestFansOutToUsableRootsWithoutDirectPath`（注：CI `linux-zerotier-binaries.yml` 只跑构建与字符串校验，未单独跑 `go test`）。
+  - `third_party/zerotier-go/FORK.md`：补充第 3 条 fork delta 说明。
+- **待办：** 在 ASB 升级到 `v1.15.0-alpha.17.3` 并验证能否从自建控制器 `dea1cf6acb` / 官方控制器收到 `assigned addresses:` 与 `route table:`。
+
+**未解决：** 官方 Linux sing-box ZeroTier 端点跑在 ASB 云主机上时，**即使已经是 `v1.15.0-alpha.17.2`**，仍不会出现在自建控制器的 peers / members 里。
+
+用户已确认 17.2 确实在跑：
+
+```
+sing-box version 1.15.0-alpha.17.2
+Environment: go1.27.4 linux/arm64
+Tags: …,with_purego,with_zerotier
+Revision: f12c0dbdfc98c42f583161a1104fcaff65ee40b5
+CGO: disabled
+```
+
+启动命令：`sing-box run -C /etc/sing-box`。最新日志仍是：端点 `zt-ep6`，节点 `8fe584fa11`，`waiting for controller configuration; ensure moons/planet can reach controller dea1cf6acb`，随后只有 `is online via 103.195.103.66:9993`。没有 `assigned addresses`。问题**没有**被 17.2 修好。
+
+### 环境
+
+- **控制器：** 仅自建 ZeroTier controller，**没有**自建 Moon。跑在 XX-Studio Mac 上的官方 ZeroTier One **1.16.2**，身份 `dea1cf6acb`（ONLINE）。网络 ID `dea1cf6acb5e6277`。
+- **控制面板：** ztncui，https://ztncui.yxyu.top/（需登录）。
+- **Mac authtoken 路径**（不要写成 Linux 的 `/var/lib/zerotier-one/`）：
+  - `/Library/Application Support/ZeroTier/One/authtoken.secret`
+  - 或 `~/Library/Application Support/ZeroTier/One/authtoken.secret`
+  - **不要**在文档、日志或对话中回显 authtoken 或 `identity_secret`。
+- **在 Mac 上有用的检查：**
+  - `sudo zerotier-cli info`（期望 `dea1cf6acb`）
+  - `sudo zerotier-cli listpeers`
+  - 用 `X-ZT1-Auth` 访问 `http://127.0.0.1:9993/controller/network/dea1cf6acb5e6277/member` 以及 `.../member/<id>`
+- **控制器 `listpeers`（2026-12-07 抓取）：** 没有 `8fe584fa11`。PLANET `778cde7190` 路径为 `-`、延迟 -1。有活路径的 PLANET：
+  - `cafe04eba9`（`2a02:6ea0:d405::9993/9993`）
+  - `cafe80ed74`（`185.152.67.145/9993`）
+  - `cafefd6717`（`79.127.159.187/9993`）
+- **已认证控制器成员列表**含官方云上 One 节点 `d8e89e99f0`、控制器自身 `dea1cf6acb` 以及其它许多成员，**不含** `8fe584fa11`。
+- **云主机：** Debian 13 arm64，主机名 **ASB**，`10.0.0.111`，网卡 `enp0s6`。官方 ZeroTier One 节点曾是 `d8e89e99f0`，**能够**在该控制器上注册。用户已 `systemctl stop/disable` 并可选 `apt remove --purge` 卸掉 `zerotier-one`（purge 会删掉 `/var/lib/zerotier-one` 身份）。**不要**在同一台机器上同时跑官方 One 和 sing-box ZeroTier（端口/路径冲突也会让 `d8e89e99f0` 不稳定）。
+- 官方 SFA / SFI 包名保持 `io.nekohasekai.sfa` / `io.nekohasekai.sfajb`。
+
+### 已经试过什么
+
+- **`v1.15.0-alpha.17`（2026-12-06）：** 第一次自动同步后的正式预发布，SFA + SFI + linux-amd64/arm64，tip `05684abc`。Xiang Xiang 的 SFA / SFI 在**同一自建网络**上工作正常。
+- **Linux 17 / 17.1 日志：** 能启动、没有硬错误；`authorize this ID`；随后 `online via 103.195.103.66:9993`（`778cde7190` / root-mia-01.zerotier.com）；没有 `assigned addresses`。17 还曾大约每 30 秒出现 IPv6 shared-UDP `bound port X instead of Y`，TCP 回退到官方中继 `204.80.128.1:443` 并 i/o timeout，约 225s 后 `direct UDP recovered`——仍然没有在控制器上注册。
+- **只开放入站 UDP 9993 没有帮助。** sing-box 默认 `listen_port` 是临时端口，不是官方 One 的 9993。
+- **PR #11 / `v1.15.0-alpha.17.1`（merge `1ec2ffb5`）：** 修好 `listen_port` / `secondary_port` 绑定；`EventNetworkConfigPending` 打 info 日志。仅 Linux。绑定失败日志消失。日志出现 `waiting for controller configuration; ensure moons/planet can reach controller dea1cf6acb`，但仍然只有 `online via 103.195.103.66:9993`。控制器 peers/members 里依然没有该节点。
+- **当时判断（部分已被后续事实修正）：** 这个环境**不是**「必须配置 moons」——官方 One 不用 Moon 就能注册。pinned `zerotier-go@13fa6f45` 内置 Earth 约 2022-02（`cafe9efeb9`、`778cde7190`、`62f865ae71`、`cafe04eba9`），缺少当时控制器活着的 `cafe80ed74` / `cafefd6717`。WHOIS 只发给 `bestRoot`。若 bestRoot 是 `778cde7190` 而控制器到不了该根，`Join` 会在无硬错误的情况下卡住（只剩 pending 日志）。
+- **PR #13 / `v1.15.0-alpha.17.2`（merge `f12c0dbd`；HANDOFF 后续 PR #14 → `6971d684`）：** 更新当前 Earth planet，并把 WHOIS 扇出到所有存活的 planet/moon 根；zerotier-go 放到 `third_party/`（`go.mod` replace）。仅 Linux。Workflow [`47763325812`](https://github.com/moosetk/sing-box/actions/runs/47763325812)。资产：
+  - linux-amd64 SHA-256 `ddf75d2a2ddfc6d0759ce4dd981ecd1c8f8364c0178dac66fd22abc5ef369f3e`
+  - linux-arm64 SHA-256 `31ad1fc1ad20b34afbb510a483f51d1dcc5077548b1b56d00b4b933212bbde62`
+  - 发布前已确认二进制含当前根 IPv4（`185.152.67.145`、`79.127.159.187`、`84.17.53.155`、`103.195.103.66`），2022 旧 IP 已不在包内。
+- 用户确认 17.2 已在 ASB 运行（见上），日志仍只 `online via 103.195.103.66:9993`。**修复未生效。按 Xiang Xiang 要求暂停，交给其它 agent。**
+
+### SFA / SFI
+
+- alpha.17 客户端里也曾是同一份 zerotier-go、同一份偏旧 planet、同一套只问 `bestRoot` 的 WHOIS；该问题是**条件触发**的：只有当 leaf 首选的活根是控制器到不了的那一个时才会出现。手机/平板很可能走了双方都能到的 cafe* 根（可能是 IPv6 `cafe04eba9`）。
+- Xiang Xiang 明确：SFA 和 SFI **等到以后的版本再动**；继续用 https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.17 。**未经要求不要重编它们。**
+
+### 下一任 agent 的未决问题
+
+- 为什么 17.2 已经带上当前 cafe* IPv4 根和 WHOIS 扇出，却仍然只 `online via 103.195.103.66`？ASB 是否根本到不了 cafe* 的 UDP 9993？bestRoot 是否粘住了？`state_directory` 里是否持久化了旧 planet/路径？换一份干净的 state 目录会不会有帮助？debug 日志里能否看到对其它根的 WHOIS？
+- 若放行/恢复 XX-Studio 到 `778cde7190` / `103.195.103.66:9993` 的路径，控制器 Mac 会不会重新出现该 PLANET 活路径？
+- **不要**重打任何正式 tag（`v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2`）。不要跑 Windows / macOS 或其它用不到的 Linux 发行包。在 bot 的 cloud box 上用 `gh` 工作；不要在用户的 Mac 上跑命令，也不要用 Cursor CloudAgent，除非 Xiang Xiang 明确要求。
+
+## 仓库与 PR
+
+- 核心 fork：https://github.com/moosetk/sing-box（默认分支 `testing`，含 ZeroTier Endpoint）
+- 客户端 fork：https://github.com/moosetk/sing-box-for-android（`dev` / `feature/zerotier-sfa-abi`）、https://github.com/moosetk/sing-box-for-apple（`dev` / `feature/zerotier-sfi-arm64-deb`）
+- 应用 / 同步 PR 一律用 **merge commit** 合并（禁止 squash / rebase）。
+- 上游：`SagerNet/sing-box` `testing`。fork 独有 delta 固化在 `patches/`（见 `patches/README.md`）。`github.com/metacubex/zerotier-go` 通过 `replace` 指向 `third_party/zerotier-go`（当前 Earth planet + WHOIS 扇出）。
+
+## 工作日自动同步与发版
+
+- Grok Bot 例行任务名称：**「sing-box 上游同步与正式发版」**（工作日约 11:00 Asia/Shanghai）。
+- 有上游更新且合并 / 补丁重放干净 → merge commit 合入 `testing`。同步时须保留 `third_party/zerotier-go` 与 `go.mod` 的 replace。
+- **只有上游发版时才发版**；版本号与上游相同，**不加** `.1` / `.2` 后缀。上游未发版或同名 tag 已存在 → 只同步，不打 tag、不发 Release。
+- 冲突无法干净解决，或 Lint/Test 无法修复 → 停止并报告，不合并、不发版。
+- 不要移动 `v1.15.0-alpha.16` / `v1.15.0-alpha.16.1` / `v1.15.0-alpha.17` / `v1.15.0-alpha.17.1` / `v1.15.0-alpha.17.2` / `v1.15.0-alpha.17.3` / `v1.15.0-alpha.18`。
+- 正式资产：SFA armeabi-v7a + arm64-v8a、SFI iphoneos-arm64 deb、`sing-box-$VERSION-linux-amd64.tar.gz`、`sing-box-$VERSION-linux-arm64.tar.gz`、`SHA256SUMS`。Linux 通过 `linux-zerotier-binaries.yml`（`DEFAULT_BUILD_TAGS` + `with_purego` + `with_zerotier`，不改 `DEFAULT_BUILD_TAGS_*`）。
+- 若用户只要 Linux 包，只跑 `linux-zerotier-binaries.yml`，不要跑 `sfa-zerotier.yml` / `sfi-zerotier-deb.yml`，也不要改客户端版本号。
+
+## 正式预发布
+
+### v1.15.0-alpha.18（当前完整官方包；工作日上游同步）
+
+- Tag：`v1.15.0-alpha.18`（annotated，指向 `de75c5023`；合入 PR #19）
+- 预发布：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.18
+- 标题：`v1.15.0-alpha.18 (moosetk fork, ZeroTier)`
+- 完整：SFA armeabi-v7a / arm64-v8a + SFI iphoneos-arm64 deb + Linux amd64/arm64 + `SHA256SUMS`
+- 构建 tip：`de75c5023`；上游 tip：`bbfdc9d5c`
+- Workflows：SFA [`47979380373`](https://github.com/moosetk/sing-box/actions/runs/47979380373)、SFI [`47979384041`](https://github.com/moosetk/sing-box/actions/runs/47979384041)、Linux [`47979387159`](https://github.com/moosetk/sing-box/actions/runs/47979387159)
+- **未**移动 `v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2` / `.17.3`
+
+| 资产 | 大小（字节） | SHA-256 |
+| --- | ---: | --- |
+| `SFA-1.15.0-alpha.18-arm64-v8a.apk` | 36,987,743 | `0dcf822ab727530521b1093639da2b5ffe95d4e9b8f9b4d3cdf58db87c045081` |
+| `SFA-1.15.0-alpha.18-armeabi-v7a.apk` | 37,086,749 | `cb73bbbf107301271090e13f6f2549aadaa5c820c28ebeb976938bafd94897c6` |
+| `SFI-1.15.0-alpha.18-iphoneos-arm64.deb` | 28,592,644 | `44f873cee73963e613f30f6c4ba5348192b7a5beba72d9defb29de303dfdf6e4` |
+| `sing-box-1.15.0-alpha.18-linux-amd64.tar.gz` | 31,831,794 | `3311f9ff6be6bcc37411c16f69a410b7278a59592280e350b093b6b47086cce2` |
+| `sing-box-1.15.0-alpha.18-linux-arm64.tar.gz` | 29,146,318 | `1b9bc06b23f33beb36bf6d3d3d19697269aa246f1b5028094faf083c6a64ebfb` |
+
+### v1.15.0-alpha.17.3（上一版 Linux-only；保留）
+
+
+- Tag：`v1.15.0-alpha.17.3`（annotated，指向 `3082c7be`；合入 PR #17）
+- 预发布：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.17.3
+- 标题：`v1.15.0-alpha.17.3 (Linux-only NetworkConfigRequest fan-out)`
+- **仅** Linux amd64/arm64 + `SHA256SUMS`。**未**重编 SFA / SFI；客户端请继续用 `v1.15.0-alpha.17`。
+- Linux：Actions run [`47785273535`](https://github.com/moosetk/sing-box/actions/runs/47785273535)（已通过 `assigned addresses:` 与 `route table:` 校验）
+- **未**移动 `v1.15.0-alpha.16` / `v1.15.0-alpha.16.1` / `v1.15.0-alpha.17` / `v1.15.0-alpha.17.1` / `v1.15.0-alpha.17.2`。
+
+| 资产 | 大小（字节） | SHA-256 |
+| --- | ---: | --- |
+| `sing-box-1.15.0-alpha.17.3-linux-amd64.tar.gz` | 31,821,248 | `62612d1e4bb4738e74599ee5f9ee655c5d420ff648236f282d785e756a628526` |
+| `sing-box-1.15.0-alpha.17.3-linux-arm64.tar.gz` | 29,145,464 | `abfe7bfc5fb7ea5d8994c6fea7d2cf1771a0d6272d3caa374a2437c5881e8dde` |
+| `SHA256SUMS` | 224 | （见 Release 附件） |
+
+### v1.15.0-alpha.17.2（上一版 Linux；保留）
+
+- Tag：`v1.15.0-alpha.17.2`（annotated，指向 `f12c0dbd`；合入 PR #13）
+- 预发布：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.17.2
+- 标题：`v1.15.0-alpha.17.2 (Linux-only Earth planet + WHOIS fan-out)`
+- **仅** Linux amd64/arm64 + `SHA256SUMS`。**未**重编 SFA / SFI；客户端请继续用 `v1.15.0-alpha.17`。
+- Linux：Actions run [`47763325812`](https://github.com/moosetk/sing-box/actions/runs/47763325812)
+- **未**移动 `v1.15.0-alpha.16` / `v1.15.0-alpha.16.1` / `v1.15.0-alpha.17` / `v1.15.0-alpha.17.1`。
+- ASB 已升级到该版本并核对 Revision `f12c0dbd`，但自建控制器仍看不到 `8fe584fa11`（见上文「当前状态」）。
+
+| 资产 | 大小（字节） | SHA-256 |
+| --- | ---: | --- |
+| `sing-box-1.15.0-alpha.17.2-linux-amd64.tar.gz` | 31,820,860 | `ddf75d2a2ddfc6d0759ce4dd981ecd1c8f8364c0178dac66fd22abc5ef369f3e` |
+| `sing-box-1.15.0-alpha.17.2-linux-arm64.tar.gz` | 29,143,497 | `31ad1fc1ad20b34afbb510a483f51d1dcc5077548b1b56d00b4b933212bbde62` |
+| `SHA256SUMS` | 224 | （见 Release 附件） |
+
+### v1.15.0-alpha.17.1（上一版 Linux；保留）
+
+- Tag：`v1.15.0-alpha.17.1`（annotated，指向 `1ec2ffb5`；合入 PR #11）
+- 预发布：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.17.1
+- 标题：`v1.15.0-alpha.17.1 (Linux-only ZeroTier listen-port fix)`
+- **仅** Linux amd64/arm64 + `SHA256SUMS`。**未**重编 SFA / SFI；客户端请继续用 `v1.15.0-alpha.17`。
+- Linux：Actions run [`47759762495`](https://github.com/moosetk/sing-box/actions/runs/47759762495)
+- **未**移动 `v1.15.0-alpha.16` / `v1.15.0-alpha.16.1` / `v1.15.0-alpha.17`。
+
+| 资产 | 大小（字节） | SHA-256 |
+| --- | ---: | --- |
+| `sing-box-1.15.0-alpha.17.1-linux-amd64.tar.gz` | 31,821,459 | `eb313fb3120261896537dfdb0a982460d0b4b4eafa90f2e44bd54b1b2f8305ef` |
+| `sing-box-1.15.0-alpha.17.1-linux-arm64.tar.gz` | 29,140,320 | `893a92756b77ee8eaf6e7088bf5c18e58a17b66791f6afa11889b2b6791a70ad` |
+| `SHA256SUMS` | 224 | （见 Release 附件） |
+
+### v1.15.0-alpha.17（当前 SFA/SFI；保留）
+
+- Tag：`v1.15.0-alpha.17`（annotated，指向 `05684abc`；上游 tip `fcb5e9cd`）
+- 预发布：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.17
+- 标题：`v1.15.0-alpha.17 (moosetk fork, ZeroTier)`
+- 同步 PR：https://github.com/moosetk/sing-box/pull/9（merge commit）
+- 客户端版本：Android PR https://github.com/moosetk/sing-box-for-android/pull/3（`VERSION_NAME=1.15.0-alpha.17` / `VERSION_CODE=755`）；Apple PR https://github.com/moosetk/sing-box-for-apple/pull/3（`MARKETING_VERSION=1.15.0-alpha.17`）
+- 构建（均在 tip `05684abc`）：
+  - SFA：Actions run [`47613851652`](https://github.com/moosetk/sing-box/actions/runs/47613851652)
+  - SFI：Actions run [`47613854268`](https://github.com/moosetk/sing-box/actions/runs/47613854268)
+  - Linux：Actions run [`47613856581`](https://github.com/moosetk/sing-box/actions/runs/47613856581)
+- **未**移动 `v1.15.0-alpha.16` / `v1.15.0-alpha.16.1`。
+- 手机/平板继续用这一版，直到 Xiang Xiang 要求重编。
+
+| 资产 | 大小（字节） | SHA-256 |
+| --- | ---: | --- |
+| `SFA-1.15.0-alpha.17-arm64-v8a.apk` | 36,984,219 | `d649415742359216410b1dc314e8f80126ffb0faeed61326e981132df13a587e` |
+| `SFA-1.15.0-alpha.17-armeabi-v7a.apk` | 37,077,953 | `c5385189c75aa646225baf63465339a2b01003e6cdee55cba4095fb0f8f8a472` |
+| `SFI-1.15.0-alpha.17-iphoneos-arm64.deb` | 28,587,044 | `d6dc1ba2167445b89daea02c8a445712fb2a7f9bf94eeb3de4bb436d31eb2e6d` |
+| `sing-box-1.15.0-alpha.17-linux-amd64.tar.gz` | 31,820,775 | `c61178bb2d50588b28cd6b4a50e6eab04180246bdec92a7fb4fd56bc6a6eb7ff` |
+| `sing-box-1.15.0-alpha.17-linux-arm64.tar.gz` | 29,138,148 | `7cd40c85a4a955aaf97a85cc9a28f6436cac4e25ac6a7284a9765dfe8a2eb056` |
+| `SHA256SUMS` | 527 | （见 Release 附件） |
+
+### v1.15.0-alpha.16.1（上一版，保留）
+
+- Tag：`v1.15.0-alpha.16.1`（annotated，指向 `a6356a73`）
+- 预发布：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.16.1
+- 仅 SFA / SFI（当时尚未编 Linux）。**未**移动 `v1.15.0-alpha.16`。
+
+| 资产 | 大小（字节） | SHA-256 |
+| --- | ---: | --- |
+| `SFA-1.15.0-alpha.16.1-arm64-v8a.apk` | 36,959,927 | `cdb50951ec743e59d538a6ea382a66c67dcfae227b06808aeaa4e5d6912030d7` |
+| `SFA-1.15.0-alpha.16.1-armeabi-v7a.apk` | 37,060,501 | `294bbe5e4a637645ede5fce79039a7771507de8e9be62501050ec9780e90b61c` |
+| `SFI-1.15.0-alpha.16.1-iphoneos-arm64.deb` | 28,596,396 | `3e6fb9f92b363e3502e24ce3a9c29671bcbb3f48fa152fdf8adc41405c682246` |
+| `SHA256SUMS` | 313 | （见 Release 附件） |
+
+### v1.15.0-alpha.16（保留，勿重打 tag）
+
+- Tag：`v1.15.0-alpha.16`（annotated，指向 `28b1e3dd`）
+- 预发布：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-alpha.16
+- 该次 SFA 挂过旧 artifact；请改用更新 tag。资产继续保留。
+
+包名仍是官方 `io.nekohasekai.sfa` 与 `io.nekohasekai.sfajb`。
+
+## 已完成的实现
+
+原生 `type: "zerotier"` Endpoint 已按设计落地。`with_zerotier` 仅在 libbox shared tags 与窄 Linux workflow 中启用，不写进 `release/DEFAULT_BUILD_TAGS_*`。上游模块仍声明为 `github.com/metacubex/zerotier-go`（原 pin `13fa6f45da5f3a3753e93bebd6b32583f1b3f59d`），源码经 `replace` 使用 `third_party/zerotier-go`（更新后的 Earth `default_planet.bin` + WHOIS 全根扇出；见 `third_party/zerotier-go/FORK.md`）。示例见 `docs/examples/zerotier.md`。
+
+这些改动**尚未**让 ASB 上的 Linux leaf 出现在自建控制器上。
+
+## 按设计推迟或未做的部分
+
+- ZeroTier DNS transport、on-demand、混合 system+userspace 栈、多 network、bonding、remote-trace、官方 TAP。
+- `system_interface` 下，入站不经过 sing-box router。
+- 未把 `with_zerotier` 加入官方默认标签集。
+
+## 文档与其它已合入
+
+- identity_secret 文档：PR #2 → `7098f24c`
+- 示例 identity_secret 占位：PR #4 → `db84b7e3`
+- 中间制品 1 天保留：PR #3 → `fd89c8b8`
+- 关闭官方 Build / Linux / Docker 自动触发：PR #5 → `39884c9b`
+- 发版前 libbox 字符串校验：PR #6 → `4c34262c`
+- 校验步骤改用 `grep -a` 避免 SIGPIPE：PR #7 → `a6356a73`
+- `patches/`、窄 Linux amd64/arm64 workflow、工作日同步说明：PR #9 → `05684abc`
+- ZeroTier listen_port 绑定 + Pending 日志 + 自建 Moon 文档：PR #11 → `1ec2ffb5`（Linux-only 发版 `v1.15.0-alpha.17.1`）
+- 当前 Earth planet + WHOIS 全根扇出：PR #13 → `f12c0dbd`（Linux-only 发版 `v1.15.0-alpha.17.2`）
+- 记录 17.2 发版：PR #14 → `6971d684`
+- 暂停记录：PR #15 → `42d73225`
+- `VerbNetworkConfigRequest` 与中继 specialist `HELLO` 多根扇出：PR #17 → `3082c7be`（Linux-only 发版 `v1.15.0-alpha.17.3`）
+
+## 进行中
+
+已发布 Linux-only 预发布 `v1.15.0-alpha.17.3`（`3082c7be`），待 ASB 实机验证。SFA / SFI 仍用 `v1.15.0-alpha.17`。不要移动已有 tag（含 `v1.15.0-alpha.17.3`），不要在未要求时重编 SFA / SFI。
+
+## 不要做
+
+不要 squash / rebase 已合并的历史。不要改官方 SFA / SFI 包名。不要删除或缩短正式 GitHub Release 资产的保留期。不要使用用户的 Mac 或 CloudAgent 来编 iOS，也不要在用户的 Mac 上跑排查命令，除非 Xiang Xiang 明确要求。不要把未校验的旧 artifact 挂到新正式 Release。不要擅自重跑官方完整 Build / Linux 发行包 / Docker / Windows / macOS 矩阵。不要移动已有 tag（包括 `v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2`）。未经要求不要重编 SFA / SFI。不要在同一主机同时跑官方 ZeroTier One 与 sing-box ZeroTier。不要回显 `identity_secret` 或 authtoken。
