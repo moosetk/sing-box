@@ -1,6 +1,6 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-14 01:40（Asia/Shanghai）。
+更新于 2026-12-14 02:10（Asia/Shanghai）。
 
 全局规则以 [`moosetk/agent-guide`](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 `AGENTS.md`。换手前先读本文件。
 
@@ -8,7 +8,9 @@
 
 上游 `SagerNet/sing-box` `testing` tip 现为 `debff34a`（2026-12-13）；上游已发 tag **v1.15.0-beta.1**（`f2f39e661`，2026-12-12；该 tag 不是 `testing` tip 的祖先，`testing` 其后还有新提交）。本仓库原 `testing` tip `50868b33` 与上游分叉过深，直接 `git merge --no-ff upstream/testing` 产生 109 个冲突（merge-base 回退到 `45705f2f`），已 abort；按 `patches/README.md` 备用办法在干净的 `upstream/testing` 上重放 `patches/` 0001–0006。
 
-- 重放分支：`sync/reapply-upstream-debff34a`；经 PR 以 merge commit 合入 `testing`（merge SHA 见 `testing` log，待回填）。
+- 重放分支：`sync/reapply-upstream-debff34a`（tip `72e304d82`）；merge 分支 `sync/merge-upstream-debff34a`（`a93ae7ced` + NDK 对齐 `1aae62fb0`）。
+- **PR #22 已合并**：`testing` tip 为 merge commit `ffbbc5bea`（parents：`50868b33` ← 原 fork tip，`1aae62fb0` ← PR head）；树与重放结果一致（等于上游 `debff34a` + fork 独有改动）。两个 sync 分支保留未删。
+- CI：Lint 10/10 通过；Test 4/6 通过（macOS、Windows 双 Go 版本）。2 个 ubuntu Test 失败均为上游既有 flaky 测试 `TestMASQUEPacketTooBig`（~77.5s EOF），**上游 tip `debff34a` 自身 CI 以相同方式失败**，重跑一次仍同样失败，与 fork 改动（ZeroTier 代码带 build stub）无关。
 - **本次不发版、不打 tag、不移动既有 tag。**
 
 ### 上游本次同步的关键变化（影响 fork 面）
