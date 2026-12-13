@@ -1,0 +1,470 @@
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 0c228e0ef..d06296c15 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -30,11 +30,6 @@ on:
+         description: "TestFlight test message"
+         required: false
+         type: string
+-  push:
+-    branches:
+-      - stable
+-      - testing
+-      - unstable
+ 
+ concurrency:
+   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-${{ inputs.build }}
+@@ -471,6 +466,7 @@ jobs:
+         with:
+           name: binary-${{ matrix.os }}_${{ matrix.arch }}${{ matrix.goarm && format('v{0}', matrix.goarm) }}${{ matrix.go386 && format('_{0}', matrix.go386) }}${{ matrix.gomips && format('_{0}', matrix.gomips) }}${{ matrix.legacy_name && format('-legacy-{0}', matrix.legacy_name) }}${{ matrix.variant && format('-{0}', matrix.variant) }}
+           path: "dist"
++          retention-days: 1
+   build_darwin:
+     name: Build Darwin binaries
+     if: ${{ !failure() && !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Binary') }}
+@@ -572,6 +568,7 @@ jobs:
+         with:
+           name: binary-darwin_${{ matrix.arch }}${{ matrix.legacy_name && format('-legacy-{0}', matrix.legacy_name) }}
+           path: "dist"
++          retention-days: 1
+   build_windows:
+     name: Build Windows binaries
+     if: github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Binary'
+@@ -673,6 +670,7 @@ jobs:
+         with:
+           name: binary-windows_${{ matrix.arch }}
+           path: "dist"
++          retention-days: 1
+   build_android_library:
+     name: Build Android library (${{ matrix.go_arch }})
+     if: (github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Android' || inputs.build == 'publish-android') && github.ref != 'refs/heads/oldstable'
+@@ -744,6 +742,7 @@ jobs:
+           path: dist
+           compression-level: 0
+           if-no-files-found: error
++          retention-days: 1
+   build_android:
+     name: Build Android (${{ matrix.variant }})
+     if: (github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Android') && github.ref != 'refs/heads/oldstable'
+@@ -862,6 +861,7 @@ jobs:
+         with:
+           name: binary-android-apks-${{ matrix.variant }}
+           path: 'dist'
++          retention-days: 1
+   publish_android:
+     name: Publish Android
+     if: github.event_name == 'workflow_dispatch' && inputs.build == 'publish-android' && (github.ref == 'refs/heads/stable' || github.ref == 'refs/heads/testing')
+@@ -1074,6 +1074,7 @@ jobs:
+         with:
+           name: binary-windows-client-${{ matrix.desktop_arch }}
+           path: 'dist'
++          retention-days: 1
+   build_linux_client:
+     name: Build Linux client (${{ matrix.desktop_arch }})
+     if: (github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Linux') && github.ref != 'refs/heads/oldstable'
+@@ -1246,6 +1247,7 @@ jobs:
+         with:
+           name: binary-linux-client-${{ matrix.desktop_arch }}
+           path: 'dist'
++          retention-days: 1
+   build_apple_library:
+     name: Build Apple library (${{ matrix.platform }})
+     runs-on: ${{ matrix.build && 'xcode-27' || 'ubuntu-latest' }}
+@@ -1307,6 +1309,7 @@ jobs:
+           path: dist/Libbox
+           compression-level: 1
+           if-no-files-found: error
++          retention-days: 1
+   build_apple:
+     name: Build Apple release clients
+     runs-on: ${{ matrix.if && 'xcode-27' || 'ubuntu-latest' }}
+@@ -1622,6 +1625,7 @@ jobs:
+         with:
+           name: binary-apple-${{ matrix.type }}${{ matrix.variant && format('-{0}', matrix.variant) || '' }}
+           path: 'dist'
++          retention-days: 1
+   build_apple_app_store:
+     name: Build Apple App Store clients
+     runs-on: ${{ matrix.if && 'xcode-27' || 'ubuntu-latest' }}
+diff --git a/.github/workflows/docker.yml b/.github/workflows/docker.yml
+index c8b77bee3..891a5a19c 100644
+--- a/.github/workflows/docker.yml
++++ b/.github/workflows/docker.yml
+@@ -5,9 +5,6 @@ on:
+   #  branches:
+   #    - stable
+   #    - testing
+-  release:
+-    types:
+-      - published
+   workflow_dispatch:
+     inputs:
+       tag:
+diff --git a/.github/workflows/linux.yml b/.github/workflows/linux.yml
+index ae1903a64..f31e47212 100644
+--- a/.github/workflows/linux.yml
++++ b/.github/workflows/linux.yml
+@@ -11,9 +11,6 @@ on:
+         description: "Version name"
+         required: true
+         type: string
+-  release:
+-    types:
+-      - published
+ 
+ jobs:
+   calculate_version:
+@@ -219,6 +216,7 @@ jobs:
+         with:
+           name: binary-${{ matrix.os }}_${{ matrix.arch }}${{ matrix.goarm && format('v{0}', matrix.goarm) }}${{ matrix.legacy_go && '-legacy' || '' }}
+           path: "dist"
++          retention-days: 1
+   upload:
+     name: Upload builds
+     runs-on: ubuntu-latest
+diff --git a/.github/workflows/sfa-zerotier.yml b/.github/workflows/sfa-zerotier.yml
+new file mode 100644
+index 000000000..29418bd4d
+--- /dev/null
++++ b/.github/workflows/sfa-zerotier.yml
+@@ -0,0 +1,199 @@
++name: SFA (ZeroTier)
++
++# Signed sing-box for Android, armeabi-v7a and arm64-v8a only.
++# libbox is built with the sing-ffi mechanism (experimental/libbox/ffi.json,
++# which carries the fork's with_zerotier tag); per-ABI AARs are merged with
++# cmd/internal/merge_aar into app/libs of the client checkout.
++# Signing secrets (already used on this repository; do not rename):
++#   ANDROID_KEYSTORE_BASE64
++#   ANDROID_KEYSTORE_PASSWORD
++#   ANDROID_KEY_ALIAS
++#   ANDROID_KEY_PASSWORD
++# These are mapped to official SFA local.properties keys
++# KEYSTORE_PASS / ALIAS_NAME / ALIAS_PASS, and the keystore is written to
++# app/release.keystore.
++
++on:
++  workflow_dispatch:
++
++jobs:
++  build:
++    name: Build signed SFA
++    runs-on: ubuntu-26.04
++    timeout-minutes: 180
++    steps:
++      - name: Checkout sing-box
++        uses: actions/checkout@v5
++        with:
++          path: sing-box
++          fetch-depth: 0
++
++      - name: Checkout sing-box-for-android
++        uses: actions/checkout@v5
++        with:
++          repository: moosetk/sing-box-for-android
++          ref: feature/zerotier-sfa-abi
++          path: sing-box-for-android
++          fetch-depth: 0
++
++      - name: Setup Go
++        uses: actions/setup-go@v5
++        with:
++          go-version: "1.27.5"
++          cache-dependency-path: sing-box/go.sum
++
++      - name: Setup Java
++        uses: actions/setup-java@v4
++        with:
++          distribution: temurin
++          java-version: "17"
++
++      - name: Setup Android SDK
++        uses: android-actions/setup-android@v3
++        with:
++          packages: ""
++
++      - name: Install NDK and platform packages
++        run: |
++          set -euo pipefail
++          yes | sdkmanager --licenses >/dev/null || true
++          sdkmanager --install "ndk;28.0.13004108" "platform-tools"
++          # compileSdk 37 may not be on the public SDK channel yet; Gradle can
++          # download platforms after licenses are accepted.
++          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" || true
++
++      - name: Cache Kotlin
++        id: cache-kotlin
++        uses: actions/cache@v4
++        with:
++          path: ${{ runner.temp }}/kotlinc
++          key: kotlin-compiler-linux-2.4.10
++
++      - name: Setup Kotlin
++        if: steps.cache-kotlin.outputs.cache-hit != 'true'
++        working-directory: ${{ runner.temp }}
++        run: |-
++          curl -fsSL --retry 3 https://github.com/JetBrains/kotlin/releases/download/v2.4.10/kotlin-compiler-2.4.10.zip -o kotlin.zip
++          echo '473dd66c7a3ef4b182065b3da670466c1bf2773a9dbb0ed8b33a39fe9d4f876d  kotlin.zip' | sha256sum -c -
++          unzip -q kotlin.zip
++          rm kotlin.zip
++
++      - name: Configure Kotlin
++        working-directory: ${{ runner.temp }}
++        run: |-
++          echo "$PWD/kotlinc/bin" >> "$GITHUB_PATH"
++          echo "KOTLIN_HOME=$PWD/kotlinc" >> "$GITHUB_ENV"
++
++      - name: Build libbox (armeabi-v7a, arm64-v8a)
++        working-directory: sing-box
++        env:
++          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.0.13004108
++          GOTOOLCHAIN: local
++        run: |
++          set -euo pipefail
++          for arch in arm arm64; do
++            make lib_android "TARGET=android/$arch" "OUT=dist/$arch"
++          done
++          ls -la dist/arm dist/arm64
++          # app/libs is gitignored; make sure it exists before copying.
++          mkdir -p ../sing-box-for-android/app/libs
++          go run ./cmd/internal/merge_aar -output libbox.aar dist/*/libbox.aar
++          go run ./cmd/internal/merge_aar -output libbox-legacy.aar dist/*/libbox-legacy.aar
++          cp libbox.aar libbox-legacy.aar ../sing-box-for-android/app/libs/
++          ls -la ../sing-box-for-android/app/libs
++
++      - name: Verify libbox AAR contains ZeroTier log-format fix
++        run: |
++          set -euo pipefail
++          aar=sing-box-for-android/app/libs/libbox.aar
++          tmp=$(mktemp -d)
++          unzip -q -d "$tmp" "$aar" 'jni/*/libbox.so'
++          count=0
++          while IFS= read -r so; do
++            if ! grep -a -F -q 'assigned addresses:' "$so"; then
++              echo "missing fix string in $so"
++              exit 1
++            fi
++            if ! grep -a -F -q 'route table:' "$so"; then
++              echo "missing fix string in $so"
++              exit 1
++            fi
++            echo "ok: $so contains assigned addresses: and route table:"
++            count=$((count + 1))
++          done < <(find "$tmp/jni" -type f -name 'libbox.so' | sort)
++          if [ "$count" -lt 2 ]; then
++            echo "expected libbox.so for armeabi-v7a and arm64-v8a inside $aar (found $count)"
++            find "$tmp" -type f || true
++            exit 1
++          fi
++          rm -rf "$tmp"
++
++      - name: Prepare Android signing
++        working-directory: sing-box-for-android
++        env:
++          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
++          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
++          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
++          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
++        run: |
++          set -euo pipefail
++          if [ -z "${ANDROID_KEYSTORE_BASE64}" ] || [ -z "${ANDROID_KEYSTORE_PASSWORD}" ] || [ -z "${ANDROID_KEY_ALIAS}" ] || [ -z "${ANDROID_KEY_PASSWORD}" ]; then
++            echo "Missing ANDROID_KEYSTORE_* secrets; cannot produce a signed SFA build."
++            exit 1
++          fi
++          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 -d > app/release.keystore
++          umask 077
++          printf 'KEYSTORE_PASS=%s\nALIAS_NAME=%s\nALIAS_PASS=%s\n' \
++            "${ANDROID_KEYSTORE_PASSWORD}" \
++            "${ANDROID_KEY_ALIAS}" \
++            "${ANDROID_KEY_PASSWORD}" > local.properties
++
++      - name: Assemble otherRelease APKs
++        working-directory: sing-box-for-android
++        run: ./gradlew :app:assembleOtherRelease --no-daemon
++
++      - name: Collect APKs
++        run: |
++          set -euo pipefail
++          mkdir -p artifacts
++          find sing-box-for-android/app/build/outputs/apk -type f -name '*.apk' -print
++          mapfile -t apks < <(find sing-box-for-android/app/build/outputs/apk/other/release -type f -name '*armeabi-v7a*.apk' -o -name '*arm64-v8a*.apk' | sort)
++          if [ "${#apks[@]}" -lt 2 ]; then
++            echo "Expected split APKs for armeabi-v7a and arm64-v8a"
++            find sing-box-for-android/app/build/outputs/apk -type f -name '*.apk' || true
++            exit 1
++          fi
++          cp "${apks[@]}" artifacts/
++          (cd artifacts && sha256sum *.apk | tee SHA256SUMS)
++
++      - name: Verify APK libbox.so contains ZeroTier log-format fix
++        run: |
++          set -euo pipefail
++          for apk in artifacts/*armeabi-v7a*.apk artifacts/*arm64-v8a*.apk; do
++            [ -f "$apk" ] || { echo "missing $apk"; exit 1; }
++            tmp=$(mktemp -d)
++            unzip -q -d "$tmp" "$apk" 'lib/*/libbox.so'
++            so=$(find "$tmp/lib" -type f -name 'libbox.so' | head -n 1)
++            if [ -z "$so" ]; then
++              echo "libbox.so missing from $apk"
++              exit 1
++            fi
++            if ! grep -a -F -q 'assigned addresses:' "$so"; then
++              echo "stale libbox in $apk: missing 'assigned addresses:'"
++              exit 1
++            fi
++            if ! grep -a -F -q 'route table:' "$so"; then
++              echo "stale libbox in $apk: missing 'route table:'"
++              exit 1
++            fi
++            echo "ok: $(basename "$apk") libbox contains ZeroTier log-format fix"
++            rm -rf "$tmp"
++          done
++
++      - name: Upload SFA artifacts
++        uses: actions/upload-artifact@v4
++        with:
++          name: SFA-zerotier
++          path: artifacts/
++          retention-days: 1
++          if-no-files-found: error
+\ No newline at end of file
+diff --git a/.github/workflows/sfi-zerotier-deb.yml b/.github/workflows/sfi-zerotier-deb.yml
+new file mode 100644
+index 000000000..ca9905aa0
+--- /dev/null
++++ b/.github/workflows/sfi-zerotier-deb.yml
+@@ -0,0 +1,133 @@
++name: SFI jailbreak deb (ZeroTier)
++
++# sing-box for iOS as a rootless Procursus-style .deb (iphoneos-arm64 only).
++# Does not build iphoneos-arm64e, IPA, SFM, tvOS, or simulators.
++#
++# libbox is built with the sing-ffi mechanism (experimental/libbox/ffi.json,
++# which carries the fork's with_zerotier tag). The Apple output is a local
++# Swift package (Frameworks/Libbox with CLibbox.xcframework + Bindings.swift),
++# matching the upstream client migration. NOTE: the moosetk apple client
++# branch must carry the same Swift-package migration (upstream
++# sing-box-for-apple "Use sing-ffi bindings") before this workflow can build;
++# the old gomobile-style Libbox.xcframework layout is no longer produced.
++
++on:
++  workflow_dispatch:
++
++jobs:
++  build:
++    name: Build SFI iphoneos-arm64 deb
++    runs-on: macos-15
++    timeout-minutes: 180
++    steps:
++      - name: Checkout sing-box
++        uses: actions/checkout@v5
++        with:
++          path: sing-box
++          fetch-depth: 0
++
++      - name: Checkout sing-box-for-apple
++        uses: actions/checkout@v5
++        with:
++          repository: moosetk/sing-box-for-apple
++          ref: feature/zerotier-sfi-arm64-deb
++          path: sing-box-for-apple
++          fetch-depth: 0
++          submodules: recursive
++
++      - name: Setup Go
++        uses: actions/setup-go@v5
++        with:
++          go-version: "1.27.5"
++          cache-dependency-path: sing-box/go.sum
++
++      - name: Patch Go for iOS
++        working-directory: sing-box
++        run: .github/patch_go_for_ios.sh
++
++      - name: Install packaging tools
++        run: |
++          set -euo pipefail
++          brew install ldid dpkg
++          # macos-15 defaults to Xcode 16.4 (Swift 6.1). libghostty-spm 2.2.2026100703
++          # requires Swift tools 6.2, which ships with Xcode 26.x on this image.
++          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
++          xcodebuild -version
++          swift --version
++
++      - name: Build Libbox Swift package (iOS device only)
++        working-directory: sing-box
++        env:
++          GOTOOLCHAIN: local
++        run: |-
++          set -euo pipefail
++          make lib_apple TARGET=ios/arm64 OUT=dist
++          ls -la dist/Libbox
++          # The client project consumes the library as a local Swift package
++          # at Frameworks/Libbox (XCLocalSwiftPackageReference).
++          mkdir -p ../sing-box-for-apple/Frameworks
++          rm -rf ../sing-box-for-apple/Frameworks/Libbox
++          cp -R dist/Libbox ../sing-box-for-apple/Frameworks/Libbox
++
++      - name: Package iphoneos-arm64 deb
++        working-directory: sing-box-for-apple
++        run: bash Jailbreak/package.sh
++
++      - name: Collect deb
++        run: |
++          set -euo pipefail
++          mkdir -p artifacts
++          if find sing-box-for-apple/build/jailbreak -type f -name '*iphoneos-arm64e*.deb' | grep -q .; then
++            echo "iphoneos-arm64e packages must not be built"
++            find sing-box-for-apple/build/jailbreak -type f -name '*.deb'
++            exit 1
++          fi
++          found=0
++          for deb in sing-box-for-apple/build/jailbreak/*iphoneos-arm64.deb; do
++            if [ -f "$deb" ]; then
++              cp "$deb" artifacts/
++              found=1
++            fi
++          done
++          if [ "$found" -ne 1 ]; then
++            echo "iphoneos-arm64 deb not found"
++            find sing-box-for-apple/build/jailbreak -type f || true
++            exit 1
++          fi
++          (cd artifacts && shasum -a 256 *.deb | tee SHA256SUMS)
++
++      - name: Verify SFI binary contains ZeroTier log-format fix
++        run: |
++          set -euo pipefail
++          deb=$(ls artifacts/*iphoneos-arm64.deb | head -n 1)
++          deb_abs=$(realpath "$deb")
++          tmp=$(mktemp -d)
++          (
++            cd "$tmp"
++            ar x "$deb_abs"
++            tar xf data.tar.*
++          )
++          bin=$(find "$tmp" -type f -path '*/Library.framework/Library' | head -n 1)
++          if [ -z "$bin" ]; then
++            echo "Library.framework/Library not found in $deb"
++            find "$tmp" -type f | head -n 50 || true
++            exit 1
++          fi
++          if ! grep -a -F -q 'assigned addresses:' "$bin"; then
++            echo "stale Libbox in $deb: missing assigned addresses:"
++            exit 1
++          fi
++          if ! grep -a -F -q 'route table:' "$bin"; then
++            echo "stale Libbox in $deb: missing route table:"
++            exit 1
++          fi
++          echo "ok: $(basename "$deb") contains ZeroTier log-format fix"
++          rm -rf "$tmp"
++
++      - name: Upload SFI artifacts
++        uses: actions/upload-artifact@v4
++        with:
++          name: SFI-zerotier-iphoneos-arm64
++          path: artifacts/
++          retention-days: 1
++          if-no-files-found: error
+\ No newline at end of file
