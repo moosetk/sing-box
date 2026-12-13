@@ -1,0 +1,139 @@
+---
+title: MASQUE-server
+---
+
+<Callout type="info" title="Siden sing-box 1.15.0" />
+
+Slutpunktet `masque-server` er en server til IP-proxy over HTTP ([RFC 9484](https://datatracker.ietf.org/doc/html/rfc9484), CONNECT-IP).
+
+## Struktur [#structure]
+
+```json
+{
+  "type": "masque-server",
+  "tag": "masque-server",
+
+  ... // Listen-felter
+
+  "version": [],
+  "users": [
+    {
+      "username": "alice",
+      "password": "",
+      "address": ["10.8.0.16/28"]
+    }
+  ],
+  "tls": {},
+  "path": "",
+  "address": ["10.8.0.1/24"],
+  "advertise_routes": [],
+  "system": false,
+  "name": "",
+  "mtu": 1280,
+
+  ... // HTTP2-felter / QUIC-felter
+  ... // UDP NAT-felter
+}
+```
+
+<Callout type="info">
+
+Du kan udelade JSON-arrayens [] når indholdet kun består af ét element
+
+</Callout>
+
+## Listen-felter [#listen-fields]
+
+Se [Listen-felter](/configuration/shared/listen/) for flere oplysninger. `udp_timeout` er en del af [UDP NAT-felter](#udp-nat-fields) nedenfor.
+
+## Felter [#fields]
+
+### version
+
+Liste over HTTP-versioner, der skal betjenes.
+
+Tilgængelige værdier: `1`, `2`, `3`.
+
+Alle versioner bruges som standard.
+
+TLS er påkrævet for `3`.
+
+### users
+
+HTTP-brugere, verificeres med headeren `Authorization`.
+
+Ingen godkendelse kræves, hvis feltet er tomt.
+
+### users.address
+
+Et eller flere CIDR-præfikser reserveret til denne bruger. Hvert præfiks skal ligge inden for et af tunnelnetværkene i [address](#address). Brugernes præfikser må ikke overlappe.
+
+Serveren tildeler individuelle adresser. Brug `/32` eller `/128` til at reservere en enkelt adresse. Samtidige sessioner skal have hver sin adresse.
+
+Den fælles adressepulje omfatter ingen reserverede præfikser. Serveren bruger kun puljen til de IP-versioner, der ikke er angivet i brugerens `users.address`.
+
+Reservation af adresser annoncerer ingen ruter og giver ikke adgang til andre netværk.
+
+### tls
+
+TLS-konfiguration, se [TLS](/configuration/shared/tls/#inbound).
+
+IP-proxy skal køre over TLS eller QUIC. Lad det kun være deaktiveret, når serveren er placeret bag en HTTP-mellemmand, der afslutter TLS.
+
+### path
+
+Sti i form af URI-skabelon for IP-proxyressourcen, kan indeholde variablerne `target` og `ipproto`.
+
+`/.well-known/masque/ip/{target}/{ipproto}/` bruges som standard.
+
+### address
+
+**Påkrævet**
+
+Liste over IP-præfikser for tunnelnetværket, højst ét pr. IP-version.
+
+Præfiksets adresse bruges af serveren selv, og de øvrige adresser i præfikset tildeles klienter.
+
+### advertise_routes
+
+Liste over IP-præfikser, der annonceres til klienter ud over tunnelnetværket.
+
+Trafik fra klienter til andre destinationer afvises.
+
+Alle adresser annonceres som standard.
+
+### system
+
+Brug systemgrænsefladen.
+
+Kræver rettigheder og må ikke være i konflikt med eksisterende systemgrænseflader.
+
+Hvis det er deaktiveret, bruger sing-box den interne netværksstak.
+
+### name
+
+Brugerdefineret navn på systemgrænsefladen.
+
+Som standard bruges et automatisk genereret grænsefladenavn til `masque`.
+
+### mtu
+
+Tunnelens MTU.
+
+`1280` bruges som standard.
+
+## HTTP2-felter [#http2-fields]
+
+Når `version` indeholder `2`.
+
+Se [HTTP2-felter](/configuration/shared/http2/) for flere oplysninger.
+
+## QUIC-felter [#quic-fields]
+
+Når `version` indeholder `3` (standard), erstattes [HTTP2-felter](#http2-fields) af QUIC-felter.
+
+Se [QUIC-felter](/configuration/shared/quic/) for flere oplysninger.
+
+## UDP NAT-felter [#udp-nat-fields]
+
+Se [UDP NAT-felter](/configuration/shared/udp-nat/) for flere oplysninger.

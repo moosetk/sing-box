@@ -9,14 +9,23 @@ sync can re-apply them if a merge drops or conflicts on ZeroTier / fork CI.
 | Patch | Covers |
 | --- | --- |
 | `0001-zerotier-endpoint.patch` | `protocol/zerotier`, `option/zerotier.go`, `include/zerotier*.go` |
-| `0002-zerotier-docs-and-registration.patch` | Type registration, docs/examples/schema/mkdocs for ZeroTier |
-| `0003-zerotier-build-tags-and-modules.patch` | `with_zerotier` in libbox shared tags; `zerotier-go` in go.mod/sum |
-| `0004-fork-ci-sfa-sfi-and-manual-official-builds.patch` | SFA/SFI/Linux-ZT workflows; keep official Build/Linux/Docker `workflow_dispatch`-only |
+| `0002-zerotier-docs-and-registration.patch` | Type registration + Fumadocs docs (`docs/content/**`: ZeroTier endpoint page en/zh-Hans, index tables, build-from-source) |
+| `0003-zerotier-build-tags-and-modules.patch` | `with_zerotier` in `experimental/libbox/ffi.json` `build.tags`; zerotier-go / lz4 in go.mod/sum + test modules |
+| `0004-fork-ci-sfa-sfi-and-manual-official-builds.patch` | SFA/SFI/Linux-ZT workflows (sing-ffi mechanism); keep official Build/Linux/Docker `workflow_dispatch`-only |
 | `0005-agents-and-handoff.patch` | `AGENTS.md`, `HANDOFF.md` (force-tracked; upstream gitignores `AGENTS.md`) |
 | `0006-linux-zerotier-binaries-workflow.patch` | Narrow `linux-amd64` / `linux-arm64` archive workflow |
 
 `with_zerotier` must **not** be added to `release/DEFAULT_BUILD_TAGS_*`.
 Libbox / SFA / SFI / the narrow Linux job pass it explicitly.
+
+Since the 2026-12-13 upstream sync: libbox build tags live in
+`experimental/libbox/ffi.json` (`cmd/internal/build_libbox` is gone); docs are
+Fumadocs (`.mdx` under `docs/content/`); `docs/schema.json` is generated from
+the code registry, so the ZeroTier option is picked up automatically and is no
+longer patched by hand. Client libbox builds use **sing-ffi**
+(`make lib_android` / `make lib_apple`); the fork client branches must carry
+the matching sing-ffi migration before `sfa-zerotier.yml` /
+`sfi-zerotier-deb.yml` can build (see `HANDOFF.md`).
 
 ## Weekday sync procedure
 
@@ -27,7 +36,8 @@ around 11:00 Asia/Shanghai. Manual / agent sync should follow the same steps:
 2. Branch from `origin/testing`, then `git merge --no-ff upstream/testing`.
 3. If the merge is clean (or conflicts are limited to the ZeroTier / fork CI
    surfaces and resolve by keeping fork pieces + upstream dependency bumps):
-   - ensure `with_zerotier` remains in `cmd/internal/build_libbox` shared tags;
+   - ensure `with_zerotier` remains in `experimental/libbox/ffi.json`
+     `build.tags` (libbox shared tags);
    - ensure `TypeZeroTier` remains in `constant/proxy.go`;
    - ensure `github.com/metacubex/zerotier-go` remains in `go.mod` (`go mod tidy`)
      together with `replace github.com/metacubex/zerotier-go => ./third_party/zerotier-go`
@@ -40,6 +50,9 @@ around 11:00 Asia/Shanghai. Manual / agent sync should follow the same steps:
    git apply --3way patches/0001-*.patch patches/0002-*.patch \
      patches/0003-*.patch patches/0004-*.patch patches/0005-*.patch \
      patches/0006-*.patch
+   # third_party/zerotier-go is NOT in the patch series (too large);
+   # restore it from the fork's previous testing tip:
+   git checkout origin/testing -- third_party/zerotier-go
    git add -f AGENTS.md HANDOFF.md
    ```
 5. When clean: open a PR into `testing` and merge with a **merge commit**
@@ -70,15 +83,32 @@ After a successful sync commit on `testing`:
 
 ```bash
 git fetch upstream testing
-base=$(git merge-base HEAD upstream/testing)  # usually upstream/testing itself after sync
 # Prefer diff vs upstream/testing tip for apply-on-clean-upstream patches:
 git diff upstream/testing -- protocol/zerotier option/zerotier.go \
   include/zerotier.go include/zerotier_stub.go \
   > patches/0001-zerotier-endpoint.patch
-# …same path lists as in the commit that added this directory…
+git diff upstream/testing -- constant/proxy.go include/registry.go \
+  docs/content/docs/configuration/endpoint \
+  docs/content/translations/configuration/endpoint \
+  docs/content/docs/installation/build-from-source.mdx \
+  docs/content/translations/installation/build-from-source.zh-Hans.mdx \
+  > patches/0002-zerotier-docs-and-registration.patch
+git diff upstream/testing -- experimental/libbox/ffi.json \
+  go.mod go.sum test/go.mod test/go.sum \
+  > patches/0003-zerotier-build-tags-and-modules.patch
+git diff upstream/testing -- .github/workflows/build.yml \
+  .github/workflows/docker.yml .github/workflows/linux.yml \
+  .github/workflows/sfa-zerotier.yml .github/workflows/sfi-zerotier-deb.yml \
+  > patches/0004-fork-ci-sfa-sfi-and-manual-official-builds.patch
+git diff upstream/testing -- AGENTS.md HANDOFF.md \
+  > patches/0005-agents-and-handoff.patch
+git diff upstream/testing -- .github/workflows/linux-zerotier-binaries.yml \
+  > patches/0006-linux-zerotier-binaries-workflow.patch
 git add patches/*.patch
 ```
 
+`third_party/zerotier-go` stays out of the patch series; restore it with
+`git checkout origin/testing -- third_party/zerotier-go` (step 4 above).
 Keep patch numbering stable; replace file bodies in place.
 
 ## Vendored zerotier-go
