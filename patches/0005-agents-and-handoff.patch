@@ -117,15 +117,58 @@ index 000000000..72d2fdddc
 +- 当前完整官方客户端包为 `v1.15.0-alpha.18`（含 SFA / SFI / Linux）。Linux-only 修复版（如曾发的 `.17.1`–`.17.3`）仍保留；除非用户只要 Linux 修复，否则工作日同步应编完整包。
 diff --git a/HANDOFF.md b/HANDOFF.md
 new file mode 100644
-index 000000000..d4559a8f6
+index 000000000..fc4903874
 --- /dev/null
 +++ b/HANDOFF.md
-@@ -0,0 +1,274 @@
+@@ -0,0 +1,317 @@
 +# sing-box ZeroTier Endpoint 交接
 +
-+更新于 2026-12-11 15:55（Asia/Shanghai）。
++更新于 2026-12-14 01:40（Asia/Shanghai）。
 +
 +全局规则以 [`moosetk/agent-guide`](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 `AGENTS.md`。换手前先读本文件。
++
++## 上游同步 debff34a；v1.15.0-beta.1 发版受阻（2026-12-14，只同步不发版）
++
++上游 `SagerNet/sing-box` `testing` tip 现为 `debff34a`（2026-12-13）；上游已发 tag **v1.15.0-beta.1**（`f2f39e661`，2026-12-12；该 tag 不是 `testing` tip 的祖先，`testing` 其后还有新提交）。本仓库原 `testing` tip `50868b33` 与上游分叉过深，直接 `git merge --no-ff upstream/testing` 产生 109 个冲突（merge-base 回退到 `45705f2f`），已 abort；按 `patches/README.md` 备用办法在干净的 `upstream/testing` 上重放 `patches/` 0001–0006。
++
++- 重放分支：`sync/reapply-upstream-debff34a`；经 PR 以 merge commit 合入 `testing`（merge SHA 见 `testing` log，待回填）。
++- **本次不发版、不打 tag、不移动既有 tag。**
++
++### 上游本次同步的关键变化（影响 fork 面）
++
++- **文档迁移到 Fumadocs**：`docs/content/**`（`.mdx`），`mkdocs.yml` 与旧 `docs/*.md` 布局删除。ZeroTier 文档已移植到 `docs/content/docs/configuration/endpoint/zerotier.mdx` + `docs/content/translations/configuration/endpoint/zerotier.zh-Hans.mdx`，示例 JSON 内联进文档；endpoint index 表与 build-from-source（en + zh-Hans）已加 ZeroTier / `with_zerotier` 行。
++- **`docs/schema.json` 不再手工 patch**：schema 由 `sing-box schema` 从代码 registry（`include.Context` + `option.Options` 反射）生成，`option/zerotier.go` 自动被包含。旧 patch 中的 schema.json / mkdocs.yml / docs/examples 部分已丢弃。
++- **libbox 构建标签位置变更**：`cmd/internal/build_libbox/main.go` 已删除，标签移到 `experimental/libbox/ffi.json` 的 `build.tags`；fork 的 `with_zerotier` 加在那里（仍未写入 `release/DEFAULT_BUILD_TAGS_*`）。
++- **客户端 libbox 机制改为 sing-ffi**：`Makefile` 的 `lib_android` / `lib_apple` 目标经 `go tool sing-ffi build experimental/libbox/ffi.json` 构建；Android 产出 per-ABI aar，由 `cmd/internal/merge_aar` 合并为 `libbox.aar` / `libbox-legacy.aar`；Apple 产出本地 Swift package（`Frameworks/Libbox`，客户端用 `XCLocalSwiftPackageReference` 引用）。
++- **上游客户端改为 git submodules**（`clients/android` / `clients/apple` / `clients/desktop`）；fork workflow 仍检出 moosetk 客户端 fork 到 sibling 目录。
++- 上游 CI Go 版本 1.27.5；NDK r28（28.0.13004108）；Kotlin 2.4.10。
++
++### fork 面已做的适配
++
++- `constant/proxy.go`（`TypeZeroTier` + display name）、`include/registry.go`（`registerZeroTierEndpoint`）、`protocol/zerotier/*`、`option/zerotier.go`、`include/zerotier*.go`：原样重放。
++- `go.mod` / `go.sum`：zerotier-go require + `replace => ./third_party/zerotier-go`；`pierrec/lz4/v4` 4.1.26→4.1.27（zerotier-go 要求）；`test/go.mod` / `test/go.sum` 同步（test 模块无 replace，走公共模块）。`third_party/zerotier-go` 树从 `origin/testing` 恢复。
++- `sfa-zerotier.yml`：改为 sing-ffi 流程（Go 1.27.5 + GOTOOLCHAIN=local、sdkmanager 装 NDK r28、Kotlin 2.4.10（KOTLIN_HOME）、per-arch `make lib_android`、`merge_aar` → 客户端 `app/libs/`、AAR 与 APK 双重字符串校验、官方签名 secrets、`retention-days: 1`）。
++- `sfi-zerotier-deb.yml`：改为 `.github/patch_go_for_ios.sh` + `make lib_apple TARGET=ios/arm64`，Swift package 拷到客户端 `Frameworks/Libbox`；deb 打包与字符串校验保留。**注意：客户端分支尚未迁移，此 workflow 目前会失败（见下）。**
++- `linux-zerotier-binaries.yml`：Go 1.27.5，其余不变。
++- `build.yml` 冲突解决：同时保留上游 `if-no-files-found: error` 与 fork `retention-days: 1`；官方 Build / Linux / Docker 保持 `workflow_dispatch`-only。
++- `patches/` 0001–0006 已按 `debff34a` 重生（0002 改为 Fumadocs 路径；0003 改为 `ffi.json` + 模块；`third_party/` 树不进 patch，恢复方式见 `patches/README.md`）。
++
++### 本地验证（go1.27.5 darwin/arm64，GOTOOLCHAIN=local）
++
++- `go build -tags with_zerotier,<DEFAULT_BUILD_TAGS_OTHERS> ./cmd/sing-box`：成功。
++- `go test ./protocol/zerotier/ -tags with_zerotier`：通过。
++- 二进制含 `assigned addresses:` 与 `route table:`。
++
++### 发版受阻原因（v1.15.0-beta.1 未发）
++
++上游 2026-12-13 把**两个客户端仓库都迁移到 sing-ffi bindings**：android `8cfd7f83`（+1714/−1519，"Use sing-ffi bindings for libbox"）+ `086a1d33`（+323/−306，FFI 值类型与异步本地 DNS）；apple `1f2ed339`（+920/−1354）。fork 客户端分支 `feature/zerotier-sfa-abi` / `feature/zerotier-sfi-arm64-deb` 仍是 12-08 的旧 gomobile 风格 API，**无法对着新 aar / Swift package 编译**。因此 SFA / SFI 资产构建与字符串校验无法完成，完整官方包发版条件不满足。客户端 sing-ffi 迁移不在本次同步范围内。
++
++**下一步（若 Xiang Xiang 要完整包）**：把两个 fork 客户端分支迁移到 sing-ffi（fork 自有改动很小：android 约 9 个文件——build.gradle.kts、3 个 aidl、PlatformInterfaceWrapper.kt、RootClient.kt、RootServer.kt、settings.gradle.kts、version.properties；apple 主要是 Jailbreak deb 打包脚本与版本号），然后在上游同名版本 tag 上重跑 `sfa-zerotier.yml` / `sfi-zerotier-deb.yml` / `linux-zerotier-binaries.yml`，校验字符串后再发版。**Linux-only 发版**不受客户端迁移影响（`linux-zerotier-binaries.yml` 只依赖本仓库），但仅在用户明确要求时执行。
++
++### 既有状态不变
++
++- 完整官方客户端包仍为 `v1.15.0-alpha.18`；ASB Linux leaf 控制器可见性问题（17.3 待实机验证）仍是历史未决项，见下文。
++- 不要移动 `v1.15.0-alpha.16` / `.16.1` / `.17` / `.17.1` / `.17.2` / `.17.3` / `.18`。
 +
 +## 上游 history rewrite 补丁重放同步（2026-12-11，只同步不发版）
 +
@@ -363,7 +406,7 @@ index 000000000..d4559a8f6
 +
 +## 已完成的实现
 +
-+原生 `type: "zerotier"` Endpoint 已按设计落地。`with_zerotier` 仅在 libbox shared tags 与窄 Linux workflow 中启用，不写进 `release/DEFAULT_BUILD_TAGS_*`。上游模块仍声明为 `github.com/metacubex/zerotier-go`（原 pin `13fa6f45da5f3a3753e93bebd6b32583f1b3f59d`），源码经 `replace` 使用 `third_party/zerotier-go`（更新后的 Earth `default_planet.bin` + WHOIS 全根扇出；见 `third_party/zerotier-go/FORK.md`）。示例见 `docs/examples/zerotier.md`。
++原生 `type: "zerotier"` Endpoint 已按设计落地。`with_zerotier` 仅在 libbox shared tags（现为 `experimental/libbox/ffi.json` 的 `build.tags`）与窄 Linux workflow 中启用，不写进 `release/DEFAULT_BUILD_TAGS_*`。上游模块仍声明为 `github.com/metacubex/zerotier-go`（原 pin `13fa6f45da5f3a3753e93bebd6b32583f1b3f59d`），源码经 `replace` 使用 `third_party/zerotier-go`（更新后的 Earth `default_planet.bin` + WHOIS 全根扇出；见 `third_party/zerotier-go/FORK.md`）。示例见 `docs/content/docs/configuration/endpoint/zerotier.mdx`（示例 JSON 已内联）。
 +
 +这些改动**尚未**让 ASB 上的 Linux leaf 出现在自建控制器上。
 +
@@ -390,7 +433,7 @@ index 000000000..d4559a8f6
 +
 +## 进行中
 +
-+已发布 Linux-only 预发布 `v1.15.0-alpha.17.3`（`3082c7be`），待 ASB 实机验证。SFA / SFI 仍用 `v1.15.0-alpha.17`。不要移动已有 tag（含 `v1.15.0-alpha.17.3`），不要在未要求时重编 SFA / SFI。
++`testing` 已含上游 `debff34a` + 重放的 fork 补丁（2026-12-14 同步）。**v1.15.0-beta.1 未发版**：SFA / SFI 受阻于客户端 sing-ffi 迁移（见顶部章节）；Linux-only 包可按需单独发。完整官方客户端包仍为 `v1.15.0-alpha.18`；`v1.15.0-alpha.17.3` 的 ASB 实机验证仍是历史待办。不要移动已有 tag，不要在未要求时重编 SFA / SFI。
 +
 +## 不要做
 +

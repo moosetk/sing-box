@@ -2,6 +2,14 @@ name: SFI jailbreak deb (ZeroTier)
 
 # sing-box for iOS as a rootless Procursus-style .deb (iphoneos-arm64 only).
 # Does not build iphoneos-arm64e, IPA, SFM, tvOS, or simulators.
+#
+# libbox is built with the sing-ffi mechanism (experimental/libbox/ffi.json,
+# which carries the fork's with_zerotier tag). The Apple output is a local
+# Swift package (Frameworks/Libbox with CLibbox.xcframework + Bindings.swift),
+# matching the upstream client migration. NOTE: the moosetk apple client
+# branch must carry the same Swift-package migration (upstream
+# sing-box-for-apple "Use sing-ffi bindings") before this workflow can build;
+# the old gomobile-style Libbox.xcframework layout is no longer produced.
 
 on:
   workflow_dispatch:
@@ -30,8 +38,12 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
           cache-dependency-path: sing-box/go.sum
+
+      - name: Patch Go for iOS
+        working-directory: sing-box
+        run: .github/patch_go_for_ios.sh
 
       - name: Install packaging tools
         run: |
@@ -43,16 +55,19 @@ jobs:
           xcodebuild -version
           swift --version
 
-      - name: Install gomobile
+      - name: Build Libbox Swift package (iOS device only)
         working-directory: sing-box
-        run: |
-          go install -v github.com/sagernet/gomobile/cmd/gomobile@v0.1.13
-          go install -v github.com/sagernet/gomobile/cmd/gobind@v0.1.13
-          "$(go env GOPATH)/bin/gomobile" init || true
-
-      - name: Build Libbox.xcframework (iOS device only)
-        working-directory: sing-box
-        run: go run ./cmd/internal/build_libbox -target apple -platform ios
+        env:
+          GOTOOLCHAIN: local
+        run: |-
+          set -euo pipefail
+          make lib_apple TARGET=ios/arm64 OUT=dist
+          ls -la dist/Libbox
+          # The client project consumes the library as a local Swift package
+          # at Frameworks/Libbox (XCLocalSwiftPackageReference).
+          mkdir -p ../sing-box-for-apple/Frameworks
+          rm -rf ../sing-box-for-apple/Frameworks/Libbox
+          cp -R dist/Libbox ../sing-box-for-apple/Frameworks/Libbox
 
       - name: Package iphoneos-arm64 deb
         working-directory: sing-box-for-apple

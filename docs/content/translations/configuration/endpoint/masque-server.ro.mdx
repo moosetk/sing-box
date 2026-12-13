@@ -1,0 +1,139 @@
+---
+title: Server MASQUE
+---
+
+<Callout type="info" title="Începând cu sing-box 1.15.0" />
+
+Punctul final `masque-server` este un server de proxy IP prin HTTP ([RFC 9484](https://datatracker.ietf.org/doc/html/rfc9484), CONNECT-IP).
+
+## Structură
+
+```json
+{
+  "type": "masque-server",
+  "tag": "masque-server",
+
+  ... // Câmpuri de ascultare
+
+  "version": [],
+  "users": [
+    {
+      "username": "alice",
+      "password": "",
+      "address": ["10.8.0.16/28"]
+    }
+  ],
+  "tls": {},
+  "path": "",
+  "address": ["10.8.0.1/24"],
+  "advertise_routes": [],
+  "system": false,
+  "name": "",
+  "mtu": 1280,
+
+  ... // Câmpuri HTTP2 / Câmpuri QUIC
+  ... // Câmpuri UDP NAT
+}
+```
+
+<Callout type="info">
+
+Puteți omite marcajul de tablou JSON [] când conținutul are un singur element
+
+</Callout>
+
+## Câmpuri de ascultare
+
+Consultați [Câmpuri de ascultare](/configuration/shared/listen/) pentru detalii. `udp_timeout` face parte din [câmpurile UDP NAT](#udp-nat-fields) de mai jos.
+
+## Câmpuri
+
+### version
+
+Listă de versiuni HTTP de servit.
+
+Valori disponibile: `1`, `2`, `3`.
+
+Implicit se folosesc toate versiunile.
+
+TLS este necesar pentru `3`.
+
+### users
+
+Utilizatori HTTP, verificați prin antetul `Authorization`.
+
+Dacă este gol, nu este necesară autentificarea.
+
+### users.address
+
+Unul sau mai multe prefixe CIDR rezervate acestui utilizator. Fiecare prefix trebuie să fie inclus într-una dintre rețelele tunelului definite în [address](#address). Prefixele rezervate utilizatorilor nu trebuie să se suprapună.
+
+Serverul atribuie adrese individuale. Folosiți `/32` sau `/128` pentru a rezerva o singură adresă. Sesiunile simultane necesită adrese distincte.
+
+Fondul comun de adrese exclude toate prefixele rezervate. Serverul îl folosește numai pentru versiunile IP care lipsesc din câmpul `users.address` al acestui utilizator.
+
+Rezervarea adreselor nu anunță rute și nu acordă acces la alte rețele.
+
+### tls
+
+Configurația TLS, consultați [TLS](/configuration/shared/tls/#inbound).
+
+Proxy-ul IP trebuie să funcționeze prin TLS sau QUIC. Lăsați-l dezactivat doar când serverul se află în spatele unui intermediar HTTP care termină TLS.
+
+### path
+
+Calea șablonului URI a resursei de proxy IP; poate conține variabilele `target` și `ipproto`.
+
+Implicit se folosește `/.well-known/masque/ip/{target}/{ipproto}/`.
+
+### address
+
+**Obligatoriu**
+
+Listă de prefixe IP ale rețelei tunelului, cel mult unul pentru fiecare versiune IP.
+
+Adresa prefixului este folosită de serverul însuși, celelalte adrese din prefix sunt atribuite clienților.
+
+### advertise_routes
+
+Listă de prefixe IP de anunțat clienților, pe lângă rețeaua tunelului.
+
+Traficul clienților către alte destinații este respins.
+
+Implicit sunt anunțate toate adresele.
+
+### system
+
+Folosește interfața de sistem.
+
+Necesită privilegii și nu poate intra în conflict cu interfețele de sistem existente.
+
+Dacă este dezactivat, sing-box folosește stiva de rețea internă.
+
+### name
+
+Nume personalizat pentru interfața de sistem.
+
+Implicit se folosește un nume de interfață `masque` generat automat.
+
+### mtu
+
+MTU-ul tunelului.
+
+Implicit se folosește `1280`.
+
+## Câmpuri HTTP2 [#http2-fields]
+
+Când `version` conține `2`.
+
+Consultați [Câmpuri HTTP2](/configuration/shared/http2/) pentru detalii.
+
+## Câmpuri QUIC [#quic-fields]
+
+Când `version` conține `3` (implicit), [câmpurile HTTP2](#http2-fields) sunt înlocuite de câmpurile QUIC.
+
+Consultați [Câmpuri QUIC](/configuration/shared/quic/) pentru detalii.
+
+## Câmpuri UDP NAT [#udp-nat-fields]
+
+Consultați [Câmpuri UDP NAT](/configuration/shared/udp-nat/) pentru detalii.

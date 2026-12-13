@@ -1,6 +1,9 @@
 name: SFA (ZeroTier)
 
 # Signed sing-box for Android, armeabi-v7a and arm64-v8a only.
+# libbox is built with the sing-ffi mechanism (experimental/libbox/ffi.json,
+# which carries the fork's with_zerotier tag); per-ABI AARs are merged with
+# cmd/internal/merge_aar into app/libs of the client checkout.
 # Signing secrets (already used on this repository; do not rename):
 #   ANDROID_KEYSTORE_BASE64
 #   ANDROID_KEYSTORE_PASSWORD
@@ -36,7 +39,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
           cache-dependency-path: sing-box/go.sum
 
       - name: Setup Java
@@ -59,29 +62,44 @@ jobs:
           # download platforms after licenses are accepted.
           sdkmanager --install "platforms;android-36" "build-tools;36.0.0" || true
 
-      - name: Install gomobile
-        working-directory: sing-box
-        run: |
-          go install -v github.com/sagernet/gomobile/cmd/gomobile@v0.1.13
-          go install -v github.com/sagernet/gomobile/cmd/gobind@v0.1.13
-          "$(go env GOPATH)/bin/gomobile" init || true
+      - name: Cache Kotlin
+        id: cache-kotlin
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/kotlinc
+          key: kotlin-compiler-linux-2.4.10
+
+      - name: Setup Kotlin
+        if: steps.cache-kotlin.outputs.cache-hit != 'true'
+        working-directory: ${{ runner.temp }}
+        run: |-
+          curl -fsSL --retry 3 https://github.com/JetBrains/kotlin/releases/download/v2.4.10/kotlin-compiler-2.4.10.zip -o kotlin.zip
+          echo '473dd66c7a3ef4b182065b3da670466c1bf2773a9dbb0ed8b33a39fe9d4f876d  kotlin.zip' | sha256sum -c -
+          unzip -q kotlin.zip
+          rm kotlin.zip
+
+      - name: Configure Kotlin
+        working-directory: ${{ runner.temp }}
+        run: |-
+          echo "$PWD/kotlinc/bin" >> "$GITHUB_PATH"
+          echo "KOTLIN_HOME=$PWD/kotlinc" >> "$GITHUB_ENV"
 
       - name: Build libbox (armeabi-v7a, arm64-v8a)
         working-directory: sing-box
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.0.13004108
+          GOTOOLCHAIN: local
         run: |
           set -euo pipefail
-          # app/libs is gitignored, but build_libbox only copies the AAR when the directory already exists.
+          for arch in arm arm64; do
+            make lib_android "TARGET=android/$arch" "OUT=dist/$arch"
+          done
+          ls -la dist/arm dist/arm64
+          # app/libs is gitignored; make sure it exists before copying.
           mkdir -p ../sing-box-for-android/app/libs
-          go run ./cmd/internal/build_libbox -target android -platform android/arm,android/arm64
-          if [ ! -f ../sing-box-for-android/app/libs/libbox.aar ]; then
-            if [ -f libbox.aar ]; then
-              cp libbox.aar ../sing-box-for-android/app/libs/libbox.aar
-            else
-              echo "libbox.aar was not produced"
-              ls -la . ../sing-box-for-android/app/libs || true
-              exit 1
-            fi
-          fi
+          go run ./cmd/internal/merge_aar -output libbox.aar dist/*/libbox.aar
+          go run ./cmd/internal/merge_aar -output libbox-legacy.aar dist/*/libbox-legacy.aar
+          cp libbox.aar libbox-legacy.aar ../sing-box-for-android/app/libs/
           ls -la ../sing-box-for-android/app/libs
 
       - name: Verify libbox AAR contains ZeroTier log-format fix
@@ -92,13 +110,16 @@ jobs:
           unzip -q -d "$tmp" "$aar" 'jni/*/libbox.so'
           count=0
           while IFS= read -r so; do
-            if grep -a -F -q 'assigned addresses:' "$so"; then
-              echo "ok: $so contains assigned addresses:"
-              count=$((count + 1))
-            else
+            if ! grep -a -F -q 'assigned addresses:' "$so"; then
               echo "missing fix string in $so"
               exit 1
             fi
+            if ! grep -a -F -q 'route table:' "$so"; then
+              echo "missing fix string in $so"
+              exit 1
+            fi
+            echo "ok: $so contains assigned addresses: and route table:"
+            count=$((count + 1))
           done < <(find "$tmp/jni" -type f -name 'libbox.so' | sort)
           if [ "$count" -lt 2 ]; then
             echo "expected libbox.so for armeabi-v7a and arm64-v8a inside $aar (found $count)"
