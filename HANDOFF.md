@@ -1,5 +1,28 @@
 # sing-box ZeroTier Endpoint 交接
 
+更新于 2026-12-14 11:30（Asia/Shanghai）。
+
+全局规则以 [moosetk/agent-guide](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 AGENTS.md。换手前先读本文件。
+
+## 已发版 v1.15.0-beta.1（2026-12-14）：上游标签 f2f39e66 + gomobile 客户端
+
+Xiang Xiang 决定从上游标签 f2f39e661e5cdc0afa08e5b5a35a2b8a0b736798 发版，客户端用 gomobile。
+
+- 发版分支 / tag：`release/v1.15.0-beta.1-gomobile` tip `e22588595`（父 `2d36fcca8` → `f2f39e66`）
+- Release：https://github.com/moosetk/sing-box/releases/tag/v1.15.0-beta.1
+- Android：`7c780734`（`4593912` + 只出 armeabi-v7a/arm64-v8a）
+- Apple：`a1541373`（`00bfe02` + rootless iphoneos-arm64 + iOS 15 toolbar）
+- 构建：SFA [49197570719](https://github.com/moosetk/sing-box/actions/runs/49197570719)、Linux [49197599048](https://github.com/moosetk/sing-box/actions/runs/49197599048)、SFI [49199671337](https://github.com/moosetk/sing-box/actions/runs/49199671337)
+- `testing` 仍为 `cf597c676`（sing-ffi 迁移保留，未为此发版改动）
+- 客户端 feature 分支未动：Android `d0f740c02`、Apple `41469ee69`
+
+完整资产：SFA armeabi-v7a/arm64-v8a、SFI iphoneos-arm64 deb、linux-amd64/arm64、SHA256SUMS。
+
+
+---
+
+# sing-box ZeroTier Endpoint 交接
+
 更新于 2026-12-14 10:05（Asia/Shanghai）。
 
 全局规则以 [`moosetk/agent-guide`](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 `AGENTS.md`。换手前先读本文件。
