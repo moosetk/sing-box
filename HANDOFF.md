@@ -1,8 +1,34 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-14 02:10（Asia/Shanghai）。
+更新于 2026-12-14 10:05（Asia/Shanghai）。
 
 全局规则以 [`moosetk/agent-guide`](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 `AGENTS.md`。换手前先读本文件。
+
+## 客户端 sing-ffi 迁移完成；v1.15.0-beta.1 仍未发版（2026-12-14，发版提交有歧义，暂停待 Xiang Xiang 决定）
+
+Xiang Xiang 2026-12-14 08:33 指示「迁移 发版」。两个客户端分支已迁移到 sing-ffi，SFA / SFI / Linux 三个构建均已通过并完成字符串校验；但**没有发版、没有打 tag**：发版提交的选择存在歧义，按 testing 发版会发布与上游 v1.15.0-beta.1 不同的代码。
+
+### 客户端迁移（merge commit）
+
+- Android `moosetk/sing-box-for-android`：分支 `sync/sing-ffi-beta1`（`4bcc86042`，parents `afd3f3658` + 上游 `dev` `3ef43281`）→ [PR #5](https://github.com/moosetk/sing-box-for-android/pull/5) → `feature/zerotier-sfa-abi` tip `d0f740c02`。结果树 = 上游 `dev` `3ef4328` + fork 独有的「只出 armeabi-v7a / arm64-v8a、不出 universal」改动。`VERSION_NAME=1.15.0-beta.1`、`VERSION_CODE=758`、`GO_VERSION=go1.27.5`。冲突文件 `PlatformInterfaceWrapper.kt`、`RootServer.kt`、`version.properties` 取上游版本（fork 分支在这些文件上只是落后于上游，没有 fork 独有逻辑）。
+- Apple `moosetk/sing-box-for-apple`：分支 `sync/sing-ffi-beta1`（`6d3dc96db`，parents `e2b0f29c7` + 上游 `dev` `c3f46c6bd`）→ [PR #5](https://github.com/moosetk/sing-box-for-apple/pull/5) → `feature/zerotier-sfi-arm64-deb` tip `41469ee69`。结果树 = 上游 `dev` `c3f46c6` + fork 独有改动（`Jailbreak/package.sh` 只打 rootless `iphoneos-arm64` deb；`SFI/MainView.swift` 保持 iOS 15 工具栏内容无条件显示）。`MARKETING_VERSION = "1.15.0-beta.1"`。
+
+### 构建与校验
+
+- SFA [49186337637](https://github.com/moosetk/sing-box/actions/runs/49186337637)（testing `44ac1fc85`）：成功。`SFA-1.15.0-beta.1-arm64-v8a.apk`（38,315,397 字节，SHA-256 `188cafc3d1bb67c0ccd1b2ec34fff8e58bbd8f38a8d6895a941b5a231d054a4a`）、`SFA-1.15.0-beta.1-armeabi-v7a.apk`（38,570,439 字节，SHA-256 `a41ddcb1749dd3eb6228711e379ac6e76ad92ed49754f8d67500ee38ea133d07`）。两个 APK 的 `libbox.so` 都含 `assigned addresses:` / `route table:`；v2 签名通过，签名证书 SHA-256 `549b7914…0d6f` 与 alpha.18 相同；包名 `io.nekohasekai.sfa`，versionCode 758。
+- Linux [49186344565](https://github.com/moosetk/sing-box/actions/runs/49186344565)（testing `44ac1fc85`）：成功。amd64 SHA-256 `2bf0c100c4ab73e780ad000525ddb60f753528180d7a6c5f27316fc95cfaaa18`，arm64 SHA-256 `01fdbaabcfd910d044a3c5b9f99d9845c8bbc5d7a28cbb25fd130fd7b14a06b5`；两端二进制都含两个字符串；`sing-box version` 为 1.15.0-beta.1，Tags 含 `with_zerotier`。
+- SFI [49186340906](https://github.com/moosetk/sing-box/actions/runs/49186340906)（testing `44ac1fc85`）：两次都失败，Xcode 26.3 在解析 Swift 包时崩溃（`IDESPMWorkspaceDelegate` 中的 `NSInvalidArgumentException`，exit 134）。
+- 修复：[PR #24](https://github.com/moosetk/sing-box/pull/24) 先解析 Swift 包，并且只在出现该崩溃特征时重试 → merge commit `869d2982e`（parents `44ac1fc85` + `88e31229b`），树与 `88e31229b` 一致，只改了 workflow。
+- SFI [49189047076](https://github.com/moosetk/sing-box/actions/runs/49189047076)（分支 `ci/sfi-resolve-packages-retry` `88e31229b`）：第 1 次因 macos-15 runner 容量不足未被分配；第 2 次成功，解析包第 1 次崩溃、第 2 次成功。`SFI-1.15.0-beta.1-iphoneos-arm64.deb`（29,502,356 字节，SHA-256 `5f5d93e1b6bf18a4add214a1ae3d4906e6b771a7535c7c3cde60dc0cf197c372`），包 `io.nekohasekai.sfajb`，架构 `iphoneos-arm64`，`Library.framework/Library` 含两个字符串。
+- 以上产物都只是 Actions artifact（保留 1 天），**没有**挂到任何 Release。
+
+### 为什么没有发版
+
+- 上游 tag `v1.15.0-beta.1` = `f2f39e661`，不在上游 `testing` 的历史里（12-13 上游重写了历史）。重写后对应的「Bump version」是 `4a8cf752e`，但它与 tag 在非 docs 文件上相差 53 个文件，其中包括删除 CCM/OCM（tag 的 `DEFAULT_BUILD_TAGS` 含 `with_ccm,with_ocm`，重写后的历史不含）。
+- 上游 `testing` tip `debff34a` 在 `4a8cf752e` 之后还有 25 个提交，其中包括 12-13 的 libbox sing-ffi 迁移。tag 本身用 gomobile（`cmd/internal/build_libbox`），没有 sing-ffi。
+- 上游客户端的 beta.1 版本提交（android `4593912`、apple `00bfe02`，12-12）早于客户端 sing-ffi 迁移（12-13），所以上游 beta.1 的客户端是 gomobile 版。
+- 因此有两种做法，发布的代码不同：(a) 在 fork `testing`（上游 `debff34a` + fork 补丁）上发版，核心和客户端都是 sing-ffi，并包含 beta.1 之后的上游改动；(b) 以 tag `f2f39e66` 为基础重放 fork 补丁，客户端用上游 beta.1 时的 gomobile 版本，更接近上游实际发布的代码，但这与「迁移到 sing-ffi」的方向相反。需要 Xiang Xiang 决定选哪种。
+- 既有 tag 未移动。完整官方客户端包仍为 `v1.15.0-alpha.18`。
 
 ## 上游同步 debff34a；v1.15.0-beta.1 发版受阻（2026-12-14，只同步不发版）
 
@@ -312,7 +338,7 @@ CGO: disabled
 
 ## 进行中
 
-`testing` 已含上游 `debff34a` + 重放的 fork 补丁（2026-12-14 同步）。**v1.15.0-beta.1 未发版**：SFA / SFI 受阻于客户端 sing-ffi 迁移（见顶部章节）；Linux-only 包可按需单独发。完整官方客户端包仍为 `v1.15.0-alpha.18`；`v1.15.0-alpha.17.3` 的 ASB 实机验证仍是历史待办。不要移动已有 tag，不要在未要求时重编 SFA / SFI。
+`testing` 已含上游 `debff34a` + 重放的 fork 补丁（2026-12-14 同步）。**v1.15.0-beta.1 未发版**：客户端已迁移到 sing-ffi，三个构建均通过，但发版提交有歧义，待 Xiang Xiang 决定（见顶部章节）；Linux-only 包可按需单独发。完整官方客户端包仍为 `v1.15.0-alpha.18`；`v1.15.0-alpha.17.3` 的 ASB 实机验证仍是历史待办。不要移动已有 tag，不要在未要求时重编 SFA / SFI。
 
 ## 不要做
 
