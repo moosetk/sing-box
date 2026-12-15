@@ -13,6 +13,7 @@
 - **本次不发版、不打 tag、不移动既有 tag**：上游最新 release 仍为 `v1.15.0-beta.1`（prerelease，2026-12-12），本仓库已有同名 tag/Release（2026-12-14，见下节）。
 - fork 面核验：`with_zerotier` 仅在 `experimental/libbox/ffi.json` 的 `build.tags`（未写入 `release/DEFAULT_BUILD_TAGS_*`）；`TypeZeroTier`（`constant/proxy.go`）与 `registerZeroTierEndpoint`（`include/registry.go`）保留；`go.mod` 保留 `github.com/metacubex/zerotier-go` require 与 `replace => ./third_party/zerotier-go`；`third_party/zerotier-go` 树在位；官方 Build / Linux / Docker 保持 `workflow_dispatch`-only；官方包名不变（`io.nekohasekai.sfa` / `io.nekohasekai.sfajb`）。
 - `patches/` 0001–0006 已按 `d1abdf6e6` 重生。
+- 补回后续 fork 独有改动：重放的 patches/0004 早于 1aae62fb0（sfa-zerotier 改用 nttld/setup-ndk r28）和 PR #24 / 88e31229b（sfi-zerotier-deb 先解析 Swift 包并在 Xcode 包解析崩溃时重试）。这两处 workflow 已从同步前的 testing tip a1923d636 原样恢复，并按 d1abdf6e6 重新生成 patches/0004。
 - 验证方式：本机无 Go 工具链（无 go / 无可用 Docker daemon），本地 `go build` / `go test` 以 CI 替代——同步 PR 的 Lint/Test + `linux-zerotier-binaries.yml`（workflow_dispatch：`DEFAULT_BUILD_TAGS` + `with_purego` + `with_zerotier` 构建并校验 `assigned addresses:` / `route table:`）。
 
 ### 上游本次同步的关键变化（影响 fork 面）
