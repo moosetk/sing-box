@@ -27,16 +27,16 @@ title: OpenVPN-szerver
   "remote": "",
   "remote_port": 0,
   "max_clients": 1024,
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "peer_address": "",
   "peer_address_ipv6": "",
   "topology": "subnet",
   "duplicate_cn": false,
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "static_key": [],
@@ -234,15 +234,7 @@ Jelszó.
 
 <Callout type="info" title="A sing-box 1.15.0 verziója óta" />
 
-A felhasználó számára fenntartott egy vagy több CIDR-előtag. Minden előtagnak az [address](#address) mezőben megadott alagúthálózatok egyikébe kell tartoznia. A felhasználói előtagok nem fedhetik át egymást.
-
-A kiszolgáló egyedi címeket oszt ki. Egyetlen cím lefoglalásához használja a `/32` vagy a `/128` előtaghosszt. Az egyidejű munkamenetekhez külön címek szükségesek.
-
-A közös címkészlet nem tartalmazza a fenntartott előtagokat. A kiszolgáló csak azokhoz az IP-verziókhoz használja, amelyek nem szerepelnek a felhasználó `users.address` mezőjében.
-
-A címek lefoglalása nem hirdet útvonalakat, és nem ad hozzáférést más hálózatokhoz.
-
-A `net30` használatakor minden `/30` blokknak csak a harmadik címe osztható ki az ügyfélnek, például a `10.8.0.4/30` blokkban a `10.8.0.6`.
+A felhasználónak fenntartott, [address](#address) tartományba eső IP-előtagok listája.
 
 ### static_key
 

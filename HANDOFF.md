@@ -1,8 +1,25 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-14 11:30（Asia/Shanghai）。
+更新于 2026-12-15 11:30（Asia/Shanghai）。
 
 全局规则以 [moosetk/agent-guide](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 AGENTS.md。换手前先读本文件。
+
+## 上游同步 d1abdf6e6（2026-12-15，只同步不发版）
+
+上游 `SagerNet/sing-box` `testing` tip 现为 `d1abdf6e6`（2026-12-14，"Switch Windows client builds to sing-box-for-windows"）。上游**再次重写了历史**：上次同步基线 `debff34a` 已不是新 tip 的祖先。
+
+- 本仓库原 `testing` tip `a1923d636` 与上游分叉过深（merge-base `8e0803b5`；ahead 125 / behind 506）。直接 `git merge --no-ff upstream/testing` 产生 686 个冲突文件，已 abort；按 `patches/README.md` 备用办法在干净的 `upstream/testing`（`d1abdf6e6`）上重放 `patches/` 0001–0006，并从原 `testing` 恢复 `third_party/zerotier-go` 树。
+- 重放分支：`sync/reapply-upstream-d1abdf6e6`；合并分支 `sync/merge-upstream-d1abdf6e6`（merge commit，parents：`a1923d636` ← 原 fork tip + 重放 tip；树与重放结果一致）→ 同步 PR → `testing`（merge commit 合入，最终 SHA 由后续 docs commit 回填）。
+- **本次不发版、不打 tag、不移动既有 tag**：上游最新 release 仍为 `v1.15.0-beta.1`（prerelease，2026-12-12），本仓库已有同名 tag/Release（2026-12-14，见下节）。
+- fork 面核验：`with_zerotier` 仅在 `experimental/libbox/ffi.json` 的 `build.tags`（未写入 `release/DEFAULT_BUILD_TAGS_*`）；`TypeZeroTier`（`constant/proxy.go`）与 `registerZeroTierEndpoint`（`include/registry.go`）保留；`go.mod` 保留 `github.com/metacubex/zerotier-go` require 与 `replace => ./third_party/zerotier-go`；`third_party/zerotier-go` 树在位；官方 Build / Linux / Docker 保持 `workflow_dispatch`-only；官方包名不变（`io.nekohasekai.sfa` / `io.nekohasekai.sfajb`）。
+- `patches/` 0001–0006 已按 `d1abdf6e6` 重生。
+- 验证方式：本机无 Go 工具链（无 go / 无可用 Docker daemon），本地 `go build` / `go test` 以 CI 替代——同步 PR 的 Lint/Test + `linux-zerotier-binaries.yml`（workflow_dispatch：`DEFAULT_BUILD_TAGS` + `with_purego` + `with_zerotier` 构建并校验 `assigned addresses:` / `route table:`）。
+
+### 上游本次同步的关键变化（影响 fork 面）
+
+- **Windows 客户端构建切到 `sing-box-for-windows`**：新增 `clients/windows` submodule；`build.yml` 对应 upload-artifact 步骤在保留上游结构的同时按惯例加 `retention-days: 1`。
+- libbox 增加 Windows 平台支持、多用户 service ownership、日志订阅修复等；`github.com/sagernet/sing-ffi`（indirect）升 `v0.1.0-beta.3` → `v0.1.0-beta.4`；`sing` / `sing-tun` 伪版本更新。
+- 其余为上游内部修复、Tailscale/Tailcat、文档与翻译更新，fork 面无需改动。
 
 ## 已发版 v1.15.0-beta.1（2026-12-14）：上游标签 f2f39e66 + gomobile 客户端
 
@@ -361,7 +378,7 @@ CGO: disabled
 
 ## 进行中
 
-`testing` 已含上游 `debff34a` + 重放的 fork 补丁（2026-12-14 同步）。**v1.15.0-beta.1 未发版**：客户端已迁移到 sing-ffi，三个构建均通过，但发版提交有歧义，待 Xiang Xiang 决定（见顶部章节）；Linux-only 包可按需单独发。完整官方客户端包仍为 `v1.15.0-alpha.18`；`v1.15.0-alpha.17.3` 的 ASB 实机验证仍是历史待办。不要移动已有 tag，不要在未要求时重编 SFA / SFI。
+`testing` 已含上游 `d1abdf6e6` + 重放的 fork 补丁（2026-12-15 同步，见顶部章节）。**v1.15.0-beta.1 已按上游标签 `f2f39e66` + gomobile 客户端发版**（2026-12-14，见下节）；sing-ffi 客户端分支迁移已完成但尚未用于发版。完整官方客户端包现为 `v1.15.0-beta.1`（gomobile）；`v1.15.0-alpha.17.3` 的 ASB 实机验证仍是历史待办。不要移动已有 tag（含 `v1.15.0-beta.1`），不要在未要求时重编 SFA / SFI。
 
 ## 不要做
 

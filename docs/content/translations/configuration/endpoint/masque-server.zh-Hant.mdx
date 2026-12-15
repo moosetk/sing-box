@@ -18,14 +18,14 @@ title: MASQUE 伺服器
   "version": [],
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "tls": {},
   "path": "",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "system": false,
   "name": "",
@@ -66,13 +66,7 @@ HTTP 使用者，透過 `Authorization` 標頭驗證。
 
 ### users.address
 
-為此使用者保留的一或多個 CIDR 前綴。每個前綴都必須位於 [address](#address) 指定的其中一個通道網路內。所有使用者的保留前綴均不得重疊。
-
-伺服器會逐一指派位址。若要保留單一位址，請使用 `/32` 或 `/128`。同時進行的每個工作階段都需要獨立的位址。
-
-共用位址池不包含任何保留前綴。只有當此使用者的 `users.address` 未指定某個 IP 版本的前綴時，伺服器才會從共用位址池指派該版本的位址。
-
-保留位址不會宣告路由，也不會授予存取其他網路的權限。
+為該使用者保留的 [address](#address) 範圍內 IP 前綴清單。
 
 ### tls
 

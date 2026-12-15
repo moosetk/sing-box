@@ -18,14 +18,14 @@ Titik akhir `masque-server` ialah pelayan pemproksian IP melalui HTTP ([RFC 9484
   "version": [],
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "tls": {},
   "path": "",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "system": false,
   "name": "",
@@ -66,13 +66,7 @@ Tiada pengesahan diperlukan jika kosong.
 
 ### users.address
 
-Satu atau beberapa awalan CIDR yang dikhaskan untuk pengguna ini. Setiap awalan mesti berada dalam salah satu rangkaian terowong yang disenaraikan dalam [address](#address). Awalan yang dikhaskan untuk pengguna tidak boleh bertindih.
-
-Pelayan memperuntukkan alamat secara individu. Gunakan `/32` atau `/128` untuk mengkhaskan satu alamat sahaja. Setiap sesi yang berjalan serentak memerlukan alamat yang berbeza.
-
-Semua awalan yang dikhaskan dikecualikan daripada kumpulan alamat bersama. Pelayan hanya menggunakan kumpulan ini untuk versi IP yang tidak dinyatakan dalam `users.address` pengguna ini.
-
-Mengkhaskan alamat tidak mengiklankan laluan atau memberikan akses kepada rangkaian lain.
+Senarai awalan IP dalam [address](#address) yang dikhaskan untuk pengguna.
 
 ### tls
 

@@ -231,7 +231,7 @@ Belangrijke wijzigingen sinds 1.13
 * Gedrag bij het toetsen aan regelsets gecorrigeerd voor gevallen waarin dit niet was vastgelegd **14**
 * Optimistische DNS-cache toegevoegd **15**
 * Time-outopties voor DNS-query’s toegevoegd **16**
-* mDNS-server, DNS-regelitem `preferred_by` en regelitems voor zoekdomeinen toegevoegd **17**
+* mDNS-server en DNS-regelitem `preferred_by` toegevoegd **17**
 * Regelitems `source_mac_address` en `source_hostname` toegevoegd **18**
 * DNS-modus voor TUN instelbaar gemaakt en standaard onderschepping van DNS-verkeer op de interface ingeschakeld **19**
 * Nieuwe opties voor UDP-NAT toegevoegd **20**
@@ -353,9 +353,7 @@ Hiermee zijn de DNS-optie `independent_cache` en de cachebestandsoptie `store_rd
 
 De nieuwe [mDNS-server](/configuration/dns/server/mdns/) verstuurt query’s via multicast op het lokale netwerk. De standaard [lokale DNS-server](/configuration/dns/server/local/) verwerkt ook `*.local.` en omgekeerde DNS-query’s voor link-localzones van IPv4 en IPv6. Met de nieuwe optie [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain) worden query’s voor hostnamen met één label beantwoord via de [buurresolver](/configuration/shared/neighbor/).
 
-Het nieuwe DNS-regelitem [`preferred_by`](/configuration/dns/rule/#preferred_by) komt overeen met domeinen die de vermelde DNS-servers als voorkeursnamen beschouwen, inclusief achtervoegsels van zoekdomeinen. Ondersteunde servertypen zijn `hosts`, `local`, `dhcp`, `mdns`, `tailscale` en `resolved`.
-
-De nieuwe DNS-regelitems `domain_label_count` en `search_domain_available` toetsen respectievelijk het aantal labels in de opgevraagde naam en de beschikbaarheid van zoekdomeinen op een DNS-server. In combinatie met `race` kun je een onvolledige naam tegelijk opvragen bij een server die de naam kan aanvullen en bij een openbare resolver.
+Het nieuwe DNS-regelitem [`preferred_by`](/configuration/dns/rule/#preferred_by) komt overeen met domeinen die de vermelde DNS-servers als voorkeursnamen beschouwen. Ondersteunde servertypen zijn `hosts`, `local`, `mdns`, `tailscale`, `openvpn`, `openconnect` en `resolved`.
 
 **18**:
 
@@ -555,8 +553,7 @@ We hebben ook de JSON-editor in de grafische clients voor macOS, Android, Window
 #### 1.14.0-beta.1
 
 * Gedrag bij het toetsen aan regelsets gecorrigeerd voor gevallen waarin dit niet was vastgelegd **1**
-* Regelitems voor zoekdomeinen toegevoegd **2**
-* Ondersteuning voor parallelle evaluatie van DNS-antwoorden toegevoegd **3**
+* Ondersteuning voor parallelle evaluatie van DNS-antwoorden toegevoegd **2**
 * Oplossingen en verbeteringen
 
 **1**:
@@ -564,10 +561,6 @@ We hebben ook de JSON-editor in de grafische clients voor macOS, Android, Window
 De documentatie heeft het toetsen aan een regelset altijd beschreven als een samenvoeging van de velden uit de regels van de regelset met de regel die ernaar verwijst. Dit is echter alleen intuïtief als de regelset precies één regel van het type `default` zonder `invert` bevat. Alleen in dat geval worden de velden nu samengevoegd. Elke andere regelset waarnaar wordt verwezen, wordt behandeld als een `other field`. Er is dan een overeenkomst zodra een van de regels op zichzelf overeenkomt. In de aangepaste gevallen lag het eerdere gedrag feitelijk niet vast, ging het tegen de intuïtie in en was het moeilijk te begrijpen. Daarom beschouwen we deze wijziging als achterwaarts compatibel, behalve voor configuraties die werkten zonder dat de maker begreep waarom.
 
 **2**:
-
-De nieuwe DNS-regelitems `domain_label_count` en `search_domain_available` toetsen respectievelijk het aantal labels in de opgevraagde naam en de beschikbaarheid van zoekdomeinen op een DNS-server. In combinatie met `racing` kun je een onvolledige naam tegelijk opvragen bij een server die de naam kan aanvullen en bij een openbare resolver. Daarnaast herkent [`preferred_by`](/configuration/dns/rule/#preferred_by) nu achtervoegsels van zoekdomeinen en ondersteunt dit regelitem servers van het type `local` en `dhcp`.
-
-**3**:
 
 Met de actie [`evaluate`](/configuration/dns/rule_action/#evaluate) kun je nu aan elk antwoord een `tag` toekennen. Zo kun je meerdere geëvalueerde antwoorden naast elkaar bewaren en er met een tag in een [`match_response`](/configuration/dns/rule/#match_response)-regel een kiezen. Met het nieuwe veld [`race`](/configuration/dns/rule_action/#race) kun je regels die van het antwoord afhangen parallel laten uitvoeren. De eerste regel die overeenkomt, wordt toegepast en de overige query’s worden geannuleerd. Met de nieuwe optie `speculative` kun je al query’s voor `evaluate` en `route` starten terwijl de parallelle regels nog worden geëvalueerd. Dat verkort de wachttijd, maar sommige query’s blijven mogelijk ongebruikt.
 

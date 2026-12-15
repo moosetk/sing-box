@@ -261,8 +261,6 @@ Sense límit si és buit.
 
 Comprova si coincideix el nom de l’usuari autenticat. Consulta cada entrada per obtenir més detalls.
 
-Per al trànsit encaminat per sing-box, `auth_user` es compara amb `users.username` a `masque-server` (HTTP), `ikev2-server` (EAP-MSCHAPv2) i `openvpn-server` (TLS amb nom d’usuari i contrasenya).
-
 #### protocol
 
 Protocol detectat; consulta [Detecció de protocols](/configuration/route/sniff/) per obtenir més detalls.
@@ -510,6 +508,10 @@ Coincideix amb les rutes preferides de les sortides especificades.
 |----------------|---------------------------------------------------------------------------------------------------------------|
 | `tailscale`    | Coincideix amb dominis MagicDNS i les IP permeses dels iguals                                                 |
 | `wireguard`    | Coincideix amb les IP permeses dels iguals                                                                    |
+| `openvpn-client` | Coincideix amb rutes del túnel, dominis split DNS i dominis de cerca |
+| `openconnect` | Coincideix amb rutes del túnel, dominis split DNS i dominis de cerca |
+| `masque-client` | Coincideix amb les rutes anunciades pel servidor |
+| `masque-server` | Coincideix amb les adreces assignades als clients i les rutes anunciades pels clients |
 | `ikev2-client` | Coincideix amb rutes negociades i dominis split DNS                                                           |
 | `ikev2-server` | Coincideix amb les adreces assignades als clients                                                             |
 | `bridge`       | Coincideix amb totes les adreces excepte les adreces locals de la màquina, només en [precoincidència](/configuration/shared/pre-match/) |

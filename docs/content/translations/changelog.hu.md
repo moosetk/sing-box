@@ -231,7 +231,7 @@ Fontos változások az 1.13 verzió óta:
 * A szabálykészletek eddig meghatározatlan illesztési viselkedésének javítása **14**
 * Optimista DNS-gyorsítótárazás **15**
 * Időkorlát beállítása a DNS-lekérdezésekhez **16**
-* Új mDNS-szerver, `preferred_by` DNS-szabályelem és szabályelemek a keresési tartományokhoz **17**
+* Új mDNS-szerver és `preferred_by` DNS-szabályelem **17**
 * Új szabályelemek: `source_mac_address` és `source_hostname` **18**
 * Testreszabható TUN DNS-mód és az interfész DNS-forgalmának alapértelmezett átirányítása **19**
 * Új UDP NAT-beállítások **20**
@@ -353,9 +353,7 @@ Az új [`dns.timeout`](/configuration/dns/#timeout) beállítás lekérdezésenk
 
 Az új [mDNS-szerver](/configuration/dns/server/mdns/) csoportos küldéssel továbbítja a lekérdezéseket a helyi hálózaton. Az alapértelmezett [helyi DNS-szerver](/configuration/dns/server/local/) a `*.local.` neveket és az IPv4/IPv6 kapcsolati hatókörű címek fordított zónáit is feloldja. Az új [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain) beállítással az egyetlen címkéből álló gépnevekre a [szomszédfeloldó](/configuration/shared/neighbor/) adatai alapján válaszol.
 
-Az új [`preferred_by`](/configuration/dns/rule/#preferred_by) DNS-szabályelem azokra a tartományokra illeszkedik, amelyeket a felsorolt DNS-szerverek előnyben részesítenek, beleértve a keresési tartományok utótagjait is. Támogatott szervertípusok: `hosts`, `local`, `dhcp`, `mdns`, `tailscale` és `resolved`.
-
-Az új `domain_label_count` DNS-szabályelem a lekérdezett név címkéinek számát vizsgálja, a `search_domain_available` pedig azt, hogy egy DNS-szerver rendelkezik-e éppen keresési tartományokkal. A `race` mezővel együtt a nem teljes nevek feloldásakor versenyeztethető egy, a neveket kiegészíteni képes szerver és egy nyilvános feloldó.
+Az új [`preferred_by`](/configuration/dns/rule/#preferred_by) DNS-szabályelem azokra a tartományokra illeszkedik, amelyeket a felsorolt DNS-szerverek előnyben részesítenek. Támogatott szervertípusok: `hosts`, `local`, `mdns`, `tailscale`, `openvpn`, `openconnect` és `resolved`.
 
 **18**:
 
@@ -555,8 +553,7 @@ A macOS, Android, Windows és Linux grafikus klienseiben a JSON-szerkesztő hasz
 #### 1.14.0-beta.1
 
 * A szabálykészletek eddig meghatározatlan illesztési viselkedésének javítása **1**
-* Új szabályelemek a keresési tartományokhoz **2**
-* A DNS-válaszok párhuzamos kiértékelésének támogatása **3**
+* A DNS-válaszok párhuzamos kiértékelésének támogatása **2**
 * Javítások és fejlesztések
 
 **1**:
@@ -564,10 +561,6 @@ A macOS, Android, Windows és Linux grafikus klienseiben a JSON-szerkesztő hasz
 A szabálykészletek illesztését eddig összevont illesztésként írtuk le, vagyis a szabálykészlet szabályainak mezőit úgy kezeltük, mintha a hivatkozó szabály részei lennének. Ez az értelmezés azonban csak akkor kézenfekvő, ha a szabálykészlet egyetlen `default` típusú szabályt tartalmaz `invert` nélkül. Az összevont illesztés mostantól kizárólag erre az esetre vonatkozik. Minden más hivatkozott szabálykészlet `other field` típusú mezőként viselkedik, és akkor illeszkedik, ha bármelyik szabálya önmagában illeszkedik. Mivel a javított esetekben a korábbi működés gyakorlatilag meghatározatlan volt, ellentmondott a várakozásoknak és nehezen volt érthető, ezt a módosítást nem tekintjük a kompatibilitást megtörő változásnak – kivéve azokat a konfigurációkat, amelyeknek a készítője sem értette, hogy miért működnek.
 
 **2**:
-
-Az új `domain_label_count` DNS-szabályelem a lekérdezett név címkéinek számát vizsgálja, a `search_domain_available` pedig azt, hogy egy DNS-szerver rendelkezik-e éppen keresési tartományokkal. A `racing` mezővel együtt a nem teljes nevek feloldásakor versenyeztethető egy, a neveket kiegészíteni képes szerver és egy nyilvános feloldó. A [`preferred_by`](/configuration/dns/rule/#preferred_by) mostantól a keresési tartományok utótagjaira is illeszkedik, és támogatja a `local` és `dhcp` típusú szervereket.
-
-**3**:
 
 Az [`evaluate`](/configuration/dns/rule_action/#evaluate) művelet mostantól minden válaszhoz külön címkét (`tag`) rendelhet. Így több kiértékelt válasz is megőrizhető egyszerre, és címkével ellátott [`match_response`](/configuration/dns/rule/#match_response) szabályokkal választhat közülük. Az új [`race`](/configuration/dns/rule_action/#race) mezővel a választól függő szabályok párhuzamosan versenyezhetnek. Az első illeszkedő szabály lép érvénybe, a többi lekérdezés megszakad. Az új `speculative` beállítással már a verseny lezárulta előtt elindíthatók az `evaluate` és a `route` lekérdezések, ami csökkenti a késleltetést, de előfordulhat, hogy egyes lekérdezések eredményére nem lesz szükség.
 

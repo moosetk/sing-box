@@ -27,9 +27,9 @@ title: خادم IKEv2
   "pre_shared_key": "",
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "client_certificate": [],
@@ -44,7 +44,7 @@ title: خادم IKEv2
   "dpd_interval": "2m",
   "ike_lifetime": "4h",
   "child_lifetime": "2h",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "dns": [],
   "split_dns_domains": [],
@@ -151,13 +151,7 @@ Set-VpnConnectionIPsecConfiguration -ConnectionName <name> -AuthenticationTransf
 
 ### users.address
 
-بادئة CIDR واحدة أو أكثر محجوزة لهذا المستخدم. يجب أن تقع كل بادئة ضمن إحدى شبكات النفق المحددة في [address](#address). يجب ألا تتداخل البادئات المخصصة للمستخدمين.
-
-يعيّن الخادم عناوين فردية. لحجز عنوان واحد، استخدم `/32` أو `/128`. تحتاج كل جلسة متزامنة إلى عنوان مستقل.
-
-تُستبعد جميع البادئات المحجوزة من مجمّع العناوين المشترك. يستخدم الخادم هذا المجمّع فقط لإصدارات IP التي لم تُحدَّد في `users.address` لهذا المستخدم.
-
-لا يؤدي حجز العناوين إلى الإعلان عن مسارات أو منح حق الوصول إلى شبكات أخرى.
+قائمة ببادئات IP ضمن [address](#address) المحجوزة للمستخدم.
 
 ### client_certificate
 

@@ -27,9 +27,9 @@ Het `ikev2-server`-eindpunt is een IKEv2/IPsec-server ([RFC 7296](https://datatr
   "pre_shared_key": "",
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "client_certificate": [],
@@ -44,7 +44,7 @@ Het `ikev2-server`-eindpunt is een IKEv2/IPsec-server ([RFC 7296](https://datatr
   "dpd_interval": "2m",
   "ike_lifetime": "4h",
   "child_lifetime": "2h",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "dns": [],
   "split_dns_domains": [],
@@ -151,13 +151,7 @@ Vereist een servercertificaat.
 
 ### users.address
 
-Een of meer CIDR-prefixen die voor deze gebruiker zijn gereserveerd. Elk prefix moet binnen een van de tunnelnetwerken in [address](#address) vallen. De voor gebruikers gereserveerde prefixen mogen elkaar niet overlappen.
-
-De server wijst afzonderlijke adressen toe. Gebruik `/32` of `/128` om één adres te reserveren. Gelijktijdige sessies hebben elk een eigen adres nodig.
-
-De gedeelde adrespool bevat geen gereserveerde prefixen. De server gebruikt deze pool alleen voor IP-versies die niet in `users.address` van deze gebruiker staan.
-
-Als je adressen reserveert, worden er geen routes geadverteerd en wordt er geen toegang tot andere netwerken verleend.
+Lijst met IP-prefixen binnen [address](#address) die voor de gebruiker zijn gereserveerd.
 
 ### client_certificate
 

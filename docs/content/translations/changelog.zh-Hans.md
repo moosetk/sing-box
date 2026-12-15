@@ -231,7 +231,7 @@ DERP 服务可通过新增的 `verify_client_inbound` 和 `verify_client_key` �
 * 修正规则集匹配语义未定义的问题 **14**
 * 新增乐观 DNS 缓存 **15**
 * 新增 DNS 查询超时选项 **16**
-* 新增 mDNS DNS 服务器、`preferred_by` DNS 规则项和搜索域规则项 **17**
+* 新增 mDNS DNS 服务器和 `preferred_by` DNS 规则项 **17**
 * 新增 `source_mac_address` 和 `source_hostname` 规则项 **18**
 * 允许自定义 TUN DNS 模式，默认劫持接口 DNS **19**
 * 新增 UDP NAT 选项 **20**
@@ -353,9 +353,7 @@ DNS 规则中的 `ip_version` 和 `query_type`，以及所引用规则集中的 
 
 新增的 [mDNS DNS 服务器](/configuration/dns/server/mdns/)通过组播在本地网络上发送查询。默认的[本地 DNS 服务器](/configuration/dns/server/local/)现在也可解析 `*.local.` 和 IPv4/IPv6 链路本地地址的反向解析区域。新增的 [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain) 选项可利用[邻居解析器](/configuration/shared/neighbor/)回答单标签主机名查询。
 
-新增的 [`preferred_by`](/configuration/dns/rule/#preferred_by) DNS 规则项用于匹配所列 DNS 服务器优先解析的域名，包括搜索域后缀。支持的服务器类型有 `hosts`、`local`、`dhcp`、`mdns`、`tailscale` 和 `resolved`。
-
-新增的 DNS 规则项 `domain_label_count` 和 `search_domain_available` 分别匹配查询名称的标签数，以及 DNS 服务器当前是否持有搜索域。结合 `race`，可让能够补全非限定名称的服务器与公共解析器并行查询，以先取得的结果为准。
+新增的 [`preferred_by`](/configuration/dns/rule/#preferred_by) DNS 规则项用于匹配所列 DNS 服务器优先解析的域名。支持的服务器类型有 `hosts`、`local`、`mdns`、`tailscale`、`openvpn`、`openconnect` 和 `resolved`。
 
 **18**:
 
@@ -555,8 +553,7 @@ sing-box 现为配置提供 JSON Schema，支持在兼容的编辑器中补全�
 #### 1.14.0-beta.1
 
 * 修正规则集匹配语义未定义的问题 **1**
-* 新增搜索域规则项 **2**
-* 新增 DNS 响应并行评估支持 **3**
+* 新增 DNS 响应并行评估支持 **2**
 * 修复与改进
 
 **1**:
@@ -564,10 +561,6 @@ sing-box 现为配置提供 JSON Schema，支持在兼容的编辑器中补全�
 我们一直将规则集的匹配方式描述为合并匹配，即把规则集中各条规则的字段视为已合并到引用它的规则中。然而，只有当规则集仅包含一条未设置 `invert` 的 `default` 规则时，这种描述才符合直觉。现在仅在这种情况下使用合并匹配。其他被引用的规则集均作为 `other field` 匹配，只要其中任意一条规则独立匹配，规则集即匹配。此次修正涉及的旧行为实际上没有明确定义，既违反直觉又难以理解，因此我们不认为这是破坏性变更，除非配置本来就能用，作者自己却不知道为什么。
 
 **2**:
-
-新增的 DNS 规则项 `domain_label_count` 和 `search_domain_available` 分别匹配查询名称的标签数，以及 DNS 服务器当前是否持有搜索域。结合 `racing`，可让能够补全非限定名称的服务器与公共解析器并行查询，以先取得的结果为准。此外，[`preferred_by`](/configuration/dns/rule/#preferred_by) 现在可匹配搜索域后缀，并支持 `local` 和 `dhcp` 服务器。
-
-**3**:
 
 [`evaluate`](/configuration/dns/rule_action/#evaluate) 动作现可为每个响应分配一个 `tag`，使多个已评估的响应同时存在，并可通过带标签的 [`match_response`](/configuration/dns/rule/#match_response) 规则选用。新增的 [`race`](/configuration/dns/rule_action/#race) 字段允许依赖响应的规则并行竞争，最先匹配的规则生效，其余查询随即取消。新增的 `speculative` 选项允许在竞态规则尚未判定时提前发起 `evaluate` 和 `route` 查询，从而降低延迟，但部分查询结果可能不会被使用。
 

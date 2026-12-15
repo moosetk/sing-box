@@ -231,7 +231,7 @@ Pomembne spremembe od različice 1.13
 * Popravljeno prej nedoločeno vedenje pri preverjanju ujemanja z nabori pravil **14**
 * Dodano optimistično predpomnjenje DNS **15**
 * Dodane možnosti za nastavitev časovne omejitve poizvedb DNS **16**
-* Dodani strežnik DNS tipa mDNS, postavka pravila DNS `preferred_by` in postavke pravil za iskalne domene **17**
+* Dodana strežnik DNS tipa mDNS in postavka pravila DNS `preferred_by` **17**
 * Dodani postavki pravil `source_mac_address` in `source_hostname` **18**
 * Omogočena prilagoditev načina DNS za TUN in privzeto prestrezanje prometa DNS na vmesniku **19**
 * Dodane nove možnosti za NAT pri prometu UDP **20**
@@ -353,9 +353,7 @@ Dodana je možnost [`dns.timeout`](/configuration/dns/#timeout), ki jo lahko za 
 
 Novi [strežnik DNS tipa mDNS](/configuration/dns/server/mdns/) pošilja poizvedbe prek večvrstnega oddajanja v lokalnem omrežju. Privzeti [lokalni strežnik DNS](/configuration/dns/server/local/) razrešuje tudi `*.local.` in območja za povratno razreševanje lokalnih naslovov povezave IPv4/IPv6. Nova možnost [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain) pri imenih gostiteljev z eno samo oznako odgovarja s podatki [razreševalnika sosedov](/configuration/shared/neighbor/).
 
-Nova postavka pravila DNS [`preferred_by`](/configuration/dns/rule/#preferred_by) se ujema z domenami, ki jih navedeni strežniki DNS štejejo med prednostna imena, vključno s priponami iskalnih domen. Podprte vrste strežnikov so `hosts`, `local`, `dhcp`, `mdns`, `tailscale` in `resolved`.
-
-Novi postavki pravil DNS `domain_label_count` in `search_domain_available` preverjata, koliko oznak vsebuje ime v poizvedbi in ali ima strežnik DNS trenutno na voljo iskalne domene. V kombinaciji s poljem `race` omogočata, da pri poizvedbi za nepopolno ime tekmujeta strežnik, ki lahko ime dopolni, in javni razreševalnik.
+Nova postavka pravila DNS [`preferred_by`](/configuration/dns/rule/#preferred_by) se ujema z domenami, ki jih navedeni strežniki DNS štejejo med prednostna imena. Podprte vrste strežnikov so `hosts`, `local`, `mdns`, `tailscale`, `openvpn`, `openconnect` in `resolved`.
 
 **18**:
 
@@ -555,8 +553,7 @@ Izboljšali smo tudi urejevalnik JSON v grafičnih odjemalcih za macOS, Android,
 #### 1.14.0-beta.1
 
 * Popravljeno prej nedoločeno vedenje pri preverjanju ujemanja z nabori pravil **1**
-* Dodane postavke pravil za iskalne domene **2**
-* Dodana podpora za vzporedno vrednotenje odgovorov DNS **3**
+* Dodana podpora za vzporedno vrednotenje odgovorov DNS **2**
 * Popravki in izboljšave
 
 **1**:
@@ -564,10 +561,6 @@ Izboljšali smo tudi urejevalnik JSON v grafičnih odjemalcih za macOS, Android,
 Preverjanje ujemanja z nabori pravil je bilo vedno opisano kot združeno preverjanje, pri katerem se polja pravil iz nabora obravnavajo kot del pravila, ki se nanj sklicuje. Ta opis je intuitiven le, če nabor vsebuje eno samo pravilo `default` brez `invert`. Združeno preverjanje je zdaj omejeno na ta primer. Vsak drug nabor, na katerega se sklicuje pravilo, se obravnava kot `other field` in se ujema, če se samostojno ujema katero koli njegovo pravilo. Ker je bilo prejšnje vedenje v popravljenih primerih dejansko nedoločeno, nepričakovano in težko razumljivo, menimo, da sprememba ne krši združljivosti s prejšnjimi različicami. Izjema so konfiguracije, ki so delovale, ne da bi njihovi avtorji vedeli, zakaj.
 
 **2**:
-
-Novi postavki pravil DNS `domain_label_count` in `search_domain_available` preverjata, koliko oznak vsebuje ime v poizvedbi in ali ima strežnik DNS trenutno na voljo iskalne domene. V kombinaciji s poljem `racing` omogočata, da pri poizvedbi za nepopolno ime tekmujeta strežnik, ki lahko ime dopolni, in javni razreševalnik. Poleg tega se [`preferred_by`](/configuration/dns/rule/#preferred_by) zdaj ujema s priponami iskalnih domen in podpira strežnike vrst `local` in `dhcp`.
-
-**3**:
 
 Dejanje [`evaluate`](/configuration/dns/rule_action/#evaluate) lahko zdaj vsakemu odgovoru dodeli oznako `tag`. Tako je lahko hkrati na voljo več ovrednotenih odgovorov, med katerimi lahko izbirate s pravili [`match_response`](/configuration/dns/rule/#match_response) z ustreznimi oznakami. Novo polje [`race`](/configuration/dns/rule_action/#race) omogoča vzporedno preverjanje pravil, odvisnih od odgovora. Uveljavi se prvo ujemajoče se pravilo, preostale poizvedbe pa se prekličejo. Nova možnost `speculative` lahko zažene poizvedbe `evaluate` in `route`, še preden se vzporedno preverjanje pravil konča. Tako se zmanjša zakasnitev, vendar lahko nekatere poizvedbe ostanejo neizkoriščene.
 

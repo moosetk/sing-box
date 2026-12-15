@@ -261,8 +261,6 @@ Nije ograničeno ako je prazno.
 
 Usporedba s korisničkim imenom potvrđenim pri autentifikaciji. Pojedinosti potražite u dokumentaciji odgovarajuće ulazne veze.
 
-Za promet koji usmjerava sing-box, `auth_user` uspoređuje se s vrijednošću `users.username` na krajnjim točkama `masque-server` (HTTP), `ikev2-server` (EAP-MSCHAPv2) i `openvpn-server` (TLS s korisničkim imenom i lozinkom).
-
 #### protocol
 
 Otkriveni protokol; pojedinosti potražite u [Otkrivanje protokola](/configuration/route/sniff/).
@@ -510,6 +508,10 @@ Podudara preferirane rute navedenih odlaznih veza.
 |---|---|
 | `tailscale` | Podudara MagicDNS domene i dopuštene IP adrese parnjaka |
 | `wireguard` | Podudara dopuštene IP adrese parnjaka |
+| `openvpn-client` | Podudara rute tunela, domene podijeljenog DNS-a i domene pretraživanja |
+| `openconnect` | Podudara rute tunela, domene podijeljenog DNS-a i domene pretraživanja |
+| `masque-client` | Podudara rute koje oglašava poslužitelj |
+| `masque-server` | Podudara adrese dodijeljene klijentima i rute koje oglašavaju klijenti |
 | `ikev2-client` | Podudara dogovorene rute i domene podijeljenog DNS-a |
 | `ikev2-server` | Podudara adrese dodijeljene klijentima |
 | `bridge` | Podudara sve adrese osim lokalnih adresa računala, samo u [predpodudaranju](/configuration/shared/pre-match/) |

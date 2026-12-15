@@ -261,8 +261,6 @@ Ni omejeno, če je prazno.
 
 Preveri ujemanje uporabniškega imena overjenega uporabnika. Podrobnosti so v opisu posamezne dohodne povezave.
 
-Pri prometu, ki ga usmerja sing-box, `auth_user` preverja ujemanje z vrednostjo `users.username` na strežnikih `masque-server` (HTTP), `ikev2-server` (EAP-MSCHAPv2) in `openvpn-server` (TLS z uporabniškim imenom in geslom).
-
 #### protocol
 
 Zaznani protokol; podrobnosti so v [Zaznavanje protokola](/configuration/route/sniff/).
@@ -510,6 +508,10 @@ Ujema prednostne poti določenih odhodnih povezav.
 |---|---|
 | `tailscale` | Ujema domene MagicDNS in dovoljene naslove IP vrstnikov |
 | `wireguard` | Ujema dovoljene naslove IP vrstnikov |
+| `openvpn-client` | Ujema poti tunela, domene deljenega DNS in iskalne domene |
+| `openconnect` | Ujema poti tunela, domene deljenega DNS in iskalne domene |
+| `masque-client` | Ujema poti, ki jih oglašuje strežnik |
+| `masque-server` | Ujema naslove, dodeljene odjemalcem, in poti, ki jih oglašujejo odjemalci |
 | `ikev2-client` | Ujema dogovorjene poti in domene deljenega DNS |
 | `ikev2-server` | Ujema naslove, dodeljene odjemalcem |
 | `bridge` | Ujema vse naslove razen lokalnih naslovov računalnika, samo pri [predhodnem ujemanju](/configuration/shared/pre-match/) |

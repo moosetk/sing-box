@@ -27,16 +27,16 @@ title: OpenVPN serveris
   "remote": "",
   "remote_port": 0,
   "max_clients": 1024,
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "peer_address": "",
   "peer_address_ipv6": "",
   "topology": "subnet",
   "duplicate_cn": false,
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "static_key": [],
@@ -234,15 +234,7 @@ Slaptažodis.
 
 <Callout type="info" title="Nuo sing-box 1.15.0" />
 
-Vienas ar keli šiam naudotojui rezervuoti CIDR prefiksai. Kiekvienas prefiksas turi priklausyti vienam iš lauke [address](#address) nurodytų tunelio tinklų. Naudotojams skirti prefiksai negali persidengti.
-
-Serveris priskiria atskirus adresus. Vienam adresui rezervuoti naudokite `/32` arba `/128`. Kiekvienam vienu metu vykstančiam seansui reikia atskiro adreso.
-
-Į bendrą adresų telkinį neįtraukiami jokie rezervuoti prefiksai. Serveris šį telkinį naudoja tik toms IP versijoms, kurios nenurodytos šio naudotojo lauke `users.address`.
-
-Rezervavus adresus, maršrutai neskelbiami ir prieiga prie kitų tinklų nesuteikiama.
-
-Naudojant `net30`, klientui galima priskirti tik trečiąjį kiekvieno `/30` bloko adresą, pavyzdžiui, `10.8.0.6` bloke `10.8.0.4/30`.
+Naudotojui rezervuotų IP prefiksų, esančių [address](#address) ribose, sąrašas.
 
 ### static_key
 

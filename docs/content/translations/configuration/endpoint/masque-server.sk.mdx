@@ -18,14 +18,14 @@ Koncový bod `masque-server` je server na proxovanie IP cez HTTP ([RFC 9484](htt
   "version": [],
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "tls": {},
   "path": "",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "system": false,
   "name": "",
@@ -66,13 +66,7 @@ Ak je prázdne, nevyžaduje sa žiadne overovanie.
 
 ### users.address
 
-Jeden alebo viac prefixov CIDR vyhradených pre tohto používateľa. Každý prefix musí patriť do jednej z tunelových sietí uvedených v poli [address](#address). Prefixy vyhradené pre používateľov sa nesmú prekrývať.
-
-Server prideľuje jednotlivé adresy. Ak chcete vyhradiť jedinú adresu, použite `/32` alebo `/128`. Súbežné relácie vyžadujú samostatné adresy.
-
-Spoločný fond adries nezahŕňa žiadne vyhradené prefixy. Server ho používa iba pre tie verzie IP, ktoré nie sú uvedené v poli `users.address` tohto používateľa.
-
-Vyhradením adries sa neoznamujú trasy ani neudeľuje prístup k iným sieťam.
+Zoznam IP prefixov v rámci [address](#address) vyhradených pre používateľa.
 
 ### tls
 

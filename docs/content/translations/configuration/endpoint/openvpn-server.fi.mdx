@@ -27,16 +27,16 @@ title: OpenVPN-palvelin
   "remote": "",
   "remote_port": 0,
   "max_clients": 1024,
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "peer_address": "",
   "peer_address_ipv6": "",
   "topology": "subnet",
   "duplicate_cn": false,
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "static_key": [],
@@ -236,15 +236,7 @@ Salasana.
 
 <Callout type="info" title="sing-box 1.15.0:sta alkaen" />
 
-Yksi tai useampi tälle käyttäjälle varattu CIDR-etuliite. Kunkin etuliitteen on kuuluttava johonkin [address](#address)-kentässä määritettyyn tunneliverkkoon. Käyttäjille varatut etuliitteet eivät saa olla päällekkäisiä.
-
-Palvelin jakaa yksittäisiä osoitteita. Voit varata yhden osoitteen etuliitteellä `/32` tai `/128`. Jokainen samanaikainen istunto tarvitsee oman osoitteensa.
-
-Kaikki varatut etuliitteet jätetään yhteisen osoitejoukon ulkopuolelle. Palvelin käyttää yhteistä osoitejoukkoa vain niille IP-versioille, joita ei ole määritetty tämän käyttäjän `users.address`-kentässä.
-
-Osoitteiden varaaminen ei ilmoita reittejä eikä anna pääsyä muihin verkkoihin.
-
-Kun topologia on `net30`, asiakkaalle voidaan määrittää vain kunkin `/30`-lohkon kolmas osoite, esimerkiksi `10.8.0.6` lohkossa `10.8.0.4/30`.
+Luettelo [address](#address)-alueeseen kuuluvista IP-etuliitteistä, jotka on varattu käyttäjälle.
 
 ### static_key
 

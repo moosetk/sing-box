@@ -18,14 +18,14 @@ title: MASQUE-palvelin
   "version": [],
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "tls": {},
   "path": "",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "system": false,
   "name": "",
@@ -66,13 +66,7 @@ Todennusta ei vaadita, jos kenttä on tyhjä.
 
 ### users.address
 
-Yksi tai useampi tälle käyttäjälle varattu CIDR-etuliite. Kunkin etuliitteen on kuuluttava johonkin [address](#address)-kentässä määritettyyn tunneliverkkoon. Käyttäjille varatut etuliitteet eivät saa olla päällekkäisiä.
-
-Palvelin jakaa yksittäisiä osoitteita. Voit varata yhden osoitteen etuliitteellä `/32` tai `/128`. Jokainen samanaikainen istunto tarvitsee oman osoitteensa.
-
-Kaikki varatut etuliitteet jätetään yhteisen osoitejoukon ulkopuolelle. Palvelin käyttää yhteistä osoitejoukkoa vain niille IP-versioille, joita ei ole määritetty tämän käyttäjän `users.address`-kentässä.
-
-Osoitteiden varaaminen ei ilmoita reittejä eikä anna pääsyä muihin verkkoihin.
+Luettelo [address](#address)-alueeseen kuuluvista IP-etuliitteistä, jotka on varattu käyttäjälle.
 
 ### tls
 

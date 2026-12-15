@@ -231,7 +231,7 @@ Androidでも、GUIクライアントのrootサービスまたはrootシェル�
 * ルールセットのマッチングで動作が未定義だったケースを修正 **14**
 * 楽観的DNSキャッシュを追加 **15**
 * DNSクエリのタイムアウトオプションを追加 **16**
-* mDNSサーバ、`preferred_by` DNSルール項目、検索ドメインのルール項目を追加 **17**
+* mDNSサーバと`preferred_by` DNSルール項目を追加 **17**
 * ルール項目`source_mac_address`と`source_hostname`を追加 **18**
 * TUNのDNSモードをカスタマイズ可能にし、デフォルトでインターフェイスのDNSをハイジャック **19**
 * 新しいUDP NATオプションを追加 **20**
@@ -353,9 +353,7 @@ DNSルールの`ip_version`と`query_type`、および参照先のルールセ�
 
 新しい[mDNSサーバ](/configuration/dns/server/mdns/)はローカルネットワーク上でマルチキャストを使用してクエリを送信します。デフォルトの[ローカルDNSサーバ](/configuration/dns/server/local/)でも`*.local.`とIPv4/IPv6のリンクローカル逆引きゾーンを解決できるようになりました。新しい[`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain)オプションでは、単一ラベルのホスト名に対して[近隣リゾルバ](/configuration/shared/neighbor/)の情報を使って応答します。
 
-新しいDNSルール項目[`preferred_by`](/configuration/dns/rule/#preferred_by)は、検索ドメインのサフィックスを含め、指定したDNSサーバが優先的に解決するドメインにマッチします。対応するサーバタイプは`hosts`、`local`、`dhcp`、`mdns`、`tailscale`、`resolved`です。
-
-新しいDNSルール項目`domain_label_count`と`search_domain_available`は、それぞれクエリ名のラベル数と、DNSサーバが現在検索ドメインを持っているかどうかにマッチします。`race`と組み合わせると、非修飾名のクエリを、検索ドメインを補完できるサーバと公開リゾルバに並行して送信し、先に条件を満たした結果を採用できます。
+新しいDNSルール項目[`preferred_by`](/configuration/dns/rule/#preferred_by)は、指定したDNSサーバが優先的に解決するドメインにマッチします。対応するサーバタイプは`hosts`、`local`、`mdns`、`tailscale`、`openvpn`、`openconnect`、`resolved`です。
 
 **18**:
 
@@ -555,8 +553,7 @@ sing-boxの設定用にJSON Schemaを提供するようになりました。対�
 #### 1.14.0-beta.1
 
 * ルールセットのマッチングで動作が未定義だったケースを修正 **1**
-* 検索ドメインのルール項目を追加 **2**
-* DNSレスポンスの並列評価に対応 **3**
+* DNSレスポンスの並列評価に対応 **2**
 * 不具合の修正と改善
 
 **1**:
@@ -564,10 +561,6 @@ sing-boxの設定用にJSON Schemaを提供するようになりました。対�
 ルールセットのマッチングについては従来、ルールセット内のルールのフィールドを参照元のルールにマージして照合すると説明してきました。しかし、この説明が直感に合うのは、ルールセットに`invert`を指定しない`default`ルールが1つだけある場合に限られます。今後はこの場合にのみマージして照合します。それ以外のルールセットは`other field`として扱われ、含まれるルールのいずれかが単独でマッチすればマッチします。今回修正したケースでの従来の動作は事実上未定義で、直感に反し、理解が難しいものでした。そのため、設定した本人にもなぜ動作するのか分からなかったケースを除き、破壊的変更とは考えていません。
 
 **2**:
-
-新しいDNSルール項目`domain_label_count`と`search_domain_available`は、それぞれクエリ名のラベル数と、DNSサーバが現在検索ドメインを持っているかどうかにマッチします。`racing`と組み合わせると、非修飾名のクエリを、検索ドメインを補完できるサーバと公開リゾルバに並行して送信し、先に条件を満たした結果を採用できます。さらに、[`preferred_by`](/configuration/dns/rule/#preferred_by)が検索ドメインのサフィックスにもマッチするようになり、`local`と`dhcp`のサーバにも対応しました。
-
-**3**:
 
 [`evaluate`](/configuration/dns/rule_action/#evaluate)で各レスポンスに`tag`を割り当てられるため、複数の評価済みレスポンスを保持し、タグを指定した[`match_response`](/configuration/dns/rule/#match_response)ルールで選択できます。新しい[`race`](/configuration/dns/rule_action/#race)フィールドを使用すると、レスポンスに依存するルールが並列に評価され、最初にマッチしたルールが適用されて残りのクエリはキャンセルされます。新しい`speculative`オプションを使用すると、並列評価の完了を待たずに`evaluate`と`route`のクエリを開始できます。使われないクエリが発生する可能性と引き換えに、レイテンシを短縮できます。
 

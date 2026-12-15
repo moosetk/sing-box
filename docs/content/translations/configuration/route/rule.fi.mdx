@@ -261,8 +261,6 @@ Ei rajoitettu, jos kenttä on tyhjä.
 
 Vertaa todennettua käyttäjätunnusta. Katso lisätietoja kunkin inboundin sivulta.
 
-Kun sing-box reitittää liikennettä, `auth_user`-kenttää verrataan `users.username`-kenttään päätepisteissä `masque-server` (HTTP), `ikev2-server` (EAP-MSCHAPv2) ja `openvpn-server` (TLS sekä käyttäjätunnus ja salasana).
-
 #### protocol
 
 Haisteltu protokolla; katso lisätietoja kohdasta [Protokollan tunnistus](/configuration/route/sniff/).
@@ -510,6 +508,10 @@ Täsmää määritettyjen outboundien ensisijaiset reitit.
 |-------------|----------------------------------------------------|
 | `tailscale` | Täsmää MagicDNS-verkkotunnukset ja vertaisten sallitut IP-osoitteet |
 | `wireguard` | Täsmää vertaisten sallitut IP-osoitteet |
+| `openvpn-client` | Täsmää tunnelin reitit, split DNS -verkkotunnukset ja hakutoimialueet |
+| `openconnect` | Täsmää tunnelin reitit, split DNS -verkkotunnukset ja hakutoimialueet |
+| `masque-client` | Täsmää palvelimen ilmoittamat reitit |
+| `masque-server` | Täsmää asiakkaille määritetyt osoitteet ja asiakkaiden ilmoittamat reitit |
 | `ikev2-client` | Täsmää neuvotellut reitit ja split DNS -verkkotunnukset |
 | `ikev2-server` | Täsmää asiakkaille määritetyt osoitteet |
 | `bridge` | Täsmää kaikki osoitteet paitsi koneen paikalliset osoitteet, vain [esitäsmäytyksessä](/configuration/shared/pre-match/) |

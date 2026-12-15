@@ -261,8 +261,6 @@ Ikke begrænset, hvis feltet er tomt.
 
 Match det godkendte brugernavn. Se de enkelte inbounds for detaljer.
 
-For trafik, som sing-box dirigerer, matcher `auth_user` værdien af `users.username` på `masque-server` (HTTP), `ikev2-server` (EAP-MSCHAPv2) og `openvpn-server` (TLS med brugernavn og adgangskode).
-
 #### protocol
 
 Aflyttet protokol, se [Protokolaflytning](/configuration/route/sniff/) for detaljer.
@@ -510,6 +508,10 @@ Match foretrukne ruter for de angivne outbounds.
 |-------------|----------------------------------------------------|
 | `tailscale` | Match MagicDNS-domæner og peers’ tilladte IP-adresser |
 | `wireguard` | Match peers’ tilladte IP-adresser |
+| `openvpn-client` | Match tunnelruter, split DNS-domæner og søgedomæner |
+| `openconnect` | Match tunnelruter, split DNS-domæner og søgedomæner |
+| `masque-client` | Match ruter annonceret af serveren |
+| `masque-server` | Match adresser tildelt klienter og ruter annonceret af klienter |
 | `ikev2-client` | Match forhandlede ruter og split DNS-domæner |
 | `ikev2-server` | Match adresser tildelt klienter |
 | `bridge` | Match alle adresser undtagen maskinens lokale adresser, kun ved [forhåndsmatch](/configuration/shared/pre-match/) |

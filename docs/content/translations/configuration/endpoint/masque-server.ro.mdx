@@ -18,14 +18,14 @@ Punctul final `masque-server` este un server de proxy IP prin HTTP ([RFC 9484](h
   "version": [],
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "tls": {},
   "path": "",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "system": false,
   "name": "",
@@ -66,13 +66,7 @@ Dacă este gol, nu este necesară autentificarea.
 
 ### users.address
 
-Unul sau mai multe prefixe CIDR rezervate acestui utilizator. Fiecare prefix trebuie să fie inclus într-una dintre rețelele tunelului definite în [address](#address). Prefixele rezervate utilizatorilor nu trebuie să se suprapună.
-
-Serverul atribuie adrese individuale. Folosiți `/32` sau `/128` pentru a rezerva o singură adresă. Sesiunile simultane necesită adrese distincte.
-
-Fondul comun de adrese exclude toate prefixele rezervate. Serverul îl folosește numai pentru versiunile IP care lipsesc din câmpul `users.address` al acestui utilizator.
-
-Rezervarea adreselor nu anunță rute și nu acordă acces la alte rețele.
+Lista prefixelor IP din [address](#address) rezervate pentru utilizator.
 
 ### tls
 

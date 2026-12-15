@@ -27,9 +27,9 @@ title: IKEv2 Sunucusu
   "pre_shared_key": "",
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "client_certificate": [],
@@ -44,7 +44,7 @@ title: IKEv2 Sunucusu
   "dpd_interval": "2m",
   "ike_lifetime": "4h",
   "child_lifetime": "2h",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "dns": [],
   "split_dns_domains": [],
@@ -151,13 +151,7 @@ Sunucu sertifikası gerektirir.
 
 ### users.address
 
-Bu kullanıcı için ayrılmış bir veya daha fazla CIDR öneki. Her önek, [address](#address) alanında belirtilen tünel ağlarından birinin içinde olmalıdır. Kullanıcılara ayrılan önekler çakışmamalıdır.
-
-Sunucu adresleri tek tek atar. Tek bir adres ayırmak için `/32` veya `/128` kullanın. Eşzamanlı oturumların her biri için ayrı bir adres gerekir.
-
-Paylaşılan adres havuzu, ayrılmış öneklerin hiçbirini içermez. Sunucu bu havuzu yalnızca kullanıcının `users.address` alanında belirtilmeyen IP sürümleri için kullanır.
-
-Adres ayırmak, rotaları duyurmaz veya diğer ağlara erişim izni vermez.
+Kullanıcıya ayrılmış, [address](#address) içindeki IP öneklerinin listesi.
 
 ### client_certificate
 

@@ -261,8 +261,6 @@ Wenn leer, unbegrenzt.
 
 Prüft den authentifizierten Benutzernamen. Details findest du beim jeweiligen Inbound.
 
-Bei Datenverkehr, den sing-box routet, wird `auth_user` mit `users.username` abgeglichen. Dies gilt für `masque-server` (HTTP), `ikev2-server` (EAP-MSCHAPv2) und `openvpn-server` (TLS mit Benutzername und Passwort).
-
 #### protocol
 
 Erkanntes Protokoll; Details findest du unter [Protokollerkennung](/configuration/route/sniff/).
@@ -510,6 +508,10 @@ Gleicht die bevorzugten Routen der angegebenen Outbounds ab.
 |-------------|----------------------------------------------------|
 | `tailscale` | MagicDNS-Domains und zulässige IPs der Peers       |
 | `wireguard` | Zulässige IPs der Peers                            |
+| `openvpn-client` | Tunnelrouten, Split-DNS-Domains und Suchdomains |
+| `openconnect` | Tunnelrouten, Split-DNS-Domains und Suchdomains |
+| `masque-client` | Vom Server angekündigte Routen |
+| `masque-server` | Den Clients zugewiesene Adressen und von Clients angekündigte Routen |
 | `ikev2-client` | Ausgehandelte Routen und Split-DNS-Domains |
 | `ikev2-server` | Den Clients zugewiesene Adressen |
 | `bridge`    | Alle Adressen außer den lokalen Adressen des Rechners, nur beim [Vorabgleich](/configuration/shared/pre-match/) |

@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
-index 0c228e0ef..d06296c15 100644
+index 8b3362b0a..daea0b31d 100644
 --- a/.github/workflows/build.yml
 +++ b/.github/workflows/build.yml
 @@ -30,11 +30,6 @@ on:
@@ -54,15 +54,23 @@ index 0c228e0ef..d06296c15 100644
    publish_android:
      name: Publish Android
      if: github.event_name == 'workflow_dispatch' && inputs.build == 'publish-android' && (github.ref == 'refs/heads/stable' || github.ref == 'refs/heads/testing')
-@@ -1074,6 +1074,7 @@ jobs:
-         with:
-           name: binary-windows-client-${{ matrix.desktop_arch }}
-           path: 'dist'
+@@ -1014,6 +1014,7 @@ jobs:
+           path: clients/windows
+           compression-level: 0
+           if-no-files-found: error
++          retention-days: 1
+   build_windows_client:
+     name: Build Windows client (${{ matrix.arch }})
+     runs-on: windows-2025-vs2026
+@@ -1062,6 +1063,7 @@ jobs:
+           name: binary-windows-client-${{ matrix.arch }}
+           path: clients/windows/build/SFW-${{ needs.calculate_version.outputs.version }}-${{ matrix.arch }}.exe
+           if-no-files-found: error
 +          retention-days: 1
    build_linux_client:
      name: Build Linux client (${{ matrix.desktop_arch }})
      if: (github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Linux') && github.ref != 'refs/heads/oldstable'
-@@ -1246,6 +1247,7 @@ jobs:
+@@ -1234,6 +1236,7 @@ jobs:
          with:
            name: binary-linux-client-${{ matrix.desktop_arch }}
            path: 'dist'
@@ -70,7 +78,7 @@ index 0c228e0ef..d06296c15 100644
    build_apple_library:
      name: Build Apple library (${{ matrix.platform }})
      runs-on: ${{ matrix.build && 'xcode-27' || 'ubuntu-latest' }}
-@@ -1307,6 +1309,7 @@ jobs:
+@@ -1295,6 +1298,7 @@ jobs:
            path: dist/Libbox
            compression-level: 1
            if-no-files-found: error
@@ -78,7 +86,7 @@ index 0c228e0ef..d06296c15 100644
    build_apple:
      name: Build Apple release clients
      runs-on: ${{ matrix.if && 'xcode-27' || 'ubuntu-latest' }}
-@@ -1622,6 +1625,7 @@ jobs:
+@@ -1610,6 +1614,7 @@ jobs:
          with:
            name: binary-apple-${{ matrix.type }}${{ matrix.variant && format('-{0}', matrix.variant) || '' }}
            path: 'dist'

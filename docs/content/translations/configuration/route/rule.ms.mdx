@@ -261,8 +261,6 @@ Tidak terhad jika kosong.
 
 Padankan nama pengguna yang telah disahkan. Lihat setiap inbound untuk butiran.
 
-Untuk trafik yang dihalakan oleh sing-box, `auth_user` memadankan nilai `users.username` pada `masque-server` (HTTP), `ikev2-server` (EAP-MSCHAPv2) dan `openvpn-server` (TLS dengan nama pengguna dan kata laluan).
-
 #### protocol
 
 Protokol yang dihidu, lihat [Hidu Protokol](/configuration/route/sniff/) untuk butiran.
@@ -510,6 +508,10 @@ Padankan laluan pilihan bagi outbound yang ditentukan.
 |----------------|------------------------------------------------------------------------------------------------------------|
 | `tailscale`    | Padankan domain MagicDNS dan IP dibenarkan rakan                                                           |
 | `wireguard`    | Padankan IP dibenarkan rakan                                                                               |
+| `openvpn-client` | Padankan laluan terowong, domain split DNS dan domain carian |
+| `openconnect` | Padankan laluan terowong, domain split DNS dan domain carian |
+| `masque-client` | Padankan laluan yang diumumkan oleh pelayan |
+| `masque-server` | Padankan alamat yang diperuntukkan kepada klien dan laluan yang diumumkan oleh klien |
 | `ikev2-client` | Padankan laluan dirundingkan dan domain split DNS                                                          |
 | `ikev2-server` | Padankan alamat yang diperuntukkan kepada klien                                                            |
 | `bridge`       | Padankan semua alamat kecuali alamat setempat mesin, hanya dalam [pra-padanan](/configuration/shared/pre-match/) |

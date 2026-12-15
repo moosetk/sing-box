@@ -69,51 +69,9 @@ jobs:
           rm -rf ../sing-box-for-apple/Frameworks/Libbox
           cp -R dist/Libbox ../sing-box-for-apple/Frameworks/Libbox
 
-      # Xcode's SwiftPM workspace integration can crash during package resolution
-      # (NSInvalidArgumentException in IDESPMWorkspaceDelegate, exit 134). Resolve
-      # dependencies first and retry the crash a few times; real build failures
-      # still fail immediately.
-      - name: Resolve Swift packages
-        working-directory: sing-box-for-apple
-        run: |-
-          set -uo pipefail
-          for attempt in 1 2 3 4; do
-            if xcodebuild -resolvePackageDependencies \
-              -skipMacroValidation \
-              -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
-              -project sing-box.xcodeproj -scheme SFI > resolve.log 2>&1; then
-              echo "package resolution ok (attempt $attempt)"
-              exit 0
-            fi
-            if grep -q 'INTERNAL ERROR: Uncaught exception' resolve.log; then
-              echo "xcodebuild crashed during package resolution (attempt $attempt); retrying"
-              continue
-            fi
-            cat resolve.log
-            exit 1
-          done
-          cat resolve.log
-          exit 1
-
       - name: Package iphoneos-arm64 deb
         working-directory: sing-box-for-apple
-        env:
-          XCODEBUILD_CLONED_SOURCE_PACKAGES_DIR_PATH: ${{ runner.temp }}/SourcePackages
-        run: |-
-          set -uo pipefail
-          for attempt in 1 2 3 4; do
-            bash Jailbreak/package.sh 2>&1 | tee package.log
-            rc=${PIPESTATUS[0]}
-            if [ "$rc" -eq 0 ]; then
-              exit 0
-            fi
-            if grep -q 'INTERNAL ERROR: Uncaught exception' package.log && ! find build/jailbreak -name '*.deb' | grep -q .; then
-              echo "xcodebuild crashed during package resolution (attempt $attempt); retrying"
-              continue
-            fi
-            exit "$rc"
-          done
-          exit 1
+        run: bash Jailbreak/package.sh
 
       - name: Collect deb
         run: |

@@ -258,7 +258,7 @@ Important changes since 1.13:
 * Correct undefined rule-set matching semantics **14**
 * Add optimistic DNS cache **15**
 * Add DNS query timeout options **16**
-* Add mDNS DNS server, `preferred_by` DNS rule item and search domain rule items **17**
+* Add mDNS DNS server and `preferred_by` DNS rule item **17**
 * Add `source_mac_address` and `source_hostname` rule items **18**
 * Allow customizing TUN DNS mode and hijack interface DNS by default **19**
 * Add new UDP NAT options **20**
@@ -526,15 +526,8 @@ answers single-label hosts from the
 
 The new [`preferred_by`](/configuration/dns/rule/#preferred_by) DNS rule
 item matches domains that the listed DNS servers consider their preferred
-names, including search domain suffixes. Supported server types are `hosts`,
-`local`, `dhcp`, `mdns`, `tailscale`, and `resolved`.
-
-The new DNS rule items
-`domain_label_count` and
-`search_domain_available`
-match the number of labels in the query name and whether a DNS server
-currently holds search domains; combined with `race`, they allow unqualified
-name queries to race a server that can expand them against a public resolver.
+names. Supported server types are `hosts`, `local`, `mdns`, `tailscale`,
+`openvpn`, `openconnect`, and `resolved`.
 
 **18**:
 
@@ -842,8 +835,7 @@ macOS, Android, Windows, and Linux, and added schema-based completion support.
 #### 1.14.0-beta.1
 
 * Correct undefined rule-set matching semantics **1**
-* Add search domain rule items **2**
-* Add parallel DNS response evaluation support **3**
+* Add parallel DNS response evaluation support **2**
 * Fixes and improvements
 
 **1**:
@@ -860,17 +852,6 @@ change — except for configurations that worked without their author
 understanding why.
 
 **2**:
-
-The new DNS rule items
-`domain_label_count` and
-`search_domain_available`
-match the number of labels in the query name and whether a DNS server
-currently holds search domains; combined with `racing`, they allow unqualified
-name queries to race a server that can expand them against a public resolver.
-Additionally, [`preferred_by`](/configuration/dns/rule/#preferred_by) now
-matches search domain suffixes and supports `local` and `dhcp` servers.
-
-**3**:
 
 The [`evaluate`](/configuration/dns/rule_action/#evaluate) action can now assign
 a `tag` to each response, allowing multiple evaluated responses to coexist and

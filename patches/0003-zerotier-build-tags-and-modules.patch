@@ -1,5 +1,5 @@
 diff --git a/experimental/libbox/ffi.json b/experimental/libbox/ffi.json
-index d6ef52153..c85dbe0bc 100644
+index cde226013..de6e26b1d 100644
 --- a/experimental/libbox/ffi.json
 +++ b/experimental/libbox/ffi.json
 @@ -12,6 +12,7 @@
@@ -11,7 +11,7 @@ index d6ef52153..c85dbe0bc 100644
        "ts_omit_webclient", "ts_omit_doctor", "ts_omit_capture", "ts_omit_kube",
        "ts_omit_aws", "ts_omit_synology", "ts_omit_bird"
 diff --git a/go.mod b/go.mod
-index 828e9c49a..412f65b63 100644
+index 474616510..cbf6197d3 100644
 --- a/go.mod
 +++ b/go.mod
 @@ -25,6 +25,7 @@ require (
@@ -38,7 +38,7 @@ index 828e9c49a..412f65b63 100644
 +
 +replace github.com/metacubex/zerotier-go => ./third_party/zerotier-go
 diff --git a/go.sum b/go.sum
-index cb99150a8..cc80f546a 100644
+index ae53587a6..fb7662a73 100644
 --- a/go.sum
 +++ b/go.sum
 @@ -206,8 +206,8 @@ github.com/oschwald/maxminddb-golang v1.13.1 h1:G3wwjdN9JmIK2o/ermkHM+98oX5fS+k5
@@ -53,7 +53,7 @@ index cb99150a8..cc80f546a 100644
  github.com/pion/dtls/v3 v3.1.5/go.mod h1:gz1K4jg6c+fq86oQMH4pilpCEOEPwmEr2jY+VcF/mkU=
  github.com/pion/logging v0.2.4 h1:tTew+7cmQ+Mc1pTBLKH2puKsOvhm32dROumOZ655zB8=
 diff --git a/test/go.mod b/test/go.mod
-index bfb384d88..604217703 100644
+index 2d5b3f873..2f3ca0606 100644
 --- a/test/go.mod
 +++ b/test/go.mod
 @@ -102,6 +102,7 @@ require (
@@ -74,7 +74,7 @@ index bfb384d88..604217703 100644
  	github.com/pion/logging v0.2.4 // indirect
  	github.com/pion/transport/v4 v4.0.2 // indirect
 diff --git a/test/go.sum b/test/go.sum
-index 9ea0b4cb8..0a0d21b9d 100644
+index abf1fe3c0..05424d705 100644
 --- a/test/go.sum
 +++ b/test/go.sum
 @@ -204,6 +204,8 @@ github.com/mdlayher/socket v0.7.0 h1:qVREPVwtUMg17pwvveQxpurq0PVisMxi3FGgpsorMYQ

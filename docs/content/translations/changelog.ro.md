@@ -231,7 +231,7 @@ Modificări importante de la versiunea 1.13
 * Clarificarea comportamentului nedefinit la verificarea corespondenței cu seturile de reguli **14**
 * Adăugarea unui cache DNS optimist **15**
 * Adăugarea opțiunilor pentru timpul de expirare a interogărilor DNS **16**
-* Adăugarea serverului DNS mDNS, a criteriului `preferred_by` pentru regulile DNS și a criteriilor pentru domeniile de căutare **17**
+* Adăugarea serverului DNS mDNS și a criteriului `preferred_by` pentru regulile DNS **17**
 * Adăugarea criteriilor `source_mac_address` și `source_hostname` pentru reguli **18**
 * Personalizarea modului DNS pentru TUN și interceptarea implicită a traficului DNS al interfeței **19**
 * Adăugarea unor opțiuni noi pentru NAT UDP **20**
@@ -353,9 +353,7 @@ A fost adăugată opțiunea [`dns.timeout`](/configuration/dns/#timeout), a căr
 
 Noul [server DNS mDNS](/configuration/dns/server/mdns/) trimite interogări prin multicast în rețeaua locală. [Serverul DNS local](/configuration/dns/server/local/) implicit rezolvă acum și numele din `*.local.` și din zonele de rezoluție inversă pentru adresele IPv4 și IPv6 locale legăturii. Noua opțiune [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain) permite obținerea răspunsurilor pentru numele de gazdă cu o singură etichetă prin [rezolvatorul de vecini](/configuration/shared/neighbor/).
 
-Noul criteriu [`preferred_by`](/configuration/dns/rule/#preferred_by) din regulile DNS identifică domeniile pe care serverele DNS enumerate le consideră nume preferate, inclusiv sufixele domeniilor de căutare. Sunt acceptate tipurile de server `hosts`, `local`, `dhcp`, `mdns`, `tailscale` și `resolved`.
-
-Noile criterii `domain_label_count` și `search_domain_available` din regulile DNS verifică numărul de etichete din numele interogat și dacă un server DNS dispune în prezent de domenii de căutare. Împreună cu `race`, acestea permit trimiterea în paralel a interogărilor pentru nume necalificate către un server care le poate completa și către un rezolvator public.
+Noul criteriu [`preferred_by`](/configuration/dns/rule/#preferred_by) din regulile DNS identifică domeniile pe care serverele DNS enumerate le consideră nume preferate. Sunt acceptate tipurile de server `hosts`, `local`, `mdns`, `tailscale`, `openvpn`, `openconnect` și `resolved`.
 
 **18**:
 
@@ -555,8 +553,7 @@ Am îmbunătățit și editorul JSON din clienții grafici pentru macOS, Android
 #### 1.14.0-beta.1
 
 * Clarificarea comportamentului nedefinit la verificarea corespondenței cu seturile de reguli **1**
-* Adăugarea criteriilor pentru domeniile de căutare **2**
-* Adăugarea suportului pentru evaluarea în paralel a răspunsurilor DNS **3**
+* Adăugarea suportului pentru evaluarea în paralel a răspunsurilor DNS **2**
 * Remedieri și îmbunătățiri
 
 **1**:
@@ -564,10 +561,6 @@ Am îmbunătățit și editorul JSON din clienții grafici pentru macOS, Android
 Până acum, verificarea unui set de reguli a fost descrisă ca o combinare a câmpurilor din regulile setului cu cele din regula care face referire la set. Această descriere este însă intuitivă doar când setul conține o singură regulă de tip `default` fără `invert`. Combinarea câmpurilor se limitează acum la acest caz. Orice alt set de reguli este tratat ca un câmp separat (`other field`). Condiția este îndeplinită dacă oricare dintre regulile din set se îndeplinește independent. În cazurile corectate, comportamentul anterior era practic nedefinit, contraintuitiv și greu de înțeles. Prin urmare, nu considerăm că modificarea afectează compatibilitatea, cu excepția configurațiilor care funcționau fără ca autorii lor să înțeleagă de ce.
 
 **2**:
-
-Noile criterii `domain_label_count` și `search_domain_available` din regulile DNS verifică numărul de etichete din numele interogat și dacă un server DNS dispune în prezent de domenii de căutare. Împreună cu `racing`, acestea permit trimiterea în paralel a interogărilor pentru nume necalificate către un server care le poate completa și către un rezolvator public. În plus, [`preferred_by`](/configuration/dns/rule/#preferred_by) verifică acum și sufixele domeniilor de căutare și acceptă serverele `local` și `dhcp`.
-
-**3**:
 
 Acțiunea [`evaluate`](/configuration/dns/rule_action/#evaluate) poate acum atribui fiecărui răspuns o etichetă `tag`, astfel încât mai multe răspunsuri evaluate să poată coexista și să poată fi selectate prin reguli [`match_response`](/configuration/dns/rule/#match_response) cu etichete. Noul câmp [`race`](/configuration/dns/rule_action/#race) permite evaluarea în paralel a regulilor care depind de răspuns. Se aplică prima regulă îndeplinită, iar celelalte interogări sunt anulate. Noua opțiune `speculative` poate lansa interogări `evaluate` și `route` cât timp regulile evaluate în paralel încă așteaptă un răspuns, reducând latența cu prețul unor interogări ale căror rezultate ar putea rămâne neutilizate.
 

@@ -231,7 +231,7 @@ Cambios importantes desde 1.13:
 * Corregir el comportamiento indefinido de la coincidencia de conjuntos de reglas **14**
 * Agregar una caché DNS optimista **15**
 * Agregar opciones de tiempo de espera para las consultas DNS **16**
-* Agregar un servidor DNS mDNS, el elemento de regla DNS `preferred_by` y elementos de regla para dominios de búsqueda **17**
+* Agregar un servidor DNS mDNS y el elemento de regla DNS `preferred_by` **17**
 * Agregar los elementos de regla `source_mac_address` y `source_hostname` **18**
 * Permitir personalizar el modo DNS de TUN e interceptar de manera predeterminada las consultas DNS de la interfaz **19**
 * Agregar nuevas opciones de UDP NAT **20**
@@ -353,9 +353,7 @@ Se agrega [`dns.timeout`](/configuration/dns/#timeout), que se puede modificar p
 
 El nuevo [servidor DNS mDNS](/configuration/dns/server/mdns/) envía consultas por multidifusión en la red local. El [servidor DNS local](/configuration/dns/server/local/) predeterminado también resuelve `*.local.` y las zonas de resolución inversa de direcciones IPv4 e IPv6 de enlace local. La nueva opción [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain) permite responder a las consultas de nombres de host de una sola etiqueta mediante el [resolvedor de vecinos](/configuration/shared/neighbor/).
 
-El nuevo elemento de regla DNS [`preferred_by`](/configuration/dns/rule/#preferred_by) coincide con los dominios que los servidores DNS indicados consideran nombres preferentes, incluidos los sufijos de los dominios de búsqueda. Los tipos de servidor compatibles son `hosts`, `local`, `dhcp`, `mdns`, `tailscale` y `resolved`.
-
-Los nuevos elementos de regla DNS `domain_label_count` y `search_domain_available` verifican el número de etiquetas del nombre consultado y si el servidor DNS dispone de dominios de búsqueda, respectivamente. Combinados con `race`, permiten enviar en paralelo una consulta de un nombre sin calificar a un servidor capaz de completarlo y a un resolvedor público, y usar la primera respuesta que se ajuste a las reglas.
+El nuevo elemento de regla DNS [`preferred_by`](/configuration/dns/rule/#preferred_by) coincide con los dominios que los servidores DNS indicados consideran nombres preferentes. Los tipos de servidor compatibles son `hosts`, `local`, `mdns`, `tailscale`, `openvpn`, `openconnect` y `resolved`.
 
 **18**:
 
@@ -555,8 +553,7 @@ También mejoramos el editor JSON de los clientes gráficos para macOS, Android,
 #### 1.14.0-beta.1
 
 * Corregir el comportamiento indefinido de la coincidencia de conjuntos de reglas **1**
-* Agregar elementos de regla para dominios de búsqueda **2**
-* Agregar soporte para la evaluación en paralelo de respuestas DNS **3**
+* Agregar soporte para la evaluación en paralelo de respuestas DNS **2**
 * Correcciones y mejoras
 
 **1**:
@@ -564,10 +561,6 @@ También mejoramos el editor JSON de los clientes gráficos para macOS, Android,
 Hasta ahora se decía que la coincidencia de conjuntos de reglas era combinada, es decir, que los campos de las reglas del conjunto se integraban en la regla que hacía referencia a él. Esa descripción solo resulta intuitiva si el conjunto contiene una única regla `default` sin `invert`. La coincidencia combinada se limita ahora a ese caso. Cualquier otro conjunto referenciado se evalúa como `other field` y basta con que una de sus reglas coincida por sí sola. En los casos corregidos, el comportamiento anterior era en la práctica indefinido, poco intuitivo y difícil de entender. Por eso consideramos que el cambio solo rompe la compatibilidad de aquellas configuraciones que funcionaban sin que su autor supiera por qué.
 
 **2**:
-
-Los nuevos elementos de regla DNS `domain_label_count` y `search_domain_available` verifican el número de etiquetas del nombre consultado y si el servidor DNS dispone de dominios de búsqueda, respectivamente. Combinados con `racing`, permiten enviar en paralelo una consulta de un nombre sin calificar a un servidor capaz de completarlo y a un resolvedor público, y usar la primera respuesta que se ajuste a las reglas. Además, [`preferred_by`](/configuration/dns/rule/#preferred_by) ahora coincide con los sufijos de los dominios de búsqueda y admite servidores `local` y `dhcp`.
-
-**3**:
 
 La acción [`evaluate`](/configuration/dns/rule_action/#evaluate) ya permite asignar un valor de `tag` a cada respuesta para mantener varias respuestas evaluadas a la vez y seleccionar una mediante reglas [`match_response`](/configuration/dns/rule/#match_response) etiquetadas. El nuevo campo [`race`](/configuration/dns/rule_action/#race) permite evaluar en paralelo las reglas que dependen de la respuesta. Se aplica la primera que coincida y se cancelan las consultas restantes. La nueva opción `speculative` permite iniciar consultas `evaluate` y `route` mientras se resuelven las reglas que compiten entre sí. Esto reduce la latencia, aunque es posible que algunas consultas no lleguen a usarse.
 

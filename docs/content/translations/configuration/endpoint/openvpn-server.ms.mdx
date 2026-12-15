@@ -27,16 +27,16 @@ title: Pelayan OpenVPN
   "remote": "",
   "remote_port": 0,
   "max_clients": 1024,
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "peer_address": "",
   "peer_address_ipv6": "",
   "topology": "subnet",
   "duplicate_cn": false,
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "static_key": [],
@@ -235,15 +235,7 @@ Kata laluan.
 
 <Callout type="info" title="Sejak sing-box 1.15.0" />
 
-Satu atau beberapa awalan CIDR yang dikhaskan untuk pengguna ini. Setiap awalan mesti berada dalam salah satu rangkaian terowong yang disenaraikan dalam [address](#address). Awalan yang dikhaskan untuk pengguna tidak boleh bertindih.
-
-Pelayan memperuntukkan alamat secara individu. Gunakan `/32` atau `/128` untuk mengkhaskan satu alamat sahaja. Setiap sesi yang berjalan serentak memerlukan alamat yang berbeza.
-
-Semua awalan yang dikhaskan dikecualikan daripada kumpulan alamat bersama. Pelayan hanya menggunakan kumpulan ini untuk versi IP yang tidak dinyatakan dalam `users.address` pengguna ini.
-
-Mengkhaskan alamat tidak mengiklankan laluan atau memberikan akses kepada rangkaian lain.
-
-Dengan `net30`, hanya alamat ketiga dalam setiap blok `/30` boleh diperuntukkan kepada klien, contohnya `10.8.0.6` dalam `10.8.0.4/30`.
+Senarai awalan IP dalam [address](#address) yang dikhaskan untuk pengguna.
 
 ### static_key
 

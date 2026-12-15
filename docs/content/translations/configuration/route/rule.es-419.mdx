@@ -261,8 +261,6 @@ Sin límite si está vacío.
 
 Compara el nombre de usuario autenticado. Consulta la documentación de cada entrante para obtener más detalles.
 
-En el tráfico que enruta sing-box, `auth_user` se compara con `users.username` en `masque-server` (HTTP), `ikev2-server` (EAP-MSCHAPv2) y `openvpn-server` (TLS con nombre de usuario y contraseña).
-
 #### protocol
 
 Protocolo detectado; consulta [Detección de protocolo](/configuration/route/sniff/) para más detalles.
@@ -510,6 +508,10 @@ Coincide con las rutas preferidas de los salientes especificados.
 |-------------|----------------------------------------------------|
 | `tailscale` | Coincide con los dominios de MagicDNS y las IP permitidas de los pares      |
 | `wireguard` | Coincide con las IP permitidas de los pares                          |
+| `openvpn-client` | Coincide con las rutas del túnel, los dominios de DNS dividido y los dominios de búsqueda |
+| `openconnect` | Coincide con las rutas del túnel, los dominios de DNS dividido y los dominios de búsqueda |
+| `masque-client` | Coincide con las rutas anunciadas por el servidor |
+| `masque-server` | Coincide con las direcciones asignadas a los clientes y las rutas anunciadas por los clientes |
 | `ikev2-client` | Coincide con las rutas negociadas y los dominios de DNS dividido |
 | `ikev2-server` | Coincide con las direcciones asignadas a los clientes |
 | `bridge`    | Coincide con todas las direcciones excepto las direcciones locales de la máquina; solo en [precoincidencia](/configuration/shared/pre-match/) |

@@ -18,14 +18,14 @@ Krajnja točka `masque-server` je poslužitelj za IP proxy preko HTTP-a ([RFC 94
   "version": [],
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "tls": {},
   "path": "",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "system": false,
   "name": "",
@@ -66,13 +66,7 @@ Ako je prazno, autentifikacija nije potrebna.
 
 ### users.address
 
-Jedan ili više CIDR prefiksa rezerviranih za ovog korisnika. Svaki prefiks mora biti unutar jedne od mreža tunela navedenih u polju [address](#address). Korisnički prefiksi ne smiju se preklapati.
-
-Poslužitelj dodjeljuje pojedinačne adrese. Za rezervaciju jedne adrese upotrijebite `/32` ili `/128`. Istodobne sesije trebaju zasebne adrese.
-
-Zajednički skup adresa ne uključuje rezervirane prefikse. Poslužitelj ga koristi samo za verzije IP-a koje nisu navedene u polju `users.address` ovog korisnika.
-
-Rezervacijom adresa ne oglašavaju se rute niti se dodjeljuje pristup drugim mrežama.
+Popis IP prefiksa unutar [address](#address) rezerviranih za korisnika.
 
 ### tls
 

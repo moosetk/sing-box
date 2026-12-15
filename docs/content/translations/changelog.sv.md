@@ -231,7 +231,7 @@ Viktiga ändringar sedan 1.13
 * Korrigera odefinierad matchningssemantik för regeluppsättningar **14**
 * Lägg till optimistisk DNS-cache **15**
 * Lägg till tidsgränsalternativ för DNS-förfrågningar **16**
-* Lägg till en DNS-server för mDNS, DNS-regelvillkoret `preferred_by` och regelvillkor för sökdomäner **17**
+* Lägg till en DNS-server för mDNS och DNS-regelvillkoret `preferred_by` **17**
 * Lägg till regelvillkoren `source_mac_address` och `source_hostname` **18**
 * Gör DNS-läget för TUN konfigurerbart och aktivera DNS-kapning för gränssnittet som standard **19**
 * Lägg till nya UDP NAT-alternativ **20**
@@ -353,9 +353,7 @@ Det nya alternativet [`dns.timeout`](/configuration/dns/#timeout) kan åsidosät
 
 Den nya [DNS-servern för mDNS](/configuration/dns/server/mdns/) skickar förfrågningar via multicast i det lokala nätverket. Den [lokala DNS-servern](/configuration/dns/server/local/) som används som standard hanterar även `*.local.` och omvända zoner för länklokala IPv4- och IPv6-adresser. Med det nya alternativet [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain) besvaras förfrågningar om värdnamn med en enda etikett via [grannupplösaren](/configuration/shared/neighbor/).
 
-Det nya DNS-regelvillkoret [`preferred_by`](/configuration/dns/rule/#preferred_by) matchar domäner som de angivna DNS-servrarna betraktar som sina föredragna namn, inklusive sökdomänernas suffix. Servertyperna `hosts`, `local`, `dhcp`, `mdns`, `tailscale` och `resolved` stöds.
-
-De nya DNS-regelvillkoren `domain_label_count` och `search_domain_available` matchar antalet etiketter i det efterfrågade namnet respektive om en DNS-server för närvarande har sökdomäner. Tillsammans med `race` gör de det möjligt att parallellt skicka en fråga om ett okvalificerat namn till en server som kan utöka namnet och till en offentlig namnupplösare och använda det första giltiga svaret.
+Det nya DNS-regelvillkoret [`preferred_by`](/configuration/dns/rule/#preferred_by) matchar domäner som de angivna DNS-servrarna betraktar som sina föredragna namn. Servertyperna `hosts`, `local`, `mdns`, `tailscale`, `openvpn`, `openconnect` och `resolved` stöds.
 
 **18**:
 
@@ -555,8 +553,7 @@ Vi har även förbättrat JSON-redigeraren i de grafiska klienterna på macOS, A
 #### 1.14.0-beta.1
 
 * Korrigera odefinierad matchningssemantik för regeluppsättningar **1**
-* Lägg till regelvillkor för sökdomäner **2**
-* Lägg till stöd för parallell utvärdering av DNS-svar **3**
+* Lägg till stöd för parallell utvärdering av DNS-svar **2**
 * Buggfixar och förbättringar
 
 **1**:
@@ -564,10 +561,6 @@ Vi har även förbättrat JSON-redigeraren i de grafiska klienterna på macOS, A
 Vi har alltid beskrivit matchning av regeluppsättningar som sammanslagen matchning. Det innebär att fälten i regeluppsättningens regler betraktas som en del av den regel som hänvisar till uppsättningen. Den beskrivningen är dock bara intuitiv när uppsättningen innehåller en enda `default`-regel utan `invert`. Sammanslagen matchning är nu begränsad till just det fallet. Alla andra regeluppsättningar som en regel hänvisar till behandlas som ett `other field` och ger träff om någon av reglerna i uppsättningen matchar på egen hand. Det tidigare beteendet i de fall vi har rättat var i praktiken odefinierat, ologiskt och svårt att förstå. Därför anser vi att ändringen bara bryter kompatibiliteten med konfigurationer som fungerade utan att den som skrev dem förstod varför.
 
 **2**:
-
-De nya DNS-regelvillkoren `domain_label_count` och `search_domain_available` matchar antalet etiketter i det efterfrågade namnet respektive om en DNS-server för närvarande har sökdomäner. Tillsammans med `racing` gör de det möjligt att parallellt skicka en fråga om ett okvalificerat namn till en server som kan utöka namnet och till en offentlig namnupplösare och använda det första giltiga svaret. Dessutom matchar [`preferred_by`](/configuration/dns/rule/#preferred_by) nu sökdomänernas suffix och stöder servrar av typerna `local` och `dhcp`.
-
-**3**:
 
 Åtgärden [`evaluate`](/configuration/dns/rule_action/#evaluate) kan nu tilldela varje svar en `tag` så att flera utvärderade svar kan finnas samtidigt och väljas med taggade [`match_response`](/configuration/dns/rule/#match_response)-regler. Med det nya fältet [`race`](/configuration/dns/rule_action/#race) kan svarsberoende regler utvärderas parallellt. Den första regeln som matchar tillämpas och övriga förfrågningar avbryts. Det nya alternativet `speculative` kan starta förfrågningar för `evaluate` och `route` medan reglerna fortfarande utvärderas. Det minskar svarstiden men kan leda till att vissa förfrågningar aldrig används.
 

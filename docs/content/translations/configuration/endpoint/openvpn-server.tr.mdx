@@ -27,16 +27,16 @@ title: OpenVPN Sunucusu
   "remote": "",
   "remote_port": 0,
   "max_clients": 1024,
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "peer_address": "",
   "peer_address_ipv6": "",
   "topology": "subnet",
   "duplicate_cn": false,
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "static_key": [],
@@ -234,15 +234,7 @@ Parola.
 
 <Callout type="info" title="sing-box 1.15.0 sürümünden itibaren" />
 
-Bu kullanıcı için ayrılmış bir veya daha fazla CIDR öneki. Her önek, [address](#address) alanında belirtilen tünel ağlarından birinin içinde olmalıdır. Kullanıcılara ayrılan önekler çakışmamalıdır.
-
-Sunucu adresleri tek tek atar. Tek bir adres ayırmak için `/32` veya `/128` kullanın. Eşzamanlı oturumların her biri için ayrı bir adres gerekir.
-
-Paylaşılan adres havuzu, ayrılmış öneklerin hiçbirini içermez. Sunucu bu havuzu yalnızca kullanıcının `users.address` alanında belirtilmeyen IP sürümleri için kullanır.
-
-Adres ayırmak, rotaları duyurmaz veya diğer ağlara erişim izni vermez.
-
-`net30` kullanıldığında her `/30` bloğunun yalnızca üçüncü adresi istemciye atanabilir. Örneğin `10.8.0.4/30` bloğunda bu adres `10.8.0.6` olur.
+Kullanıcıya ayrılmış, [address](#address) içindeki IP öneklerinin listesi.
 
 ### static_key
 

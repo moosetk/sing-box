@@ -27,16 +27,16 @@ title: Máy chủ OpenVPN
   "remote": "",
   "remote_port": 0,
   "max_clients": 1024,
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "peer_address": "",
   "peer_address_ipv6": "",
   "topology": "subnet",
   "duplicate_cn": false,
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "static_key": [],
@@ -236,15 +236,7 @@ Mật khẩu.
 
 <Callout type="info" title="Kể từ sing-box 1.15.0" />
 
-Một hoặc nhiều tiền tố CIDR dành riêng cho người dùng này. Mỗi tiền tố phải nằm trong một mạng đường hầm được chỉ định ở [address](#address). Các tiền tố dành riêng cho người dùng không được chồng lấn.
-
-Máy chủ cấp từng địa chỉ riêng lẻ. Để dành riêng một địa chỉ, hãy dùng `/32` hoặc `/128`. Mỗi phiên hoạt động đồng thời cần một địa chỉ riêng.
-
-Vùng địa chỉ dùng chung không bao gồm các tiền tố đã dành riêng. Máy chủ chỉ dùng vùng này cho những phiên bản IP không được chỉ định trong `users.address` của người dùng này.
-
-Việc dành riêng địa chỉ không quảng bá tuyến hay cấp quyền truy cập vào các mạng khác.
-
-Khi dùng `net30`, máy chủ chỉ có thể cấp địa chỉ thứ ba trong mỗi khối `/30` cho ứng dụng khách. Ví dụ, trong khối `10.8.0.4/30`, địa chỉ đó là `10.8.0.6`.
+Danh sách các tiền tố IP trong [address](#address) được dành riêng cho người dùng.
 
 ### static_key
 
