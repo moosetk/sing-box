@@ -231,7 +231,7 @@ Važne promjene od verzije 1.13
 * Ispravljeno je nedefinirano ponašanje pri provjeri podudaranja sa skupom pravila **14**
 * Dodana je optimistična DNS predmemorija **15**
 * Dodane su opcije za vremensko ograničenje DNS upita **16**
-* Dodani su mDNS poslužitelj, stavka DNS pravila `preferred_by` i stavke pravila za domene pretraživanja **17**
+* Dodani su mDNS poslužitelj i stavka DNS pravila `preferred_by` **17**
 * Dodane su stavke pravila `source_mac_address` i `source_hostname` **18**
 * Omogućena je prilagodba DNS načina rada TUN-a, a DNS promet sučelja sada se prema zadanim postavkama preusmjerava **19**
 * Dodane su nove opcije za UDP NAT **20**
@@ -353,9 +353,7 @@ Dodana je opcija [`dns.timeout`](/configuration/dns/#timeout) čiju vrijednost m
 
 Novi [mDNS poslužitelj](/configuration/dns/server/mdns/) šalje upite višesmjernim prijenosom na lokalnoj mreži. Zadani [lokalni DNS poslužitelj](/configuration/dns/server/local/) razrješava i `*.local.` te obrnute zone lokalnih adresa veze za IPv4 i IPv6. Nova opcija [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain) za imena računala s jednom oznakom vraća odgovore [razrješivača susjeda](/configuration/shared/neighbor/).
 
-Nova stavka DNS pravila [`preferred_by`](/configuration/dns/rule/#preferred_by) provjerava smatra li neki od navedenih DNS poslužitelja domenu jednim od svojih preferiranih imena, uključujući sufikse domena pretraživanja. Podržane su vrste poslužitelja `hosts`, `local`, `dhcp`, `mdns`, `tailscale` i `resolved`.
-
-Nove stavke DNS pravila `domain_label_count` i `search_domain_available` provjeravaju broj oznaka u imenu iz upita i ima li DNS poslužitelj trenutačno domene pretraživanja. U kombinaciji s opcijom `race` omogućuju istodobno slanje upita za nepotpuna imena poslužitelju koji ih može proširiti i javnom razrješivaču kako bi se iskoristio prvi odgovor.
+Nova stavka DNS pravila [`preferred_by`](/configuration/dns/rule/#preferred_by) provjerava smatra li neki od navedenih DNS poslužitelja domenu jednim od svojih preferiranih imena. Podržane su vrste poslužitelja `hosts`, `local`, `mdns`, `tailscale`, `openvpn`, `openconnect` i `resolved`.
 
 **18**:
 
@@ -555,8 +553,7 @@ Poboljšali smo i rad s uređivačem JSON-a u grafičkim klijentima za macOS, An
 #### 1.14.0-beta.1
 
 * Ispravljeno je nedefinirano ponašanje pri provjeri podudaranja sa skupom pravila **1**
-* Dodane su stavke pravila za domene pretraživanja **2**
-* Dodana je podrška za paralelnu procjenu DNS odgovora **3**
+* Dodana je podrška za paralelnu procjenu DNS odgovora **2**
 * Ispravci i poboljšanja
 
 **1**:
@@ -564,10 +561,6 @@ Poboljšali smo i rad s uređivačem JSON-a u grafičkim klijentima za macOS, An
 Provjera podudaranja sa skupom pravila oduvijek se opisivala kao objedinjena provjera. Pritom se polja pravila iz skupa smatraju dijelom pravila koje se na taj skup poziva. Takav je opis intuitivan samo kada skup sadrži jedno pravilo vrste `default` bez opcije `invert`. Objedinjena provjera sada je ograničena upravo na taj slučaj. Svaki drugi skup na koji se pravilo poziva provjerava se kao `other field`, što znači da je dovoljno da bilo koje pravilo iz skupa samostalno zadovolji uvjete. Budući da je prijašnje ponašanje u ispravljenim slučajevima bilo praktički nedefinirano, neintuitivno i teško razumljivo, ovu promjenu ne smatramo nekompatibilnom s prethodnim verzijama, osim za konfiguracije koje su radile iako njihovi autori nisu razumjeli zašto.
 
 **2**:
-
-Nove stavke DNS pravila `domain_label_count` i `search_domain_available` provjeravaju broj oznaka u imenu iz upita i ima li DNS poslužitelj trenutačno domene pretraživanja. U kombinaciji s opcijom `racing` omogućuju istodobno slanje upita za nepotpuna imena poslužitelju koji ih može proširiti i javnom razrješivaču kako bi se iskoristio prvi odgovor. Osim toga, [`preferred_by`](/configuration/dns/rule/#preferred_by) sada provjerava sufikse domena pretraživanja i podržava poslužitelje vrsta `local` i `dhcp`.
-
-**3**:
 
 Radnja [`evaluate`](/configuration/dns/rule_action/#evaluate) sada može svakom odgovoru dodijeliti oznaku `tag` kako bi se istodobno moglo čuvati više procijenjenih odgovora i birati među njima pomoću označenih pravila [`match_response`](/configuration/dns/rule/#match_response). Novo polje [`race`](/configuration/dns/rule_action/#race) omogućuje paralelno nadmetanje pravila koja ovise o odgovoru. Primjenjuje se prvo pravilo koje zadovolji uvjete, a preostali se upiti otkazuju. Nova opcija `speculative` može pokrenuti upite `evaluate` i `route` dok nadmetanje pravila još traje, što smanjuje kašnjenje, ali može dovesti do suvišnih upita.
 

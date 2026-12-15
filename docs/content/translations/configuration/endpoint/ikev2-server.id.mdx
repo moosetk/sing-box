@@ -27,9 +27,9 @@ Endpoint `ikev2-server` adalah server IKEv2/IPsec ([RFC 7296](https://datatracke
   "pre_shared_key": "",
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "client_certificate": [],
@@ -44,7 +44,7 @@ Endpoint `ikev2-server` adalah server IKEv2/IPsec ([RFC 7296](https://datatracke
   "dpd_interval": "2m",
   "ike_lifetime": "4h",
   "child_lifetime": "2h",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "dns": [],
   "split_dns_domains": [],
@@ -151,13 +151,7 @@ Memerlukan sertifikat server.
 
 ### users.address
 
-Satu atau beberapa prefiks CIDR yang dicadangkan untuk pengguna ini. Setiap prefiks harus berada di dalam salah satu jaringan terowongan yang ditentukan di [address](#address). Prefiks pengguna tidak boleh tumpang tindih.
-
-Server mengalokasikan alamat satu per satu. Gunakan `/32` atau `/128` untuk mencadangkan satu alamat. Sesi yang berjalan bersamaan memerlukan alamat yang berbeda.
-
-Kumpulan alamat bersama tidak mencakup prefiks yang dicadangkan. Server hanya menggunakannya untuk versi IP yang tidak tercantum dalam `users.address` pengguna ini.
-
-Mencadangkan alamat tidak mengumumkan rute atau memberikan akses ke jaringan lain.
+Daftar prefiks IP dalam [address](#address) yang dicadangkan untuk pengguna.
 
 ### client_certificate
 

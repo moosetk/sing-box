@@ -27,16 +27,16 @@ title: OpenVPN 伺服器
   "remote": "",
   "remote_port": 0,
   "max_clients": 1024,
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "peer_address": "",
   "peer_address_ipv6": "",
   "topology": "subnet",
   "duplicate_cn": false,
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "static_key": [],
@@ -234,15 +234,7 @@ OpenVPN 用戶名稱/密碼用戶列表。
 
 <Callout type="info" title="自 sing-box 1.15.0 起" />
 
-為此用戶預留的一個或多個 CIDR 前綴。每個前綴都必須位於 [address](#address) 指定的其中一個隧道網絡內。所有用戶的預留前綴均不得重疊。
-
-伺服器會逐一分配地址。如要預留單一地址，請使用 `/32` 或 `/128`。同時連線的每個會話都需要獨立的地址。
-
-共用地址池不包括任何預留前綴。只有當此用戶的 `users.address` 未指定某個 IP 版本的前綴時，伺服器才會從共用地址池分配該版本的地址。
-
-預留地址不會通告路由，也不會授予存取其他網絡的權限。
-
-使用 `net30` 時，每個 `/30` 地址區塊中只有第三個地址可分配給用戶端，例如 `10.8.0.4/30` 中的 `10.8.0.6`。
+為該用戶預留的 [address](#address) 範圍內 IP 前綴列表。
 
 ### static_key
 

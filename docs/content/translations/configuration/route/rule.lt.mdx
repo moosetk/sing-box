@@ -261,8 +261,6 @@ Jei tuščia – neribojama.
 
 Tikrinama, ar sutampa autentifikuoto naudotojo vardas. Daugiau informacijos pateikiama kiekvieno įeinančiojo ryšio apraše.
 
-Kai srautą maršrutizuoja sing-box, `auth_user` tikrina, ar sutampa `masque-server` (HTTP), `ikev2-server` (EAP-MSCHAPv2) ir `openvpn-server` (TLS su naudotojo vardu ir slaptažodžiu) lauko `users.username` reikšmė.
-
 #### protocol
 
 Atpažintas protokolas; išsamiau žr. [Protokolų atpažinimas](/configuration/route/sniff/).
@@ -510,6 +508,10 @@ Atitikti nurodytų išeinančiųjų ryšių pageidaujamus maršrutus.
 |----------------|----------------------------------------------------------------------------------------------------|
 | `tailscale`    | Atitinka MagicDNS domenus ir partnerių leidžiamus IP                                               |
 | `wireguard`    | Atitinka partnerių leidžiamus IP                                                                   |
+| `openvpn-client` | Atitinka tunelio maršrutus, padalyto DNS domenus ir paieškos domenus |
+| `openconnect` | Atitinka tunelio maršrutus, padalyto DNS domenus ir paieškos domenus |
+| `masque-client` | Atitinka serverio skelbiamus maršrutus |
+| `masque-server` | Atitinka klientams priskirtus adresus ir klientų skelbiamus maršrutus |
 | `ikev2-client` | Atitinka suderintus maršrutus ir padalyto DNS domenus                                              |
 | `ikev2-server` | Atitinka klientams priskirtus adresus                                                              |
 | `bridge`       | Atitinka visus adresus, išskyrus vietinius kompiuterio adresus, tik [išankstiniame atitikime](/configuration/shared/pre-match/) |

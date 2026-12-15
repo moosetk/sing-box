@@ -27,9 +27,9 @@ L’endpoint `ikev2-server` è un server IKEv2/IPsec ([RFC 7296](https://datatra
   "pre_shared_key": "",
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "client_certificate": [],
@@ -44,7 +44,7 @@ L’endpoint `ikev2-server` è un server IKEv2/IPsec ([RFC 7296](https://datatra
   "dpd_interval": "2m",
   "ike_lifetime": "4h",
   "child_lifetime": "2h",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "dns": [],
   "split_dns_domains": [],
@@ -151,13 +151,7 @@ Richiede un certificato del server.
 
 ### users.address
 
-Uno o più prefissi CIDR riservati a questo utente. Ogni prefisso deve rientrare in una delle reti del tunnel specificate in [address](#address). I prefissi degli utenti non devono sovrapporsi.
-
-Il server assegna singoli indirizzi. Usa `/32` o `/128` per riservare un solo indirizzo. Le sessioni simultanee richiedono indirizzi distinti.
-
-Il pool condiviso esclude tutti i prefissi riservati. Il server lo usa solo per le versioni IP non specificate in `users.address` per questo utente.
-
-La prenotazione di indirizzi non comporta l'annuncio di rotte né concede l'accesso ad altre reti.
+Elenco dei prefissi IP all’interno di [address](#address) riservati all’utente.
 
 ### client_certificate
 

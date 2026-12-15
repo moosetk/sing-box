@@ -231,7 +231,7 @@ Najważniejsze zmiany od wersji 1.13
 * Uściślono dotychczas niezdefiniowane zasady dopasowywania zestawów reguł **14**
 * Dodano optymistyczną pamięć podręczną DNS **15**
 * Dodano opcje limitu czasu zapytań DNS **16**
-* Dodano serwer DNS typu mDNS, element reguł DNS `preferred_by` i elementy reguł dotyczące domen wyszukiwania **17**
+* Dodano serwer DNS typu mDNS i element reguł DNS `preferred_by` **17**
 * Dodano elementy reguł `source_mac_address` i `source_hostname` **18**
 * Umożliwiono wybór trybu DNS w TUN i domyślnie włączono przechwytywanie zapytań do serwera DNS interfejsu **19**
 * Dodano nowe opcje NAT dla UDP **20**
@@ -353,9 +353,7 @@ Dodano opcję [`dns.timeout`](/configuration/dns/#timeout), którą można nadpi
 
 Nowy [serwer DNS typu mDNS](/configuration/dns/server/mdns/) wysyła zapytania w sieci lokalnej za pomocą transmisji grupowej. Domyślny [lokalny serwer DNS](/configuration/dns/server/local/) obsługuje też nazwy `*.local.` i strefy odwrotne lokalnych adresów łącza IPv4/IPv6. Nowa opcja [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain) umożliwia odpowiadanie na zapytania o jednoetykietowe nazwy hostów na podstawie danych z [mechanizmu rozpoznawania sąsiadów](/configuration/shared/neighbor/).
 
-Nowy element reguł DNS [`preferred_by`](/configuration/dns/rule/#preferred_by) dopasowuje domeny, które wskazane serwery DNS uznają za preferowane, w tym sufiksy domen wyszukiwania. Obsługiwane typy serwerów to `hosts`, `local`, `dhcp`, `mdns`, `tailscale` i `resolved`.
-
-Nowe elementy reguł DNS `domain_label_count` i `search_domain_available` sprawdzają liczbę etykiet w nazwie z zapytania oraz to, czy serwer DNS ma obecnie domeny wyszukiwania. W połączeniu z `race` umożliwiają równoległe wysłanie zapytania o nazwę niekwalifikowaną do serwera, który może ją rozwinąć, i do publicznego serwera DNS.
+Nowy element reguł DNS [`preferred_by`](/configuration/dns/rule/#preferred_by) dopasowuje domeny, które wskazane serwery DNS uznają za preferowane. Obsługiwane typy serwerów to `hosts`, `local`, `mdns`, `tailscale`, `openvpn`, `openconnect` i `resolved`.
 
 **18**:
 
@@ -555,8 +553,7 @@ Ulepszyliśmy też edytor JSON w klientach graficznych dla systemów macOS, Andr
 #### 1.14.0-beta.1
 
 * Uściślono dotychczas niezdefiniowane zasady dopasowywania zestawów reguł **1**
-* Dodano elementy reguł dotyczące domen wyszukiwania **2**
-* Dodano obsługę równoległej oceny odpowiedzi DNS **3**
+* Dodano obsługę równoległej oceny odpowiedzi DNS **2**
 * Poprawki i ulepszenia
 
 **1**:
@@ -564,10 +561,6 @@ Ulepszyliśmy też edytor JSON w klientach graficznych dla systemów macOS, Andr
 Dopasowywanie zestawów reguł opisywaliśmy zawsze jako dopasowywanie po scaleniu, w którym pola reguł z zestawu traktuje się jako część reguły odwołującej się do tego zestawu. Opis ten jest jednak intuicyjny tylko wtedy, gdy zestaw zawiera jedną regułę `default` bez `invert`. Dopasowywanie po scaleniu ograniczono właśnie do tego przypadku. Każdy inny wskazany zestaw reguł jest traktowany jako `other field` i pasuje, gdy dowolna z jego reguł pasuje samodzielnie. W zmienionych przypadkach dotychczasowe zachowanie było w praktyce niezdefiniowane, nieintuicyjne i trudne do zrozumienia. Dlatego nie uważamy tej zmiany za naruszającą zgodność, z wyjątkiem konfiguracji, które działały, choć ich autorzy nie wiedzieli dlaczego.
 
 **2**:
-
-Nowe elementy reguł DNS `domain_label_count` i `search_domain_available` sprawdzają liczbę etykiet w nazwie z zapytania oraz to, czy serwer DNS ma obecnie domeny wyszukiwania. W połączeniu z `racing` umożliwiają równoległe wysłanie zapytania o nazwę niekwalifikowaną do serwera, który może ją rozwinąć, i do publicznego serwera DNS. Ponadto [`preferred_by`](/configuration/dns/rule/#preferred_by) dopasowuje teraz sufiksy domen wyszukiwania i obsługuje serwery `local` i `dhcp`.
-
-**3**:
 
 Akcja [`evaluate`](/configuration/dns/rule_action/#evaluate) może teraz przypisać każdej odpowiedzi `tag`, dzięki czemu można zachować kilka ocenionych odpowiedzi i wybierać je za pomocą reguł [`match_response`](/configuration/dns/rule/#match_response) z tagami. Nowe pole [`race`](/configuration/dns/rule_action/#race) pozwala równolegle sprawdzać reguły zależne od odpowiedzi. Obowiązuje pierwsza pasująca reguła, a pozostałe zapytania są anulowane. Nowa opcja `speculative` pozwala rozpocząć zapytania `evaluate` i `route` jeszcze przed rozstrzygnięciem rywalizacji reguł. Skraca to czas oczekiwania kosztem wysyłania zapytań, których wyniki mogą nie zostać wykorzystane.
 

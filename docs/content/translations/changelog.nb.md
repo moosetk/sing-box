@@ -231,7 +231,7 @@ Viktige endringer siden 1.13
 * Avklart hvordan regelsett matches i tilfeller der virkemåten var udefinert **14**
 * Lagt til optimistisk DNS-hurtigbuffer **15**
 * Lagt til alternativer for tidsavbrudd ved DNS-spørringer **16**
-* Lagt til en DNS-server for mDNS, DNS-regelelementet `preferred_by` og regelelementer for søkedomener **17**
+* Lagt til en DNS-server for mDNS og DNS-regelelementet `preferred_by` **17**
 * Lagt til regelelementene `source_mac_address` og `source_hostname` **18**
 * TUN har nå en konfigurerbar DNS-modus og fanger som standard opp DNS-trafikken på grensesnittet **19**
 * Lagt til nye alternativer for UDP-NAT **20**
@@ -353,9 +353,7 @@ Lagt til [`dns.timeout`](/configuration/dns/#timeout), som kan overstyres for hv
 
 Den nye [DNS-serveren for mDNS](/configuration/dns/server/mdns/) sender spørringer via multikasting på lokalnettet. Den [lokale DNS-serveren](/configuration/dns/server/local/) som brukes som standard, håndterer også oppslag for `*.local.` og omvendte oppslag for link-lokale IPv4- og IPv6-adresser. Med det nye alternativet [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain) besvares oppslag for vertsnavn med én etikett via [naboresolveren](/configuration/shared/neighbor/).
 
-Det nye DNS-regelelementet [`preferred_by`](/configuration/dns/rule/#preferred_by) matcher domener som de oppførte DNS-serverne foretrekker å slå opp, inkludert suffikser for søkedomener. Servertypene `hosts`, `local`, `dhcp`, `mdns`, `tailscale` og `resolved` støttes.
-
-De nye DNS-regelelementene `domain_label_count` og `search_domain_available` sjekker henholdsvis antall etiketter i navnet som slås opp, og om en DNS-server har søkedomener for øyeblikket. Med `race` kan du la en server som kan utvide ufullstendige navn, konkurrere med en offentlig resolver om å besvare slike oppslag først.
+Det nye DNS-regelelementet [`preferred_by`](/configuration/dns/rule/#preferred_by) matcher domener som de oppførte DNS-serverne foretrekker å slå opp. Servertypene `hosts`, `local`, `mdns`, `tailscale`, `openvpn`, `openconnect` og `resolved` støttes.
 
 **18**:
 
@@ -555,8 +553,7 @@ Vi har også forbedret JSON-redigereren i de grafiske klientene for macOS, Andro
 #### 1.14.0-beta.1
 
 * Avklart hvordan regelsett matches i tilfeller der virkemåten var udefinert **1**
-* Lagt til regelelementer for søkedomener **2**
-* Lagt til støtte for parallell evaluering av DNS-svar **3**
+* Lagt til støtte for parallell evaluering av DNS-svar **2**
 * Rettelser og forbedringer
 
 **1**:
@@ -564,10 +561,6 @@ Vi har også forbedret JSON-redigereren i de grafiske klientene for macOS, Andro
 Matching av regelsett har alltid vært beskrevet som en sammenslåing der feltene i regelsettets regler inngår i regelen som henviser til settet. Dette er bare intuitivt når regelsettet inneholder én enkelt `default`-regel uten `invert`. Sammenslåing er nå begrenset til akkurat dette tilfellet. Alle andre regelsett behandles som et `other field` som gir treff når minst én av reglene i settet gir treff på egen hånd. Den tidligere virkemåten i tilfellene vi har rettet, var i praksis udefinert, ulogisk og vanskelig å forstå. Vi anser derfor endringen som bakoverkompatibel, med unntak av konfigurasjoner som fungerte uten at den som skrev dem, forsto hvorfor.
 
 **2**:
-
-De nye DNS-regelelementene `domain_label_count` og `search_domain_available` sjekker henholdsvis antall etiketter i navnet som slås opp, og om en DNS-server har søkedomener for øyeblikket. Med `racing` kan du la en server som kan utvide ufullstendige navn, konkurrere med en offentlig resolver om å besvare slike oppslag først. I tillegg matcher [`preferred_by`](/configuration/dns/rule/#preferred_by) nå suffikser for søkedomener og støtter servere av typene `local` og `dhcp`.
-
-**3**:
 
 Handlingen [`evaluate`](/configuration/dns/rule_action/#evaluate) kan nå tilordne hvert svar en `tag` slik at flere evaluerte svar kan være tilgjengelige samtidig og velges med taggede [`match_response`](/configuration/dns/rule/#match_response)-regler. Med det nye feltet [`race`](/configuration/dns/rule_action/#race) kan regler som avhenger av svar, konkurrere parallelt. Den første regelen som matcher, trer i kraft, og de resterende spørringene avbrytes. Det nye alternativet `speculative` kan starte `evaluate`- og `route`-spørringer mens reglene fortsatt venter på svar. Dette reduserer ventetiden, men kan føre til at enkelte spørringer blir overflødige.
 

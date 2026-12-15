@@ -231,7 +231,7 @@ Tärkeimmät muutokset version 1.13 jälkeen
 * Täsmennetty sääntöjoukkojen aiemmin määrittelemättömiä täsmäytyssääntöjä **14**
 * Lisätty optimistinen DNS-välimuisti **15**
 * Lisätty DNS-kyselyjen aikakatkaisuasetukset **16**
-* Lisätty mDNS-nimipalvelin, DNS-sääntöehto `preferred_by` ja hakutoimialueiden sääntöehdot **17**
+* Lisätty mDNS-nimipalvelin ja DNS-sääntöehto `preferred_by` **17**
 * Lisätty sääntöehdot `source_mac_address` ja `source_hostname` **18**
 * TUNin DNS-tilaa voi nyt mukauttaa, ja liitännän DNS-kyselyt ohjataan oletuksena sing-boxille **19**
 * Lisätty uusia UDP:n NAT-asetuksia **20**
@@ -353,9 +353,7 @@ Lisätty asetus [`dns.timeout`](/configuration/dns/#timeout), jonka voi ohittaa 
 
 Uusi [mDNS-nimipalvelin](/configuration/dns/server/mdns/) lähettää kyselyt lähiverkkoon ryhmälähetyksinä. Oletuksena käytettävä [paikallinen DNS-palvelin](/configuration/dns/server/local/) selvittää myös `*.local.`-nimet sekä IPv4:n ja IPv6:n linkkipaikallisten osoitteiden käänteisnimet. Uudella [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain)-asetuksella yksiosaisia laitenimiä koskeviin kyselyihin vastataan [naapuritietojen](/configuration/shared/neighbor/) perusteella.
 
-Uusi DNS-sääntöehto [`preferred_by`](/configuration/dns/rule/#preferred_by) täsmää verkkotunnuksiin, joita luetellut DNS-palvelimet pitävät ensisijaisina niminään. Näihin kuuluvat myös hakutoimialueiden päätteet. Tuetut palvelintyypit ovat `hosts`, `local`, `dhcp`, `mdns`, `tailscale` ja `resolved`.
-
-Uusilla DNS-sääntöehdoilla `domain_label_count` ja `search_domain_available` voi tarkistaa kysytyn nimen osien lukumäärän ja sen, onko DNS-palvelimella parhaillaan hakutoimialueita. Kun ehtoja käytetään `race`-asetuksen kanssa, epätäydellistä nimeä voi kysyä samanaikaisesti sekä nimeä täydentävältä palvelimelta että julkiselta nimipalvelimelta.
+Uusi DNS-sääntöehto [`preferred_by`](/configuration/dns/rule/#preferred_by) täsmää verkkotunnuksiin, joita luetellut DNS-palvelimet pitävät ensisijaisina niminään. Tuetut palvelintyypit ovat `hosts`, `local`, `mdns`, `tailscale`, `openvpn`, `openconnect` ja `resolved`.
 
 **18**:
 
@@ -555,8 +553,7 @@ Olemme myös parantaneet JSON-editorin käytettävyyttä macOS:n, Androidin, Win
 #### 1.14.0-beta.1
 
 * Täsmennetty sääntöjoukkojen aiemmin määrittelemättömiä täsmäytyssääntöjä **1**
-* Lisätty hakutoimialueiden sääntöehdot **2**
-* Lisätty DNS-vastausten rinnakkainen arviointi **3**
+* Lisätty DNS-vastausten rinnakkainen arviointi **2**
 * Korjauksia ja parannuksia
 
 **1**:
@@ -564,10 +561,6 @@ Olemme myös parantaneet JSON-editorin käytettävyyttä macOS:n, Androidin, Win
 Sääntöjoukkojen täsmäytystä on aina kuvattu yhdistetyksi täsmäytykseksi, jossa joukon sääntöjen kenttien katsotaan kuuluvan joukkoon viittaavaan sääntöön. Kuvaus on kuitenkin selkeä vain silloin, kun joukossa on yksi `default`-sääntö ilman `invert`-asetusta. Yhdistettyä täsmäytystä käytetään nyt vain tässä tapauksessa. Kaikki muut viitatut sääntöjoukot käsitellään kuten `other field`, jolloin riittää, että jokin joukon säännöistä täsmää yksinään. Korjatuissa tapauksissa aiempi toiminta oli käytännössä määrittelemätöntä, odotusten vastaista ja vaikeasti ymmärrettävää. Emme siksi pidä muutosta yhteensopivuutta rikkovana, paitsi jos määritys toimi ilman, että sen tekijä ymmärsi syytä.
 
 **2**:
-
-Uusilla DNS-sääntöehdoilla `domain_label_count` ja `search_domain_available` voi tarkistaa kysytyn nimen osien lukumäärän ja sen, onko DNS-palvelimella parhaillaan hakutoimialueita. Kun ehtoja käytetään `racing`-asetuksen kanssa, epätäydellistä nimeä voi kysyä samanaikaisesti sekä nimeä täydentävältä palvelimelta että julkiselta nimipalvelimelta. Lisäksi [`preferred_by`](/configuration/dns/rule/#preferred_by) täsmää nyt hakutoimialueiden päätteisiin ja tukee palvelintyyppejä `local` ja `dhcp`.
-
-**3**:
 
 Toiminto [`evaluate`](/configuration/dns/rule_action/#evaluate) voi nyt antaa kullekin vastaukselle `tag`-tunnisteen. Näin useita arvioituja vastauksia voidaan säilyttää yhtä aikaa ja niistä voidaan valita haluttu tunnisteellisten [`match_response`](/configuration/dns/rule/#match_response)-sääntöjen avulla. Uusi [`race`](/configuration/dns/rule_action/#race)-kenttä mahdollistaa vastauksesta riippuvien sääntöjen rinnakkaisen tarkistuksen. Ensimmäinen täsmäävä sääntö tulee voimaan, ja loput kyselyt perutaan. Uudella asetuksella `speculative` voidaan aloittaa `evaluate`- ja `route`-kyselyt jo ennen kuin rinnakkaisten sääntöjen tulokset ovat selvillä. Tämä lyhentää viivettä, mutta osa kyselyistä voi jäädä hyödyntämättä.
 

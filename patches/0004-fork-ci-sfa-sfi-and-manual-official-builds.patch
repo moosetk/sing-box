@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
-index 0c228e0ef..d06296c15 100644
+index 8b3362b0a..daea0b31d 100644
 --- a/.github/workflows/build.yml
 +++ b/.github/workflows/build.yml
 @@ -30,11 +30,6 @@ on:
@@ -54,15 +54,23 @@ index 0c228e0ef..d06296c15 100644
    publish_android:
      name: Publish Android
      if: github.event_name == 'workflow_dispatch' && inputs.build == 'publish-android' && (github.ref == 'refs/heads/stable' || github.ref == 'refs/heads/testing')
-@@ -1074,6 +1074,7 @@ jobs:
-         with:
-           name: binary-windows-client-${{ matrix.desktop_arch }}
-           path: 'dist'
+@@ -1014,6 +1014,7 @@ jobs:
+           path: clients/windows
+           compression-level: 0
+           if-no-files-found: error
++          retention-days: 1
+   build_windows_client:
+     name: Build Windows client (${{ matrix.arch }})
+     runs-on: windows-2025-vs2026
+@@ -1062,6 +1063,7 @@ jobs:
+           name: binary-windows-client-${{ matrix.arch }}
+           path: clients/windows/build/SFW-${{ needs.calculate_version.outputs.version }}-${{ matrix.arch }}.exe
+           if-no-files-found: error
 +          retention-days: 1
    build_linux_client:
      name: Build Linux client (${{ matrix.desktop_arch }})
      if: (github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Linux') && github.ref != 'refs/heads/oldstable'
-@@ -1246,6 +1247,7 @@ jobs:
+@@ -1234,6 +1236,7 @@ jobs:
          with:
            name: binary-linux-client-${{ matrix.desktop_arch }}
            path: 'dist'
@@ -70,7 +78,7 @@ index 0c228e0ef..d06296c15 100644
    build_apple_library:
      name: Build Apple library (${{ matrix.platform }})
      runs-on: ${{ matrix.build && 'xcode-27' || 'ubuntu-latest' }}
-@@ -1307,6 +1309,7 @@ jobs:
+@@ -1295,6 +1298,7 @@ jobs:
            path: dist/Libbox
            compression-level: 1
            if-no-files-found: error
@@ -78,7 +86,7 @@ index 0c228e0ef..d06296c15 100644
    build_apple:
      name: Build Apple release clients
      runs-on: ${{ matrix.if && 'xcode-27' || 'ubuntu-latest' }}
-@@ -1622,6 +1625,7 @@ jobs:
+@@ -1610,6 +1614,7 @@ jobs:
          with:
            name: binary-apple-${{ matrix.type }}${{ matrix.variant && format('-{0}', matrix.variant) || '' }}
            path: 'dist'
@@ -124,10 +132,10 @@ index ae1903a64..f31e47212 100644
      runs-on: ubuntu-latest
 diff --git a/.github/workflows/sfa-zerotier.yml b/.github/workflows/sfa-zerotier.yml
 new file mode 100644
-index 000000000..29418bd4d
+index 000000000..020b17bc7
 --- /dev/null
 +++ b/.github/workflows/sfa-zerotier.yml
-@@ -0,0 +1,199 @@
+@@ -0,0 +1,205 @@
 +name: SFA (ZeroTier)
 +
 +# Signed sing-box for Android, armeabi-v7a and arm64-v8a only.
@@ -178,16 +186,22 @@ index 000000000..29418bd4d
 +          distribution: temurin
 +          java-version: "17"
 +
++      - name: Setup Android NDK
++        id: setup-ndk
++        uses: nttld/setup-ndk@v1
++        with:
++          ndk-version: r28
++
 +      - name: Setup Android SDK
 +        uses: android-actions/setup-android@v3
 +        with:
 +          packages: ""
 +
-+      - name: Install NDK and platform packages
++      - name: Install platform packages
 +        run: |
 +          set -euo pipefail
 +          yes | sdkmanager --licenses >/dev/null || true
-+          sdkmanager --install "ndk;28.0.13004108" "platform-tools"
++          sdkmanager --install "platform-tools"
 +          # compileSdk 37 may not be on the public SDK channel yet; Gradle can
 +          # download platforms after licenses are accepted.
 +          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" || true
@@ -217,7 +231,7 @@ index 000000000..29418bd4d
 +      - name: Build libbox (armeabi-v7a, arm64-v8a)
 +        working-directory: sing-box
 +        env:
-+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.0.13004108
++          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
 +          GOTOOLCHAIN: local
 +        run: |
 +          set -euo pipefail
@@ -330,10 +344,10 @@ index 000000000..29418bd4d
 \ No newline at end of file
 diff --git a/.github/workflows/sfi-zerotier-deb.yml b/.github/workflows/sfi-zerotier-deb.yml
 new file mode 100644
-index 000000000..ca9905aa0
+index 000000000..8e2bab630
 --- /dev/null
 +++ b/.github/workflows/sfi-zerotier-deb.yml
-@@ -0,0 +1,133 @@
+@@ -0,0 +1,175 @@
 +name: SFI jailbreak deb (ZeroTier)
 +
 +# sing-box for iOS as a rootless Procursus-style .deb (iphoneos-arm64 only).
@@ -405,9 +419,51 @@ index 000000000..ca9905aa0
 +          rm -rf ../sing-box-for-apple/Frameworks/Libbox
 +          cp -R dist/Libbox ../sing-box-for-apple/Frameworks/Libbox
 +
++      # Xcode's SwiftPM workspace integration can crash during package resolution
++      # (NSInvalidArgumentException in IDESPMWorkspaceDelegate, exit 134). Resolve
++      # dependencies first and retry the crash a few times; real build failures
++      # still fail immediately.
++      - name: Resolve Swift packages
++        working-directory: sing-box-for-apple
++        run: |-
++          set -uo pipefail
++          for attempt in 1 2 3 4; do
++            if xcodebuild -resolvePackageDependencies \
++              -skipMacroValidation \
++              -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
++              -project sing-box.xcodeproj -scheme SFI > resolve.log 2>&1; then
++              echo "package resolution ok (attempt $attempt)"
++              exit 0
++            fi
++            if grep -q 'INTERNAL ERROR: Uncaught exception' resolve.log; then
++              echo "xcodebuild crashed during package resolution (attempt $attempt); retrying"
++              continue
++            fi
++            cat resolve.log
++            exit 1
++          done
++          cat resolve.log
++          exit 1
++
 +      - name: Package iphoneos-arm64 deb
 +        working-directory: sing-box-for-apple
-+        run: bash Jailbreak/package.sh
++        env:
++          XCODEBUILD_CLONED_SOURCE_PACKAGES_DIR_PATH: ${{ runner.temp }}/SourcePackages
++        run: |-
++          set -uo pipefail
++          for attempt in 1 2 3 4; do
++            bash Jailbreak/package.sh 2>&1 | tee package.log
++            rc=${PIPESTATUS[0]}
++            if [ "$rc" -eq 0 ]; then
++              exit 0
++            fi
++            if grep -q 'INTERNAL ERROR: Uncaught exception' package.log && ! find build/jailbreak -name '*.deb' | grep -q .; then
++              echo "xcodebuild crashed during package resolution (attempt $attempt); retrying"
++              continue
++            fi
++            exit "$rc"
++          done
++          exit 1
 +
 +      - name: Collect deb
 +        run: |

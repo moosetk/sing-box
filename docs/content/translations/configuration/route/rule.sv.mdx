@@ -261,8 +261,6 @@ Inte begränsat om fältet är tomt.
 
 Matchar den autentiserade användarens användarnamn. Se respektive inbound för mer information.
 
-För trafik som dirigeras av sing-box matchar `auth_user` värdet i `users.username` för `masque-server` (HTTP), `ikev2-server` (EAP-MSCHAPv2) och `openvpn-server` (TLS med användarnamn och lösenord).
-
 #### protocol
 
 Avlyssnat protokoll, se [Protokollavlyssning](/configuration/route/sniff/) för mer information.
@@ -510,6 +508,10 @@ Matcha föredragna rutter för angivna outbounds.
 |-------------|----------------------------------------------------|
 | `tailscale` | Matcha MagicDNS-domäner och peers tillåtna IP-adresser |
 | `wireguard` | Matcha peers tillåtna IP-adresser |
+| `openvpn-client` | Matcha tunnelrutter, split DNS-domäner och sökdomäner |
+| `openconnect` | Matcha tunnelrutter, split DNS-domäner och sökdomäner |
+| `masque-client` | Matcha rutter som annonseras av servern |
+| `masque-server` | Matcha adresser som tilldelats klienter och rutter som annonseras av klienter |
 | `ikev2-client` | Matcha förhandlade rutter och split DNS-domäner |
 | `ikev2-server` | Matcha adresser som tilldelats klienter |
 | `bridge` | Matcha alla adresser utom datorns lokala adresser, endast vid [förhandsmatchning](/configuration/shared/pre-match/) |

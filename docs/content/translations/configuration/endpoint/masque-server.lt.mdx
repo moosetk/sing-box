@@ -18,14 +18,14 @@ title: MASQUE serveris
   "version": [],
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "tls": {},
   "path": "",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "system": false,
   "name": "",
@@ -66,13 +66,7 @@ Jei tuščia, autentifikacija nereikalinga.
 
 ### users.address
 
-Vienas ar keli šiam naudotojui rezervuoti CIDR prefiksai. Kiekvienas prefiksas turi priklausyti vienam iš lauke [address](#address) nurodytų tunelio tinklų. Naudotojams skirti prefiksai negali persidengti.
-
-Serveris priskiria atskirus adresus. Vienam adresui rezervuoti naudokite `/32` arba `/128`. Kiekvienam vienu metu vykstančiam seansui reikia atskiro adreso.
-
-Į bendrą adresų telkinį neįtraukiami jokie rezervuoti prefiksai. Serveris šį telkinį naudoja tik toms IP versijoms, kurios nenurodytos šio naudotojo lauke `users.address`.
-
-Rezervavus adresus, maršrutai neskelbiami ir prieiga prie kitų tinklų nesuteikiama.
+Naudotojui rezervuotų IP prefiksų, esančių [address](#address) ribose, sąrašas.
 
 ### tls
 

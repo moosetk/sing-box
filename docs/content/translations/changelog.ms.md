@@ -231,7 +231,7 @@ Perubahan penting sejak 1.13:
 * Membetulkan semantik padanan set peraturan yang tidak ditakrifkan **14**
 * Menambah cache DNS optimistik **15**
 * Menambah pilihan tamat masa pertanyaan DNS **16**
-* Menambah pelayan DNS mDNS, item peraturan DNS `preferred_by` dan item peraturan domain carian **17**
+* Menambah pelayan DNS mDNS dan item peraturan DNS `preferred_by` **17**
 * Menambah item peraturan `source_mac_address` dan `source_hostname` **18**
 * Membolehkan mod DNS TUN disesuaikan dan memintas DNS antara muka secara lalai **19**
 * Menambah pilihan NAT UDP baharu **20**
@@ -353,9 +353,7 @@ Menambah [`dns.timeout`](/configuration/dns/#timeout) yang boleh ditindih bagi s
 
 [Pelayan DNS mDNS](/configuration/dns/server/mdns/) baharu menghantar pertanyaan melalui multisiar pada rangkaian setempat. [Pelayan DNS setempat](/configuration/dns/server/local/) lalai turut menyelesaikan `*.local.` dan zon songsang pautan setempat IPv4/IPv6. Pilihan baharu [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain) menjawab pertanyaan hos berlabel tunggal menggunakan [penyelesai jiran](/configuration/shared/neighbor/).
 
-Item peraturan DNS baharu [`preferred_by`](/configuration/dns/rule/#preferred_by) memadankan domain yang dianggap sebagai nama pilihan oleh pelayan DNS yang disenaraikan, termasuk akhiran domain carian. Jenis pelayan yang disokong ialah `hosts`, `local`, `dhcp`, `mdns`, `tailscale` dan `resolved`.
-
-Item peraturan DNS baharu `domain_label_count` dan `search_domain_available` memadankan bilangan label dalam nama pertanyaan dan sama ada pelayan DNS kini mempunyai domain carian. Apabila digabungkan dengan `race`, pertanyaan nama tidak layak boleh dihantar serentak kepada pelayan yang boleh mengembangkan nama itu dan penyelesai awam untuk mendapatkan respons terpantas.
+Item peraturan DNS baharu [`preferred_by`](/configuration/dns/rule/#preferred_by) memadankan domain yang dianggap sebagai nama pilihan oleh pelayan DNS yang disenaraikan. Jenis pelayan yang disokong ialah `hosts`, `local`, `mdns`, `tailscale`, `openvpn`, `openconnect` dan `resolved`.
 
 **18**:
 
@@ -555,8 +553,7 @@ Kami juga telah menambah baik pengalaman menggunakan editor JSON dalam klien gra
 #### 1.14.0-beta.1
 
 * Membetulkan semantik padanan set peraturan yang tidak ditakrifkan **1**
-* Menambah item peraturan domain carian **2**
-* Menambah sokongan penilaian respons DNS secara selari **3**
+* Menambah sokongan penilaian respons DNS secara selari **2**
 * Pembaikan dan penambahbaikan
 
 **1**:
@@ -564,10 +561,6 @@ Kami juga telah menambah baik pengalaman menggunakan editor JSON dalam klien gra
 Padanan set peraturan selama ini diterangkan sebagai padanan gabungan, iaitu medan peraturan dalam set dianggap digabungkan ke dalam peraturan yang merujuknya. Namun, penerangan ini hanya mudah difahami apabila set tersebut mengandungi satu peraturan `default` sahaja tanpa `invert`. Padanan gabungan kini terhad kepada kes ini sahaja. Set peraturan lain yang dirujuk dipadankan sebagai `other field`, yang sepadan jika mana-mana peraturannya sepadan secara tersendiri. Oleh sebab tingkah laku terdahulu dalam kes yang dibetulkan ini pada dasarnya tidak ditakrifkan, di luar jangkaan dan sukar difahami, kami tidak menganggap pembetulan ini menjejaskan keserasian, kecuali bagi konfigurasi yang berfungsi tanpa diketahui sebabnya oleh penulisnya.
 
 **2**:
-
-Item peraturan DNS baharu `domain_label_count` dan `search_domain_available` memadankan bilangan label dalam nama pertanyaan dan sama ada pelayan DNS kini mempunyai domain carian. Apabila digabungkan dengan `racing`, pertanyaan nama tidak layak boleh dihantar serentak kepada pelayan yang boleh mengembangkan nama itu dan penyelesai awam untuk mendapatkan respons terpantas. Selain itu, [`preferred_by`](/configuration/dns/rule/#preferred_by) kini memadankan akhiran domain carian dan menyokong pelayan `local` dan `dhcp`.
-
-**3**:
 
 Tindakan [`evaluate`](/configuration/dns/rule_action/#evaluate) kini boleh memberikan `tag` kepada setiap respons supaya beberapa respons yang telah dinilai boleh disimpan serentak dan dipilih melalui peraturan [`match_response`](/configuration/dns/rule/#match_response) bertag. Medan baharu [`race`](/configuration/dns/rule_action/#race) membolehkan peraturan yang bergantung pada respons bersaing secara selari. Peraturan pertama yang sepadan berkuat kuasa dan pertanyaan selebihnya dibatalkan. Pilihan baharu `speculative` boleh memulakan pertanyaan `evaluate` dan `route` sementara peraturan yang bersaing masih menunggu keputusan. Ini mengurangkan kependaman tetapi mungkin menghasilkan pertanyaan yang tidak digunakan.
 

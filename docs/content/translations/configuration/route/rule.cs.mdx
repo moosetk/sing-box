@@ -261,8 +261,6 @@ Bez omezení, pokud je prázdné.
 
 Porovnává jméno ověřeného uživatele. Podrobnosti viz jednotlivá příchozí spojení.
 
-U provozu směrovaného přes sing-box se `auth_user` porovnává s `users.username` u `masque-server` (HTTP), `ikev2-server` (EAP-MSCHAPv2) a `openvpn-server` (TLS s uživatelským jménem a heslem).
-
 #### protocol
 
 Detekovaný protokol, podrobnosti viz [Detekce protokolu](/configuration/route/sniff/).
@@ -510,6 +508,10 @@ Porovnává preferované trasy zadaných odchozích spojení.
 |---|---|
 | `tailscale` | Porovnává domény MagicDNS a povolené IP adresy protějšků |
 | `wireguard` | Porovnává povolené IP adresy protějšků |
+| `openvpn-client` | Porovnává trasy tunelu, domény split DNS a vyhledávací domény |
+| `openconnect` | Porovnává trasy tunelu, domény split DNS a vyhledávací domény |
+| `masque-client` | Porovnává trasy ohlášené serverem |
+| `masque-server` | Porovnává adresy přidělené klientům a trasy ohlášené klienty |
 | `ikev2-client` | Porovnává vyjednané trasy a domény split DNS |
 | `ikev2-server` | Porovnává adresy přidělené klientům |
 | `bridge` | Porovnává všechny adresy kromě místních adres zařízení, pouze v [předběžné shodě](/configuration/shared/pre-match/) |

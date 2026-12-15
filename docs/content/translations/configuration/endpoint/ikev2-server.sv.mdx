@@ -27,9 +27,9 @@ Slutpunkten `ikev2-server` är en IKEv2/IPsec-server ([RFC 7296](https://datatra
   "pre_shared_key": "",
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "client_certificate": [],
@@ -44,7 +44,7 @@ Slutpunkten `ikev2-server` är en IKEv2/IPsec-server ([RFC 7296](https://datatra
   "dpd_interval": "2m",
   "ike_lifetime": "4h",
   "child_lifetime": "2h",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "dns": [],
   "split_dns_domains": [],
@@ -151,13 +151,7 @@ Kräver ett servercertifikat.
 
 ### users.address
 
-Ett eller flera CIDR-prefix som är reserverade för den här användaren. Varje prefix måste ligga helt inom ett av tunnelnätverken i [address](#address). Prefix som reserverats för användare får inte överlappa varandra.
-
-Servern tilldelar enskilda adresser. Använd `/32` eller `/128` för att reservera en enda adress. Samtidiga sessioner behöver separata adresser.
-
-Den gemensamma adresspoolen omfattar inga reserverade prefix. Servern använder den endast för IP-versioner som saknas i användarens `users.address`.
-
-Att reservera adresser innebär inte att rutter annonseras eller att åtkomst till andra nätverk beviljas.
+Lista över IP-prefix inom [address](#address) som är reserverade för användaren.
 
 ### client_certificate
 

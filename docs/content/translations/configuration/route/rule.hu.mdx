@@ -261,8 +261,6 @@ Ha egy szabálykészlet csak egyetlen alapértelmezett szabályt tartalmaz `inve
 
 Egyeztetés a hitelesített felhasználónévvel. A részleteket lásd az adott bejövő kapcsolat leírásában.
 
-A sing-box által irányított forgalomnál az `auth_user` a `users.username` értékét vizsgálja a `masque-server` (HTTP), az `ikev2-server` (EAP-MSCHAPv2) és az `openvpn-server` (TLS felhasználónévvel és jelszóval) végpontokon.
-
 #### protocol
 
 Észlelt protokoll; részletekért lásd: [Protokollészlelés](/configuration/route/sniff/).
@@ -510,6 +508,10 @@ A megadott outboundok előnyben részesített útvonalainak illesztése.
 |----------------|-------------------------------------------------------------------------------------------------|
 | `tailscale`    | MagicDNS-tartományok és a partnerek engedélyezett IP-címeinek illesztése                        |
 | `wireguard`    | A partnerek engedélyezett IP-címeinek illesztése                                                |
+| `openvpn-client` | Alagútútvonalak, split DNS tartományok és keresési tartományok illesztése |
+| `openconnect` | Alagútútvonalak, split DNS tartományok és keresési tartományok illesztése |
+| `masque-client` | A szerver által hirdetett útvonalak illesztése |
+| `masque-server` | A kliensekhez rendelt címek és a kliensek által hirdetett útvonalak illesztése |
 | `ikev2-client` | Egyeztetett útvonalak és split DNS tartományok illesztése                                       |
 | `ikev2-server` | A kliensekhez rendelt címek illesztése                                                          |
 | `bridge`       | Minden cím illesztése a gép helyi címei kivételével, csak [előillesztésben](/configuration/shared/pre-match/) |

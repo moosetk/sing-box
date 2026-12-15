@@ -18,14 +18,14 @@ Endepunktet `masque-server` er en server for IP-proxy over HTTP ([RFC 9484](http
   "version": [],
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "tls": {},
   "path": "",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "system": false,
   "name": "",
@@ -66,13 +66,7 @@ Ingen autentisering kreves hvis feltet er tomt.
 
 ### users.address
 
-Ett eller flere CIDR-prefikser som er reservert for denne brukeren. Hvert prefiks må ligge innenfor et av tunnelnettverkene i [address](#address). Brukernes prefikser må ikke overlappe.
-
-Serveren tildeler enkeltadresser. Bruk `/32` eller `/128` for å reservere én adresse. Samtidige økter trenger hver sin adresse.
-
-Alle reserverte prefikser er utelatt fra det felles adresseutvalget. Serveren bruker dette utvalget bare for IP-versjoner som ikke er angitt i brukerens `users.address`.
-
-Når du reserverer adresser, kunngjøres det ingen ruter, og det gis ingen tilgang til andre nettverk.
+Liste over IP-prefikser innenfor [address](#address) som er reservert for brukeren.
 
 ### tls
 

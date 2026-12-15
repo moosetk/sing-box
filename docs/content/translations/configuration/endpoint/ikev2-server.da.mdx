@@ -27,9 +27,9 @@ Slutpunktet `ikev2-server` er en IKEv2/IPsec-server ([RFC 7296](https://datatrac
   "pre_shared_key": "",
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "client_certificate": [],
@@ -44,7 +44,7 @@ Slutpunktet `ikev2-server` er en IKEv2/IPsec-server ([RFC 7296](https://datatrac
   "dpd_interval": "2m",
   "ike_lifetime": "4h",
   "child_lifetime": "2h",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "dns": [],
   "split_dns_domains": [],
@@ -151,13 +151,7 @@ Kræver et servercertifikat.
 
 ### users.address
 
-Et eller flere CIDR-præfikser reserveret til denne bruger. Hvert præfiks skal ligge inden for et af tunnelnetværkene i [address](#address). Brugernes præfikser må ikke overlappe.
-
-Serveren tildeler individuelle adresser. Brug `/32` eller `/128` til at reservere en enkelt adresse. Samtidige sessioner skal have hver sin adresse.
-
-Den fælles adressepulje omfatter ingen reserverede præfikser. Serveren bruger kun puljen til de IP-versioner, der ikke er angivet i brugerens `users.address`.
-
-Reservation af adresser annoncerer ingen ruter og giver ikke adgang til andre netværk.
+Liste over IP-præfikser inden for [address](#address), der er reserveret til brugeren.
 
 ### client_certificate
 

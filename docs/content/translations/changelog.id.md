@@ -231,7 +231,7 @@ Berikut perubahan penting sejak 1.13.
 * Memperbaiki semantik pencocokan rule-set yang sebelumnya tidak terdefinisi **14**
 * Menambahkan cache DNS optimistis **15**
 * Menambahkan opsi batas waktu kueri DNS **16**
-* Menambahkan server DNS mDNS, item aturan DNS `preferred_by`, dan item aturan domain pencarian **17**
+* Menambahkan server DNS mDNS dan item aturan DNS `preferred_by` **17**
 * Menambahkan item aturan `source_mac_address` dan `source_hostname` **18**
 * Memungkinkan penyesuaian mode DNS TUN dan mengalihkan DNS antarmuka secara default **19**
 * Menambahkan opsi NAT UDP baru **20**
@@ -353,9 +353,7 @@ Menambahkan [`dns.timeout`](/configuration/dns/#timeout) yang dapat ditimpa per 
 
 [Server DNS mDNS](/configuration/dns/server/mdns/) yang baru mengirim kueri melalui multicast di jaringan lokal. [Server DNS lokal](/configuration/dns/server/local/) default juga menangani resolusi `*.local.` dan zona pencarian balik untuk alamat link-local IPv4/IPv6. Opsi baru [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain) menjawab kueri nama host berlabel tunggal menggunakan [resolver tetangga](/configuration/shared/neighbor/).
 
-Item aturan DNS baru [`preferred_by`](/configuration/dns/rule/#preferred_by) mencocokkan domain yang dianggap sebagai nama pilihan oleh server DNS yang tercantum, termasuk akhiran domain pencarian. Tipe server yang didukung adalah `hosts`, `local`, `dhcp`, `mdns`, `tailscale`, dan `resolved`.
-
-Item aturan DNS baru `domain_label_count` dan `search_domain_available` mencocokkan jumlah label dalam nama yang dikueri dan memeriksa apakah server DNS saat ini memiliki domain pencarian. Jika dipadukan dengan `race`, keduanya memungkinkan kueri nama yang belum lengkap dikirim secara bersamaan ke server yang dapat melengkapinya dan ke resolver publik untuk mendapatkan hasil tercepat.
+Item aturan DNS baru [`preferred_by`](/configuration/dns/rule/#preferred_by) mencocokkan domain yang dianggap sebagai nama pilihan oleh server DNS yang tercantum. Tipe server yang didukung adalah `hosts`, `local`, `mdns`, `tailscale`, `openvpn`, `openconnect`, dan `resolved`.
 
 **18**:
 
@@ -555,8 +553,7 @@ Kami juga menyempurnakan editor JSON di klien grafis untuk macOS, Android, Windo
 #### 1.14.0-beta.1
 
 * Memperbaiki semantik pencocokan rule-set yang sebelumnya tidak terdefinisi **1**
-* Menambahkan item aturan domain pencarian **2**
-* Menambahkan dukungan evaluasi respons DNS secara paralel **3**
+* Menambahkan dukungan evaluasi respons DNS secara paralel **2**
 * Perbaikan dan penyempurnaan
 
 **1**:
@@ -564,10 +561,6 @@ Kami juga menyempurnakan editor JSON di klien grafis untuk macOS, Android, Windo
 Pencocokan rule-set selama ini dijelaskan sebagai pencocokan gabungan. Field aturan dalam rule-set dianggap menyatu dengan aturan yang merujuknya. Namun, penjelasan ini hanya masuk akal jika rule-set berisi satu aturan `default` tanpa `invert`. Pencocokan gabungan kini terbatas pada kasus tersebut. Rule-set lain yang dirujuk diperlakukan sebagai `other field`, yang cocok jika salah satu aturannya cocok secara mandiri. Dalam kasus yang diperbaiki ini, perilaku sebelumnya praktis tidak terdefinisi, bertentangan dengan intuisi, dan sulit dipahami. Karena itu, kami menilai perubahan ini tetap menjaga kompatibilitas, kecuali untuk konfigurasi yang berjalan tanpa diketahui alasannya oleh pembuatnya.
 
 **2**:
-
-Item aturan DNS baru `domain_label_count` dan `search_domain_available` mencocokkan jumlah label dalam nama yang dikueri dan memeriksa apakah server DNS saat ini memiliki domain pencarian. Jika dipadukan dengan `racing`, keduanya memungkinkan kueri nama yang belum lengkap dikirim secara bersamaan ke server yang dapat melengkapinya dan ke resolver publik untuk mendapatkan hasil tercepat. Selain itu, [`preferred_by`](/configuration/dns/rule/#preferred_by) kini mencocokkan akhiran domain pencarian serta mendukung server `local` dan `dhcp`.
-
-**3**:
 
 Aksi [`evaluate`](/configuration/dns/rule_action/#evaluate) kini dapat menetapkan `tag` untuk setiap respons sehingga beberapa respons yang telah dievaluasi dapat tersedia sekaligus dan dipilih melalui aturan [`match_response`](/configuration/dns/rule/#match_response) bertag. Field baru [`race`](/configuration/dns/rule_action/#race) memungkinkan aturan yang bergantung pada respons bersaing secara paralel. Aturan pertama yang cocok akan diterapkan dan kueri lainnya dibatalkan. Opsi baru `speculative` dapat memulai kueri `evaluate` dan `route` selagi aturan yang bersaing masih menunggu hasil. Ini mengurangi latensi, meski sebagian kueri mungkin tidak terpakai.
 

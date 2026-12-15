@@ -18,14 +18,14 @@ title: MASQUE 伺服器
   "version": [],
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "tls": {},
   "path": "",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "system": false,
   "name": "",
@@ -66,13 +66,7 @@ HTTP 用戶，透過 `Authorization` 標頭認證。
 
 ### users.address
 
-為此用戶預留的一個或多個 CIDR 前綴。每個前綴都必須位於 [address](#address) 指定的其中一個隧道網絡內。所有用戶的預留前綴均不得重疊。
-
-伺服器會逐一分配地址。如要預留單一地址，請使用 `/32` 或 `/128`。同時連線的每個會話都需要獨立的地址。
-
-共用地址池不包括任何預留前綴。只有當此用戶的 `users.address` 未指定某個 IP 版本的前綴時，伺服器才會從共用地址池分配該版本的地址。
-
-預留地址不會通告路由，也不會授予存取其他網絡的權限。
+為該用戶預留的 [address](#address) 範圍內 IP 前綴列表。
 
 ### tls
 

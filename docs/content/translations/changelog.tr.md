@@ -231,7 +231,7 @@ Gerektiğinde uç noktanın bağlantısının kesilmesine izin verir.
 * Kural setlerinin nasıl eşleştirileceğinin belirsiz olduğu durumlar düzeltildi **14**
 * İyimser DNS önbelleği eklendi **15**
 * DNS sorguları için zaman aşımı seçenekleri eklendi **16**
-* mDNS sunucusu, `preferred_by` DNS kuralı öğesi ve arama alan adı kural öğeleri eklendi **17**
+* mDNS sunucusu ve `preferred_by` DNS kuralı öğesi eklendi **17**
 * `source_mac_address` ve `source_hostname` kural öğeleri eklendi **18**
 * TUN DNS modu özelleştirilebilir hâle getirildi ve arayüzün DNS sorguları varsayılan olarak yakalanmaya başladı **19**
 * Yeni UDP NAT seçenekleri eklendi **20**
@@ -353,9 +353,7 @@ Bu değişiklikle `independent_cache` DNS seçeneği ve yerini `store_dns` seçe
 
 Yeni [mDNS sunucusu](/configuration/dns/server/mdns/), yerel ağda çok noktaya yayın yoluyla sorgu gönderir. Varsayılan [yerel DNS sunucusu](/configuration/dns/server/local/) artık `*.local.` alanını ve IPv4/IPv6 bağlantı yerel adreslerinin ters arama bölgelerini de çözümler. Yeni [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain) seçeneği tek etiketli ana makine adlarına ilişkin sorguları [komşu çözümleyicisini](/configuration/shared/neighbor/) kullanarak yanıtlar.
 
-Yeni [`preferred_by`](/configuration/dns/rule/#preferred_by) DNS kuralı öğesi, listelenen DNS sunucularının tercih ettiği alan adlarını eşleştirir. Arama alan adı son ekleri de buna dâhildir. `hosts`, `local`, `dhcp`, `mdns`, `tailscale` ve `resolved` türündeki sunucular desteklenir.
-
-Yeni `domain_label_count` DNS kuralı öğesi sorgulanan addaki etiket sayısını eşleştirir. `search_domain_available` ise bir DNS sunucusunda o anda arama alan adı olup olmadığını denetler. Bu öğeler `race` ile birlikte kullanıldığında tam nitelikli olmayan adlara yönelik sorgularda bu adları genişletebilen bir sunucuyla genel bir çözümleyicinin yarışmasına olanak tanır.
+Yeni [`preferred_by`](/configuration/dns/rule/#preferred_by) DNS kuralı öğesi, listelenen DNS sunucularının tercih ettiği alan adlarını eşleştirir. `hosts`, `local`, `mdns`, `tailscale`, `openvpn`, `openconnect` ve `resolved` türündeki sunucular desteklenir.
 
 **18**:
 
@@ -555,8 +553,7 @@ Ayrıca macOS, Android, Windows ve Linux’taki grafik arayüzlü istemcilerde J
 #### 1.14.0-beta.1
 
 * Kural setlerinin nasıl eşleştirileceğinin belirsiz olduğu durumlar düzeltildi **1**
-* Arama alan adı kural öğeleri eklendi **2**
-* DNS yanıtlarını paralel değerlendirme desteği eklendi **3**
+* DNS yanıtlarını paralel değerlendirme desteği eklendi **2**
 * Düzeltmeler ve iyileştirmeler
 
 **1**:
@@ -564,10 +561,6 @@ Ayrıca macOS, Android, Windows ve Linux’taki grafik arayüzlü istemcilerde J
 Kural seti eşleştirmesini hep birleştirilmiş eşleştirme olarak tanımladık. Buna göre kural setindeki kuralların alanları, sete başvuran kuralla birleştirilmiş sayılır. Ancak bu açıklama yalnızca kural setinde `invert` içermeyen tek bir `default` kuralı bulunduğunda sezgiseldir. Birleştirilmiş eşleştirme artık yalnızca bu durumla sınırlı. Başvurulan diğer tüm kural setleri birer `other field` olarak değerlendirilir ve kurallarından herhangi biri tek başına eşleştiğinde eşleşir. Düzeltilen durumlarda önceki davranış fiilen tanımsız, beklentilere aykırı ve anlaşılması güçtü. Bu nedenle değişikliğin geriye dönük uyumluluğu bozduğunu düşünmüyoruz. Tek istisna, hazırlayan kişinin bile nasıl çalıştığını bilmediği yapılandırmalar.
 
 **2**:
-
-Yeni `domain_label_count` DNS kuralı öğesi sorgulanan addaki etiket sayısını eşleştirir. `search_domain_available` ise bir DNS sunucusunda o anda arama alan adı olup olmadığını denetler. Bu öğeler `racing` ile birlikte kullanıldığında tam nitelikli olmayan adlara yönelik sorgularda bu adları genişletebilen bir sunucuyla genel bir çözümleyicinin yarışmasına olanak tanır. Ayrıca [`preferred_by`](/configuration/dns/rule/#preferred_by) artık arama alan adı son eklerini eşleştiriyor ve `local` ile `dhcp` sunucularını destekliyor.
-
-**3**:
 
 [`evaluate`](/configuration/dns/rule_action/#evaluate) eylemi artık her yanıta bir `tag` atayabilir. Böylece değerlendirilen birden çok yanıt bir arada tutulabilir ve etiketli [`match_response`](/configuration/dns/rule/#match_response) kurallarıyla aralarından seçim yapılabilir. Yeni [`race`](/configuration/dns/rule_action/#race) alanı, yanıta bağlı kuralların paralel olarak yarışmasına olanak tanır. İlk eşleşen kural uygulanır ve kalan sorgular iptal edilir. Yeni `speculative` seçeneği, yarışan kuralların sonucu henüz beklenirken `evaluate` ve `route` sorgularını başlatabilir. Bu, bazı sorguların kullanılmaması pahasına gecikmeyi azaltır.
 

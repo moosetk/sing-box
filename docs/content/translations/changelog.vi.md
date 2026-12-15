@@ -231,7 +231,7 @@ Những thay đổi quan trọng kể từ 1.13:
 * Làm rõ và sửa cách đối chiếu bộ quy tắc trong các trường hợp chưa được định nghĩa **14**
 * Thêm bộ nhớ đệm DNS lạc quan **15**
 * Thêm các tùy chọn thời gian chờ truy vấn DNS **16**
-* Thêm máy chủ DNS mDNS, mục quy tắc DNS `preferred_by` và các mục quy tắc về miền tìm kiếm **17**
+* Thêm máy chủ DNS mDNS và mục quy tắc DNS `preferred_by` **17**
 * Thêm các mục quy tắc `source_mac_address` và `source_hostname` **18**
 * Cho phép tùy chỉnh chế độ DNS của TUN và mặc định chuyển hướng DNS của giao diện mạng **19**
 * Thêm các tùy chọn NAT UDP mới **20**
@@ -353,9 +353,7 @@ Thêm [`dns.timeout`](/configuration/dns/#timeout), cho phép ghi đè theo từ
 
 [Máy chủ DNS mDNS](/configuration/dns/server/mdns/) mới gửi truy vấn qua multicast trên mạng cục bộ. [Máy chủ DNS cục bộ](/configuration/dns/server/local/) mặc định cũng phân giải `*.local.` và các vùng tra cứu ngược cho địa chỉ liên kết cục bộ IPv4/IPv6. Tùy chọn mới [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain) dùng [trình phân giải thiết bị lân cận](/configuration/shared/neighbor/) để trả lời truy vấn tên máy chỉ có một nhãn.
 
-Mục quy tắc DNS mới [`preferred_by`](/configuration/dns/rule/#preferred_by) khớp với các tên miền mà những máy chủ DNS trong danh sách coi là tên ưu tiên của mình, bao gồm cả hậu tố miền tìm kiếm. Các loại máy chủ được hỗ trợ gồm `hosts`, `local`, `dhcp`, `mdns`, `tailscale` và `resolved`.
-
-Hai mục quy tắc DNS mới `domain_label_count` và `search_domain_available` lần lượt đối chiếu số nhãn trong tên được truy vấn và kiểm tra xem máy chủ DNS hiện có miền tìm kiếm hay không. Khi kết hợp với `race`, chúng cho phép gửi đồng thời truy vấn tên chưa đầy đủ đến máy chủ có thể mở rộng tên và trình phân giải công cộng để lấy kết quả sớm nhất.
+Mục quy tắc DNS mới [`preferred_by`](/configuration/dns/rule/#preferred_by) khớp với các tên miền mà những máy chủ DNS trong danh sách coi là tên ưu tiên của mình. Các loại máy chủ được hỗ trợ gồm `hosts`, `local`, `mdns`, `tailscale`, `openvpn`, `openconnect` và `resolved`.
 
 **18**:
 
@@ -555,8 +553,7 @@ Chúng tôi cũng đã cải thiện trải nghiệm soạn thảo JSON trong �
 #### 1.14.0-beta.1
 
 * Làm rõ và sửa cách đối chiếu bộ quy tắc trong các trường hợp chưa được định nghĩa **1**
-* Thêm các mục quy tắc về miền tìm kiếm **2**
-* Thêm hỗ trợ đánh giá song song các phản hồi DNS **3**
+* Thêm hỗ trợ đánh giá song song các phản hồi DNS **2**
 * Sửa lỗi và cải tiến
 
 **1**:
@@ -564,10 +561,6 @@ Chúng tôi cũng đã cải thiện trải nghiệm soạn thảo JSON trong �
 Cách đối chiếu bộ quy tắc từ trước đến nay được mô tả là đối chiếu gộp, tức là coi các trường của các quy tắc trong bộ như được gộp vào quy tắc tham chiếu đến bộ đó. Tuy nhiên, cách mô tả này chỉ trực quan khi bộ quy tắc chứa đúng một quy tắc `default` không có `invert`. Giờ đây, việc đối chiếu gộp chỉ áp dụng cho trường hợp này. Mọi bộ quy tắc khác được tham chiếu đều được đối chiếu như một `other field`, tức là chỉ cần một quy tắc trong bộ tự khớp là cả bộ khớp. Vì hành vi trước đây trong những trường hợp đã sửa thực chất chưa được định nghĩa, trái với trực giác và khó hiểu, chúng tôi không coi đây là thay đổi phá vỡ tính tương thích – ngoại trừ với những cấu hình từng hoạt động mà chính tác giả cũng không hiểu vì sao.
 
 **2**:
-
-Hai mục quy tắc DNS mới `domain_label_count` và `search_domain_available` lần lượt đối chiếu số nhãn trong tên được truy vấn và kiểm tra xem máy chủ DNS hiện có miền tìm kiếm hay không. Khi kết hợp với `racing`, chúng cho phép gửi đồng thời truy vấn tên chưa đầy đủ đến máy chủ có thể mở rộng tên và trình phân giải công cộng để lấy kết quả sớm nhất. Ngoài ra, [`preferred_by`](/configuration/dns/rule/#preferred_by) hiện khớp cả hậu tố miền tìm kiếm và hỗ trợ máy chủ `local` và `dhcp`.
-
-**3**:
 
 Hành động [`evaluate`](/configuration/dns/rule_action/#evaluate) hiện có thể gán một `tag` cho mỗi phản hồi, cho phép lưu đồng thời nhiều phản hồi đã đánh giá và chọn giữa chúng bằng các quy tắc [`match_response`](/configuration/dns/rule/#match_response) có thẻ. Trường mới [`race`](/configuration/dns/rule_action/#race) cho phép đánh giá song song các quy tắc phụ thuộc vào phản hồi. Quy tắc khớp đầu tiên sẽ có hiệu lực và các truy vấn còn lại sẽ bị hủy. Tùy chọn mới `speculative` có thể khởi chạy truy vấn `evaluate` và `route` trong khi các quy tắc này vẫn đang chờ kết quả, giúp giảm độ trễ nhưng có thể tạo ra những truy vấn không dùng đến.
 

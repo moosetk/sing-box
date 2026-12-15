@@ -27,16 +27,16 @@ title: OpenVPN Server
   "remote": "",
   "remote_port": 0,
   "max_clients": 1024,
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "peer_address": "",
   "peer_address_ipv6": "",
   "topology": "subnet",
   "duplicate_cn": false,
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "static_key": [],
@@ -236,15 +236,7 @@ Password.
 
 <Callout type="info" title="Since sing-box 1.15.0" />
 
-One or more CIDR prefixes reserved for this user. Each prefix must be within a tunnel network in [address](#address). User prefixes must not overlap.
-
-The server assigns individual addresses. Use `/32` or `/128` to reserve a single address. Concurrent sessions need separate addresses.
-
-The shared pool excludes all reserved prefixes. The server uses it only for IP versions omitted from `users.address`.
-
-Reserving addresses does not advertise routes or grant access to other networks.
-
-With `net30`, only the third address of each `/30` block can be assigned to a client, for example `10.8.0.6` in `10.8.0.4/30`.
+List of IP prefixes within [address](#address) reserved for the user.
 
 ### static_key
 

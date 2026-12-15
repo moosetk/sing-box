@@ -261,8 +261,6 @@ Nessun limite se vuoto.
 
 Verifica la corrispondenza con il nome utente autenticato. Per i dettagli, consulta la documentazione di ciascun inbound.
 
-Per il traffico instradato da sing-box, `auth_user` verifica la corrispondenza con `users.username` su `masque-server` (HTTP), `ikev2-server` (EAP-MSCHAPv2) e `openvpn-server` (TLS con nome utente e password).
-
 #### protocol
 
 Protocollo rilevato, vedi [Sniffing dei protocolli](/configuration/route/sniff/) per i dettagli.
@@ -510,6 +508,10 @@ Corrisponde alle rotte preferite degli outbound specificati.
 |----------------|----------------------------------------------------------------------------------------------------------------|
 | `tailscale`    | Corrisponde ai domini MagicDNS e agli IP consentiti dei peer                                                   |
 | `wireguard`    | Corrisponde agli IP consentiti dei peer                                                                        |
+| `openvpn-client` | Corrisponde alle rotte del tunnel, ai domini split DNS e ai domini di ricerca |
+| `openconnect` | Corrisponde alle rotte del tunnel, ai domini split DNS e ai domini di ricerca |
+| `masque-client` | Corrisponde alle rotte annunciate dal server |
+| `masque-server` | Corrisponde agli indirizzi assegnati ai client e alle rotte annunciate dai client |
 | `ikev2-client` | Corrisponde alle rotte negoziate e ai domini split DNS                                                         |
 | `ikev2-server` | Corrisponde agli indirizzi assegnati ai client                                                                 |
 | `bridge`       | Corrisponde a tutti gli indirizzi tranne quelli locali della macchina, solo in [pre-match](/configuration/shared/pre-match/) |

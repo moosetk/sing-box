@@ -27,9 +27,9 @@ Punkt końcowy `ikev2-server` to serwer IKEv2/IPsec ([RFC 7296](https://datatrac
   "pre_shared_key": "",
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "client_certificate": [],
@@ -44,7 +44,7 @@ Punkt końcowy `ikev2-server` to serwer IKEv2/IPsec ([RFC 7296](https://datatrac
   "dpd_interval": "2m",
   "ike_lifetime": "4h",
   "child_lifetime": "2h",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "dns": [],
   "split_dns_domains": [],
@@ -151,13 +151,7 @@ Wymaga certyfikatu serwera.
 
 ### users.address
 
-Co najmniej jeden prefiks CIDR zarezerwowany dla tego użytkownika. Każdy prefiks musi mieścić się w jednej z sieci tunelowych określonych w [address](#address). Prefiksy zarezerwowane dla użytkowników nie mogą się pokrywać.
-
-Serwer przydziela pojedyncze adresy. Aby zarezerwować jeden adres, użyj `/32` lub `/128`. Jednoczesne sesje wymagają osobnych adresów.
-
-Wspólna pula nie obejmuje żadnego z zarezerwowanych prefiksów. Serwer korzysta z niej tylko dla wersji IP, których nie uwzględniono w polu `users.address` tego użytkownika.
-
-Rezerwacja adresów nie powoduje rozgłaszania tras ani nie zapewnia dostępu do innych sieci.
+Lista prefiksów IP w obrębie [address](#address) zarezerwowanych dla użytkownika.
 
 ### client_certificate
 

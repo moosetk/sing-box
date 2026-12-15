@@ -231,7 +231,7 @@ Modifiche principali dalla versione 1.13
 * Corretta la gestione dei casi in cui i criteri di corrispondenza dei set di regole erano indefiniti **14**
 * Aggiunta la cache DNS ottimistica **15**
 * Aggiunte opzioni per il timeout delle query DNS **16**
-* Aggiunti il server DNS mDNS, l’elemento `preferred_by` delle regole DNS e gli elementi di regola per i domini di ricerca **17**
+* Aggiunti il server DNS mDNS e l’elemento `preferred_by` delle regole DNS **17**
 * Aggiunti gli elementi di regola `source_mac_address` e `source_hostname` **18**
 * Resa configurabile la modalità DNS di TUN e abilitata per impostazione predefinita l’intercettazione delle richieste DNS dell’interfaccia **19**
 * Aggiunte nuove opzioni per il NAT UDP **20**
@@ -353,9 +353,7 @@ Aggiunti [`dns.timeout`](/configuration/dns/#timeout), che puoi ridefinire per o
 
 Il nuovo [server DNS mDNS](/configuration/dns/server/mdns/) invia le query in multicast sulla rete locale. Il [server DNS locale](/configuration/dns/server/local/) predefinito risolve anche `*.local.` e le zone di risoluzione inversa per gli indirizzi link-local IPv4 e IPv6. La nuova opzione [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain) usa il [resolver dei dispositivi vicini](/configuration/shared/neighbor/) per rispondere alle query sui nomi host con una sola etichetta.
 
-Il nuovo elemento [`preferred_by`](/configuration/dns/rule/#preferred_by) delle regole DNS verifica se il dominio rientra tra i nomi preferiti dai server DNS elencati, inclusi i suffissi dei domini di ricerca. I tipi di server supportati sono `hosts`, `local`, `dhcp`, `mdns`, `tailscale` e `resolved`.
-
-I nuovi elementi `domain_label_count` e `search_domain_available` delle regole DNS verificano rispettivamente il numero di etichette nel nome richiesto e se un server DNS dispone al momento di domini di ricerca. Insieme a `race`, consentono di inviare in parallelo le query per i nomi non qualificati a un server in grado di completarli e a un resolver pubblico.
+Il nuovo elemento [`preferred_by`](/configuration/dns/rule/#preferred_by) delle regole DNS verifica se il dominio rientra tra i nomi preferiti dai server DNS elencati. I tipi di server supportati sono `hosts`, `local`, `mdns`, `tailscale`, `openvpn`, `openconnect` e `resolved`.
 
 **18**:
 
@@ -555,8 +553,7 @@ Abbiamo anche migliorato l’esperienza d’uso dell’editor JSON nei client gr
 #### 1.14.0-beta.1
 
 * Corretta la gestione dei casi in cui i criteri di corrispondenza dei set di regole erano indefiniti **1**
-* Aggiunti elementi di regola per i domini di ricerca **2**
-* Aggiunto il supporto per la valutazione in parallelo delle risposte DNS **3**
+* Aggiunto il supporto per la valutazione in parallelo delle risposte DNS **2**
 * Correzioni e miglioramenti
 
 **1**:
@@ -564,10 +561,6 @@ Abbiamo anche migliorato l’esperienza d’uso dell’editor JSON nei client gr
 La verifica delle corrispondenze nei set di regole è sempre stata descritta come una verifica congiunta, in cui i campi delle regole del set vengono considerati parte della regola che lo richiama. Questa descrizione è però intuitiva solo quando il set contiene un’unica regola `default` senza `invert`. La verifica congiunta è ora limitata a questo caso. Ogni altro set richiamato viene trattato come un campo di tipo `other field` e dà esito positivo quando almeno una delle sue regole trova autonomamente una corrispondenza. Poiché nei casi interessati dalla correzione il comportamento precedente era di fatto indefinito, controintuitivo e difficile da capire, non riteniamo che la modifica interrompa la compatibilità, salvo per le configurazioni che funzionavano senza che chi le aveva scritte sapesse perché.
 
 **2**:
-
-I nuovi elementi `domain_label_count` e `search_domain_available` delle regole DNS verificano rispettivamente il numero di etichette nel nome richiesto e se un server DNS dispone al momento di domini di ricerca. Insieme a `racing`, consentono di inviare in parallelo le query per i nomi non qualificati a un server in grado di completarli e a un resolver pubblico. Inoltre, [`preferred_by`](/configuration/dns/rule/#preferred_by) ora riconosce i suffissi dei domini di ricerca e supporta i server `local` e `dhcp`.
-
-**3**:
 
 L’azione [`evaluate`](/configuration/dns/rule_action/#evaluate) ora può assegnare un `tag` a ciascuna risposta, consentendo di conservare più risposte valutate e selezionarle con regole [`match_response`](/configuration/dns/rule/#match_response) che specificano il tag. Il nuovo campo [`race`](/configuration/dns/rule_action/#race) consente di valutare in parallelo le regole che dipendono dalle risposte. Si applica la prima regola che trova una corrispondenza e le altre query vengono annullate. La nuova opzione `speculative` può avviare le query `evaluate` e `route` mentre la valutazione delle regole in parallelo è ancora in corso, riducendo la latenza a costo di eseguire query potenzialmente inutili.
 

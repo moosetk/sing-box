@@ -231,7 +231,7 @@ Dôležité zmeny od verzie 1.13
 * Spresnené doteraz nedefinované správanie pri vyhodnocovaní sád pravidiel **14**
 * Pridaná optimistická vyrovnávacia pamäť DNS **15**
 * Pridané voľby časového limitu dopytov DNS **16**
-* Pridaný server DNS typu mDNS, položka pravidla DNS `preferred_by` a položky pravidiel pre vyhľadávacie domény **17**
+* Pridaný server DNS typu mDNS a položka pravidla DNS `preferred_by` **17**
 * Pridané položky pravidiel `source_mac_address` a `source_hostname` **18**
 * Režim DNS pre TUN možno prispôsobiť a zachytávanie dopytov DNS na rozhraní je predvolene zapnuté **19**
 * Pridané nové voľby NAT pre UDP **20**
@@ -353,9 +353,7 @@ Pribudla voľba [`dns.timeout`](/configuration/dns/#timeout), ktorú možno pre 
 
 Nový [server DNS typu mDNS](/configuration/dns/server/mdns/) odosiela dopyty v lokálnej sieti pomocou multicastu. Predvolený [lokálny server DNS](/configuration/dns/server/local/) prekladá aj názvy `*.local.` a obsluhuje reverzné zóny pre adresy s platnosťou lokálneho prepojenia IPv4 a IPv6. Vďaka novej voľbe [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain) odpovedá na dopyty na jednodielne názvy hostiteľov pomocou údajov z [prekladača susedných zariadení](/configuration/shared/neighbor/).
 
-Nová položka pravidla DNS [`preferred_by`](/configuration/dns/rule/#preferred_by) vyhovuje doménam, ktoré uvedené servery DNS považujú za svoje preferované názvy, vrátane prípon vyhľadávacích domén. Podporované typy serverov sú `hosts`, `local`, `dhcp`, `mdns`, `tailscale` a `resolved`.
-
-Nové položky pravidiel DNS `domain_label_count` a `search_domain_available` porovnávajú počet častí dopytovaného názvu a zisťujú, či má server DNS aktuálne k dispozícii vyhľadávacie domény. V kombinácii s `race` umožňujú pri neúplných názvoch súbežne odoslať dopyt serveru, ktorý ich vie doplniť, aj verejnému prekladaču a použiť prvú vyhovujúcu odpoveď.
+Nová položka pravidla DNS [`preferred_by`](/configuration/dns/rule/#preferred_by) vyhovuje doménam, ktoré uvedené servery DNS považujú za svoje preferované názvy. Podporované typy serverov sú `hosts`, `local`, `mdns`, `tailscale`, `openvpn`, `openconnect` a `resolved`.
 
 **18**:
 
@@ -555,8 +553,7 @@ Vylepšili sme aj prácu s editorom JSON v grafických klientoch pre macOS, Andr
 #### 1.14.0-beta.1
 
 * Spresnené doteraz nedefinované správanie pri vyhodnocovaní sád pravidiel **1**
-* Pridané položky pravidiel pre vyhľadávacie domény **2**
-* Pridaná podpora paralelného vyhodnocovania odpovedí DNS **3**
+* Pridaná podpora paralelného vyhodnocovania odpovedí DNS **2**
 * Opravy a vylepšenia
 
 **1**:
@@ -564,10 +561,6 @@ Vylepšili sme aj prácu s editorom JSON v grafických klientoch pre macOS, Andr
 Vyhodnocovanie sád pravidiel sme vždy opisovali ako zlúčené vyhodnocovanie. Polia pravidiel zo sady sa považovali za súčasť pravidla, ktoré na sadu odkazuje. Tento opis je však intuitívny len vtedy, keď sada obsahuje jediné pravidlo typu `default` bez `invert`. Zlúčené vyhodnocovanie sa preto obmedzuje práve na tento prípad. Každá iná odkazovaná sada pravidiel sa vyhodnocuje ako `other field` a vyhovuje vtedy, keď samostatne vyhovuje aspoň jedno z jej pravidiel. Keďže predchádzajúce správanie v opravených prípadoch bolo v podstate nedefinované, neintuitívne a ťažko pochopiteľné, nepovažujeme túto zmenu za narušenie spätnej kompatibility. Výnimkou sú konfigurácie, ktoré fungovali bez toho, aby ich autor vedel prečo.
 
 **2**:
-
-Nové položky pravidiel DNS `domain_label_count` a `search_domain_available` porovnávajú počet častí dopytovaného názvu a zisťujú, či má server DNS aktuálne k dispozícii vyhľadávacie domény. V kombinácii s `racing` umožňujú pri neúplných názvoch súbežne odoslať dopyt serveru, ktorý ich vie doplniť, aj verejnému prekladaču a použiť prvú vyhovujúcu odpoveď. Okrem toho sa [`preferred_by`](/configuration/dns/rule/#preferred_by) teraz vzťahuje aj na prípony vyhľadávacích domén a podporuje servery `local` a `dhcp`.
-
-**3**:
 
 Akcia [`evaluate`](/configuration/dns/rule_action/#evaluate) teraz môže každej odpovedi priradiť značku `tag`. Vďaka tomu možno uchovávať viac vyhodnotených odpovedí súčasne a vyberať medzi nimi pomocou pravidiel [`match_response`](/configuration/dns/rule/#match_response) so značkou. Nové pole [`race`](/configuration/dns/rule_action/#race) umožňuje súbežne vyhodnocovať pravidlá závislé od odpovedí. Uplatní sa prvé vyhovujúce pravidlo a ostatné dopyty sa zrušia. Nová voľba `speculative` umožňuje spustiť dopyty `evaluate` a `route` ešte počas čakania na výsledok súbežného vyhodnocovania. Skracuje sa tým čas odozvy za cenu možného odoslania nevyužitých dopytov.
 

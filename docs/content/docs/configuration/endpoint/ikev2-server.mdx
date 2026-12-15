@@ -27,9 +27,9 @@ title: IKEv2 Server
   "pre_shared_key": "",
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "client_certificate": [],
@@ -44,7 +44,7 @@ title: IKEv2 Server
   "dpd_interval": "2m",
   "ike_lifetime": "4h",
   "child_lifetime": "2h",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "dns": [],
   "split_dns_domains": [],
@@ -151,13 +151,7 @@ Requires a server certificate.
 
 ### users.address
 
-One or more CIDR prefixes reserved for this user. Each prefix must be within a tunnel network in [address](#address). User prefixes must not overlap.
-
-The server assigns individual addresses. Use `/32` or `/128` to reserve a single address. Concurrent sessions need separate addresses.
-
-The shared pool excludes all reserved prefixes. The server uses it only for IP versions omitted from `users.address`.
-
-Reserving addresses does not advertise routes or grant access to other networks.
+List of IP prefixes within [address](#address) reserved for the user.
 
 ### client_certificate
 

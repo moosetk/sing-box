@@ -40,7 +40,7 @@ require (
 	github.com/sagernet/netlink v0.0.0-20261125120807-b006b90aa077
 	github.com/sagernet/nftables v0.3.0-mod.4.0.20261114074246-0b310c3e010b
 	github.com/sagernet/quic-go v0.66.0-sing-box-mod.1.0.20261130042949-65dfae751cb1
-	github.com/sagernet/sing v0.9.7-0.20261213145502-e4b372ff0ca4
+	github.com/sagernet/sing v0.9.7-0.20261214002422-703a6b8c4579
 	github.com/sagernet/sing-anytls v0.0.0-20261130041010-3d7db6ab4eb1
 	github.com/sagernet/sing-cloudflared v0.1.4-0.20261130041832-2a193a6e353e
 	github.com/sagernet/sing-ikev2 v0.0.0-20261213144324-c5de721caf95
@@ -52,7 +52,7 @@ require (
 	github.com/sagernet/sing-shadowsocks2 v0.2.2-0.20261130040933-46f0d2cda3d6
 	github.com/sagernet/sing-shadowtls v0.2.2-0.20261130041900-48a23e99c5db
 	github.com/sagernet/sing-snell v0.0.0-20261130040758-408285b2f496
-	github.com/sagernet/sing-tun v0.9.7-0.20261213145928-d1d574ab66c4
+	github.com/sagernet/sing-tun v0.9.7-0.20261214042514-587e0212a6ed
 	github.com/sagernet/sing-usbip v0.0.0-20261213125708-20ca06a085d0
 	github.com/sagernet/sing-vmess v0.2.9-0.20261213020719-44cfe5639813
 	github.com/sagernet/smux v1.5.50-sing-box-mod.1
@@ -171,7 +171,7 @@ require (
 	github.com/sagernet/cronet-go/lib/windows_amd64 v0.0.0-20261213052827-e565c81beeef // indirect
 	github.com/sagernet/cronet-go/lib/windows_arm64 v0.0.0-20261213052827-e565c81beeef // indirect
 	github.com/sagernet/gvisor v0.0.0-20260727.0-sing-box-mod.1 // indirect
-	github.com/sagernet/sing-ffi v0.1.0-beta.3 // indirect
+	github.com/sagernet/sing-ffi v0.1.0-beta.4 // indirect
 	github.com/smallstep/pkcs7 v0.1.1 // indirect
 	github.com/spf13/pflag v1.0.10 // indirect
 	github.com/tailscale/certstore v0.1.1-0.20260409135935-3638fb84b77d // indirect

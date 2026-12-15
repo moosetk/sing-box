@@ -261,8 +261,6 @@ Boş bırakılırsa sınırlandırılmaz.
 
 Kimliği doğrulanmış kullanıcı adıyla eşleşir. Ayrıntılar için ilgili gelen bağlantının açıklamasına bakın.
 
-sing-box tarafından yönlendirilen trafikte `auth_user`, `masque-server` (HTTP), `ikev2-server` (EAP-MSCHAPv2) ve `openvpn-server` (kullanıcı adı ve parolayla TLS) için `users.username` alanıyla eşleşir.
-
 #### protocol
 
 Algılanan protokol; ayrıntılar için [Protokol Algılama](/configuration/route/sniff/) bölümüne bakın.
@@ -509,6 +507,10 @@ Belirtilen giden bağlantıların tercih edilen rotalarını eşleştirir.
 |----------------|-------------------------------------------------------------------------------------------------------------|
 | `tailscale`    | MagicDNS alan adlarını ve eşlerin izin verilen IP adreslerini eşleştirir                                    |
 | `wireguard`    | Eşlerin izin verilen IP adreslerini eşleştirir                                                              |
+| `openvpn-client` | Tünel rotalarını, bölünmüş DNS alan adlarını ve arama alan adlarını eşleştirir |
+| `openconnect` | Tünel rotalarını, bölünmüş DNS alan adlarını ve arama alan adlarını eşleştirir |
+| `masque-client` | Sunucunun duyurduğu rotaları eşleştirir |
+| `masque-server` | İstemcilere atanan adresleri ve istemcilerin duyurduğu rotaları eşleştirir |
 | `ikev2-client` | Anlaşılan rotaları ve bölünmüş DNS alan adlarını eşleştirir                                                 |
 | `ikev2-server` | İstemcilere atanan adresleri eşleştirir                                                                     |
 | `bridge`       | Makinenin yerel adresleri dışındaki tüm adresleri yalnızca [ön eşleme](/configuration/shared/pre-match/) sırasında eşleştirir |

@@ -231,7 +231,7 @@ Svarbiausi pakeitimai nuo 1.13 versijos
 * Patikslinta, kaip tikrinamos taisyklių rinkinių sąlygos, kai ankstesnė elgsena buvo neapibrėžta **14**
 * Pridėta optimistinė DNS talpykla **15**
 * Pridėtos DNS užklausų skirtojo laiko parinktys **16**
-* Pridėtas mDNS serveris, DNS taisyklės elementas `preferred_by` ir paieškos domenų taisyklių elementai **17**
+* Pridėtas mDNS serveris ir DNS taisyklės elementas `preferred_by` **17**
 * Pridėti taisyklių elementai `source_mac_address` ir `source_hostname` **18**
 * Galima tinkinti TUN DNS režimą, o sąsajos DNS užklausos pagal numatytuosius nustatymus perimamos **19**
 * Pridėtos naujos UDP NAT parinktys **20**
@@ -353,9 +353,7 @@ Pridėta parinktis [`dns.timeout`](/configuration/dns/#timeout). Jos reikšmę k
 
 Naujasis [mDNS serveris](/configuration/dns/server/mdns/) siunčia užklausas vietiniame tinkle daugiaadresiu būdu. Numatytasis [vietinis DNS serveris](/configuration/dns/server/local/) taip pat apdoroja `*.local.` ir vietinės jungties IPv4 bei IPv6 adresų atvirkštinių zonų užklausas. Naujoji parinktis [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain) leidžia atsakyti į vienos žymos vardų užklausas naudojant [kaimyninių įrenginių sprendiklį](/configuration/shared/neighbor/).
 
-Naujasis DNS taisyklės elementas [`preferred_by`](/configuration/dns/rule/#preferred_by) atitinka domenus, kuriems išvardyti DNS serveriai teikia pirmenybę, įskaitant paieškos domenų priesagas. Palaikomi serverių tipai `hosts`, `local`, `dhcp`, `mdns`, `tailscale` ir `resolved`.
-
-Naujieji DNS taisyklių elementai `domain_label_count` ir `search_domain_available` tikrina užklausoje pateikto vardo žymų skaičių ir tai, ar DNS serveris šiuo metu turi paieškos domenų. Kartu su `race` jie leidžia vienu metu siųsti nevisiškai apibrėžto vardo užklausą jį papildyti galinčiam serveriui ir viešajam sprendikliui bei naudoti pirmą tinkamą atsakymą.
+Naujasis DNS taisyklės elementas [`preferred_by`](/configuration/dns/rule/#preferred_by) atitinka domenus, kuriems išvardyti DNS serveriai teikia pirmenybę. Palaikomi serverių tipai `hosts`, `local`, `mdns`, `tailscale`, `openvpn`, `openconnect` ir `resolved`.
 
 **18**:
 
@@ -555,8 +553,7 @@ Taip pat patobulinome JSON redaktorių macOS, Android, Windows ir Linux grafinė
 #### 1.14.0-beta.1
 
 * Patikslinta, kaip tikrinamos taisyklių rinkinių sąlygos, kai ankstesnė elgsena buvo neapibrėžta **1**
-* Pridėti paieškos domenų taisyklių elementai **2**
-* Pridėtas lygiagretaus DNS atsakymų vertinimo palaikymas **3**
+* Pridėtas lygiagretaus DNS atsakymų vertinimo palaikymas **2**
 * Pataisymai ir patobulinimai
 
 **1**:
@@ -564,10 +561,6 @@ Taip pat patobulinome JSON redaktorių macOS, Android, Windows ir Linux grafinė
 Taisyklių rinkinių tikrinimas visada buvo apibūdinamas kaip sujungimas – laikoma, kad rinkinio taisyklių laukai įtraukiami į rinkinį nurodančią taisyklę. Tačiau toks aprašymas aiškus tik tada, kai rinkinyje yra viena `default` taisyklė be `invert`. Dabar laukai sujungiami tik šiuo atveju. Kiekvienas kitas nurodytas rinkinys tikrinamas kaip `other field` ir laikomas atitinkančiu sąlygą, jei ją savarankiškai atitinka bent viena rinkinio taisyklė. Kadangi ankstesnė veiksena ištaisytais atvejais buvo iš esmės neapibrėžta, netikėta ir sunkiai suprantama, šio pakeitimo nelaikome pažeidžiančiu suderinamumą. Išimtis – konfigūracijos, kurios veikė jų autoriams nesuprantant kodėl.
 
 **2**:
-
-Naujieji DNS taisyklių elementai `domain_label_count` ir `search_domain_available` tikrina užklausoje pateikto vardo žymų skaičių ir tai, ar DNS serveris šiuo metu turi paieškos domenų. Kartu su `racing` jie leidžia vienu metu siųsti nevisiškai apibrėžto vardo užklausą jį papildyti galinčiam serveriui ir viešajam sprendikliui bei naudoti pirmą tinkamą atsakymą. Be to, [`preferred_by`](/configuration/dns/rule/#preferred_by) dabar atitinka paieškos domenų priesagas ir palaiko `local` bei `dhcp` serverius.
-
-**3**:
 
 Veiksmu [`evaluate`](/configuration/dns/rule_action/#evaluate) dabar kiekvienam atsakymui galima priskirti `tag`. Taip galima vienu metu turėti kelis įvertintus atsakymus ir pasirinkti juos pagal [`match_response`](/configuration/dns/rule/#match_response) taisyklėse nurodytas žymes. Naujasis laukas [`race`](/configuration/dns/rule_action/#race) leidžia lygiagrečiai tikrinti nuo atsakymų priklausančias taisykles. Pritaikoma pirmoji atitikusi taisyklė, o likusios užklausos atšaukiamos. Naujoji parinktis `speculative` leidžia pradėti `evaluate` ir `route` užklausas dar laukiant lygiagrečiai tikrinamų taisyklių rezultatų. Taip delsa sumažėja, tačiau dalies užklausų gali neprireikti.
 

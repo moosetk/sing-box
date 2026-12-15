@@ -27,9 +27,9 @@ Koncový bod `ikev2-server` je server IKEv2/IPsec ([RFC 7296](https://datatracke
   "pre_shared_key": "",
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "client_certificate": [],
@@ -44,7 +44,7 @@ Koncový bod `ikev2-server` je server IKEv2/IPsec ([RFC 7296](https://datatracke
   "dpd_interval": "2m",
   "ike_lifetime": "4h",
   "child_lifetime": "2h",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "dns": [],
   "split_dns_domains": [],
@@ -151,13 +151,7 @@ Vyžaduje certifikát serveru.
 
 ### users.address
 
-Jeden nebo více prefixů CIDR vyhrazených pro tohoto uživatele. Každý prefix musí spadat do některé ze sítí tunelu uvedených v [address](#address). Prefixy uživatelů se nesmějí překrývat.
-
-Server přiděluje jednotlivé adresy. Pro vyhrazení jediné adresy použijte `/32` nebo `/128`. Souběžné relace potřebují samostatné adresy.
-
-Sdílený fond adres nezahrnuje žádné vyhrazené prefixy. Server jej používá pouze pro verze IP, které uživatel nemá uvedené v `users.address`.
-
-Vyhrazením adres se neoznamují trasy ani neuděluje přístup k dalším sítím.
+Seznam IP prefixů v rámci [address](#address) vyhrazených pro uživatele.
 
 ### client_certificate
 

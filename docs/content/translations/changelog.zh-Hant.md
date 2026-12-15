@@ -231,7 +231,7 @@ DERP 服務可透過新增的 `verify_client_inbound` 和 `verify_client_key` �
 * 修正規則集比對語意未定義的問題 **14**
 * 新增樂觀 DNS 快取 **15**
 * 新增 DNS 查詢逾時選項 **16**
-* 新增 mDNS DNS 伺服器、`preferred_by` DNS 規則項和搜尋網域規則項 **17**
+* 新增 mDNS DNS 伺服器和 `preferred_by` DNS 規則項 **17**
 * 新增 `source_mac_address` 和 `source_hostname` 規則項 **18**
 * 允許自訂 TUN DNS 模式，預設劫持介面 DNS **19**
 * 新增 UDP NAT 選項 **20**
@@ -353,9 +353,7 @@ DNS 規則中的 `ip_version` 和 `query_type`，以及所引用規則集中的 
 
 新增的 [mDNS DNS 伺服器](/configuration/dns/server/mdns/)透過多播在區域網路上傳送查詢。預設的[本機 DNS 伺服器](/configuration/dns/server/local/)現在也可解析 `*.local.` 和 IPv4/IPv6 鏈路本機位址的反向解析區域。新增的 [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain) 選項可利用[鄰居解析器](/configuration/shared/neighbor/)回答單標籤主機名稱查詢。
 
-新增的 [`preferred_by`](/configuration/dns/rule/#preferred_by) DNS 規則項用於比對所列 DNS 伺服器優先解析的網域，包括搜尋網域後綴。支援的伺服器類型有 `hosts`、`local`、`dhcp`、`mdns`、`tailscale` 和 `resolved`。
-
-新增的 DNS 規則項 `domain_label_count` 和 `search_domain_available` 分別比對查詢名稱的標籤數，以及 DNS 伺服器目前是否持有搜尋網域。結合 `race`，可讓能夠補全非限定名稱的伺服器與公用解析器平行查詢，以先取得的結果為准。
+新增的 [`preferred_by`](/configuration/dns/rule/#preferred_by) DNS 規則項用於比對所列 DNS 伺服器優先解析的網域。支援的伺服器類型有 `hosts`、`local`、`mdns`、`tailscale`、`openvpn`、`openconnect` 和 `resolved`。
 
 **18**:
 
@@ -555,8 +553,7 @@ sing-box 現為設定檔提供 JSON Schema，支援在相容的編輯器中自�
 #### 1.14.0-beta.1
 
 * 修正規則集比對語意未定義的問題 **1**
-* 新增搜尋網域規則項 **2**
-* 新增 DNS 回應平行評估支援 **3**
+* 新增 DNS 回應平行評估支援 **2**
 * 修正與改進
 
 **1**:
@@ -564,10 +561,6 @@ sing-box 現為設定檔提供 JSON Schema，支援在相容的編輯器中自�
 我們一直將規則集的比對方式描述為合併比對，即把規則集中各條規則的欄位視為已合併到引用它的規則中。然而，只有當規則集僅包含一條未設定 `invert` 的 `default` 規則時，這種描述才符合直覺。現在僅在這種情況下使用合併比對。其他被引用的規則集均作為 `other field` 比對，只要其中任一條規則單獨比對成功，整個規則集就會符合。此次修正涉及的舊行為實際上沒有明確定義，既違反直覺又難以理解，因此我們不認為這是破壞性變更，除非設定本來就能用，作者自己卻不知道為什麼。
 
 **2**:
-
-新增的 DNS 規則項 `domain_label_count` 和 `search_domain_available` 分別比對查詢名稱的標籤數，以及 DNS 伺服器目前是否持有搜尋網域。結合 `racing`，可讓能夠補全非限定名稱的伺服器與公用解析器平行查詢，以先取得的結果為准。此外，[`preferred_by`](/configuration/dns/rule/#preferred_by) 現在可比對搜尋網域後綴，並支援 `local` 和 `dhcp` 伺服器。
-
-**3**:
 
 [`evaluate`](/configuration/dns/rule_action/#evaluate) 動作現可為每個回應指派一個 `tag`，使多個已評估的回應同時存在，並可透過帶標籤的 [`match_response`](/configuration/dns/rule/#match_response) 規則選用。新增的 [`race`](/configuration/dns/rule_action/#race) 欄位允許依賴回應的規則平行競爭，最先比對的規則生效，其餘查詢隨即取消。新增的 `speculative` 選項允許在競態規則尚未判定時提前發起 `evaluate` 和 `route` 查詢，從而降低延遲，但部分查詢結果可能不會被使用。
 

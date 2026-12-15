@@ -261,8 +261,6 @@ Không giới hạn nếu để trống.
 
 Đối chiếu tên người dùng đã xác thực. Xem từng inbound để biết chi tiết.
 
-Đối với lưu lượng do sing-box định tuyến, `auth_user` đối chiếu trường `users.username` của `masque-server` (HTTP), `ikev2-server` (EAP-MSCHAPv2) và `openvpn-server` (TLS với tên người dùng và mật khẩu).
-
 #### protocol
 
 Giao thức đã nhận diện, xem [Nhận diện giao thức](/configuration/route/sniff/) để biết chi tiết.
@@ -510,6 +508,10 @@ Khớp các tuyến ưu tiên của những outbound được chỉ định.
 |----------------|-------------------------------------------------------------------------------------------------------|
 | `tailscale`    | Khớp tên miền MagicDNS và IP được phép của các peer                                                   |
 | `wireguard`    | Khớp IP được phép của các peer                                                                        |
+| `openvpn-client` | Khớp các tuyến của đường hầm, tên miền split DNS và tên miền tìm kiếm |
+| `openconnect` | Khớp các tuyến của đường hầm, tên miền split DNS và tên miền tìm kiếm |
+| `masque-client` | Khớp các tuyến do máy chủ quảng bá |
+| `masque-server` | Khớp địa chỉ được cấp cho ứng dụng khách và các tuyến do ứng dụng khách quảng bá |
 | `ikev2-client` | Khớp các tuyến đã thương lượng và tên miền split DNS                                                  |
 | `ikev2-server` | Khớp địa chỉ được cấp cho ứng dụng khách                                                              |
 | `bridge`       | Khớp mọi địa chỉ ngoại trừ địa chỉ cục bộ của máy, chỉ trong [khớp trước](/configuration/shared/pre-match/) |

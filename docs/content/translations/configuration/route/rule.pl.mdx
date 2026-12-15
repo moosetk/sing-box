@@ -261,8 +261,6 @@ Brak ograniczeń, jeśli puste.
 
 Dopasowuje nazwę uwierzytelnionego użytkownika. Szczegóły znajdziesz w opisie poszczególnych połączeń przychodzących.
 
-W przypadku ruchu kierowanego przez sing-box reguła `auth_user` dopasowuje wartość `users.username` na serwerach `masque-server` (HTTP), `ikev2-server` (EAP-MSCHAPv2) i `openvpn-server` (TLS z nazwą użytkownika i hasłem).
-
 #### protocol
 
 Wykryty protokół, szczegóły zobacz w [Wykrywanie protokołu](/configuration/route/sniff/).
@@ -510,6 +508,10 @@ Dopasowuje preferowane trasy wskazanych połączeń wychodzących.
 |---|---|
 | `tailscale` | Dopasowuje domeny MagicDNS oraz dozwolone adresy IP peerów |
 | `wireguard` | Dopasowuje dozwolone adresy IP peerów |
+| `openvpn-client` | Dopasowuje trasy tunelu, domeny split DNS oraz domeny wyszukiwania |
+| `openconnect` | Dopasowuje trasy tunelu, domeny split DNS oraz domeny wyszukiwania |
+| `masque-client` | Dopasowuje trasy ogłaszane przez serwer |
+| `masque-server` | Dopasowuje adresy przydzielone klientom oraz trasy ogłaszane przez klientów |
 | `ikev2-client` | Dopasowuje wynegocjowane trasy oraz domeny split DNS |
 | `ikev2-server` | Dopasowuje adresy przydzielone klientom |
 | `bridge` | Dopasowuje wszystkie adresy poza lokalnymi adresami maszyny, wyłącznie w [dopasowaniu wstępnym](/configuration/shared/pre-match/) |

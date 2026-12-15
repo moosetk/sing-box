@@ -231,7 +231,7 @@ Wichtige Änderungen seit 1.13:
 * Bisher undefiniertes Verhalten beim Abgleich von Regelsätzen korrigiert **14**
 * Optimistischen DNS-Cache hinzugefügt **15**
 * Optionen für das Zeitlimit von DNS-Abfragen hinzugefügt **16**
-* mDNS-Server, DNS-Regelelement `preferred_by` und Regelelemente für Suchdomänen hinzugefügt **17**
+* mDNS-Server und DNS-Regelelement `preferred_by` hinzugefügt **17**
 * Regelelemente `source_mac_address` und `source_hostname` hinzugefügt **18**
 * DNS-Modus für TUN konfigurierbar gemacht und standardmäßiges Abfangen von DNS-Anfragen der Schnittstelle aktiviert **19**
 * Neue UDP-NAT-Optionen hinzugefügt **20**
@@ -353,9 +353,7 @@ Neu ist [`dns.timeout`](/configuration/dns/#timeout). Du kannst den Wert für ei
 
 Der neue [mDNS-Server](/configuration/dns/server/mdns/) sendet Anfragen per Multicast im lokalen Netzwerk. Der standardmäßige [lokale DNS-Server](/configuration/dns/server/local/) löst auch `*.local.` und die Reverse-Zonen für linklokale IPv4- und IPv6-Adressen auf. Mit der neuen Option [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain) beantwortet er Anfragen für Hostnamen mit nur einem Label über die [Nachbarauflösung](/configuration/shared/neighbor/).
 
-Das neue DNS-Regelelement [`preferred_by`](/configuration/dns/rule/#preferred_by) gleicht Domains ab, die von den angegebenen DNS-Servern als bevorzugte Namen behandelt werden. Dazu gehören auch die Suffixe von Suchdomänen. Unterstützt werden die Servertypen `hosts`, `local`, `dhcp`, `mdns`, `tailscale` und `resolved`.
-
-Das neue DNS-Regelelement `domain_label_count` prüft die Anzahl der Labels im abgefragten Namen. `search_domain_available` prüft, ob ein DNS-Server derzeit über Suchdomänen verfügt. Mit `race` können Anfragen für unqualifizierte Namen parallel an einen Server, der sie vervollständigen kann, und an einen öffentlichen Resolver gesendet werden. Die schnellere Antwort gewinnt.
+Das neue DNS-Regelelement [`preferred_by`](/configuration/dns/rule/#preferred_by) gleicht Domains ab, die von den angegebenen DNS-Servern als bevorzugte Namen behandelt werden. Unterstützt werden die Servertypen `hosts`, `local`, `mdns`, `tailscale`, `openvpn`, `openconnect` und `resolved`.
 
 **18**:
 
@@ -555,8 +553,7 @@ Außerdem haben wir die Bedienung des JSON-Editors in den grafischen Clients fü
 #### 1.14.0-beta.1
 
 * Bisher undefiniertes Verhalten beim Abgleich von Regelsätzen korrigiert **1**
-* Regelelemente für Suchdomänen hinzugefügt **2**
-* Unterstützung für die parallele Auswertung von DNS-Antworten hinzugefügt **3**
+* Unterstützung für die parallele Auswertung von DNS-Antworten hinzugefügt **2**
 * Fehlerbehebungen und Verbesserungen
 
 **1**:
@@ -564,10 +561,6 @@ Außerdem haben wir die Bedienung des JSON-Editors in den grafischen Clients fü
 Der Abgleich von Regelsätzen wurde bisher stets als zusammengeführter Abgleich beschrieben. Dabei gelten die Felder der Regeln eines Regelsatzes als Teil der Regel, die auf ihn verweist. Diese Beschreibung ist jedoch nur dann intuitiv, wenn ein Regelsatz genau eine `default`-Regel ohne `invert` enthält. Der zusammengeführte Abgleich ist nun auf diesen Fall beschränkt. Jeder andere referenzierte Regelsatz wird als `other field` behandelt und trifft zu, sobald eine seiner Regeln für sich genommen zutrifft. Das bisherige Verhalten war in den korrigierten Fällen praktisch undefiniert, widersprach der Intuition und war schwer nachvollziehbar. Daher betrachten wir diese Änderung nur für Konfigurationen als inkompatibel, deren Autoren selbst nicht verstanden haben, warum sie funktionierten.
 
 **2**:
-
-Das neue DNS-Regelelement `domain_label_count` prüft die Anzahl der Labels im abgefragten Namen. `search_domain_available` prüft, ob ein DNS-Server derzeit über Suchdomänen verfügt. Mit `racing` können Anfragen für unqualifizierte Namen parallel an einen Server, der sie vervollständigen kann, und an einen öffentlichen Resolver gesendet werden. Die schnellere Antwort gewinnt. Außerdem gleicht [`preferred_by`](/configuration/dns/rule/#preferred_by) nun auch die Suffixe von Suchdomänen ab und unterstützt Server der Typen `local` und `dhcp`.
-
-**3**:
 
 Mit der Aktion [`evaluate`](/configuration/dns/rule_action/#evaluate) lässt sich nun jeder Antwort ein `tag` zuweisen. Damit können mehrere ausgewertete Antworten gleichzeitig vorliegen und über [`match_response`](/configuration/dns/rule/#match_response)-Regeln mit dem entsprechenden Tag ausgewählt werden. Das neue Feld [`race`](/configuration/dns/rule_action/#race) lässt antwortabhängige Regeln parallel konkurrieren. Die erste passende Regel greift und die übrigen Abfragen werden abgebrochen. Mit der neuen Option `speculative` können `evaluate`- und `route`-Abfragen bereits starten, während die konkurrierenden Regeln noch ausgewertet werden. Das verringert die Latenz, kann aber zu ungenutzten Abfragen führen.
 

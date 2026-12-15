@@ -27,9 +27,9 @@ Punctul final `ikev2-server` este un server IKEv2/IPsec ([RFC 7296](https://data
   "pre_shared_key": "",
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "client_certificate": [],
@@ -44,7 +44,7 @@ Punctul final `ikev2-server` este un server IKEv2/IPsec ([RFC 7296](https://data
   "dpd_interval": "2m",
   "ike_lifetime": "4h",
   "child_lifetime": "2h",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "dns": [],
   "split_dns_domains": [],
@@ -151,13 +151,7 @@ Necesită un certificat de server.
 
 ### users.address
 
-Unul sau mai multe prefixe CIDR rezervate acestui utilizator. Fiecare prefix trebuie să fie inclus într-una dintre rețelele tunelului definite în [address](#address). Prefixele rezervate utilizatorilor nu trebuie să se suprapună.
-
-Serverul atribuie adrese individuale. Folosiți `/32` sau `/128` pentru a rezerva o singură adresă. Sesiunile simultane necesită adrese distincte.
-
-Fondul comun de adrese exclude toate prefixele rezervate. Serverul îl folosește numai pentru versiunile IP care lipsesc din câmpul `users.address` al acestui utilizator.
-
-Rezervarea adreselor nu anunță rute și nu acordă acces la alte rețele.
+Lista prefixelor IP din [address](#address) rezervate pentru utilizator.
 
 ### client_certificate
 

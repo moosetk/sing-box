@@ -231,7 +231,7 @@ DERP 서비스에서 새 `verify_client_inbound` 및 `verify_client_key` 옵션�
 * 정의가 불명확했던 규칙 세트 매칭 동작 수정 **14**
 * 낙관적 DNS 캐시 추가 **15**
 * DNS 쿼리 시간 초과 옵션 추가 **16**
-* mDNS DNS 서버, `preferred_by` DNS 규칙 항목 및 검색 도메인 규칙 항목 추가 **17**
+* mDNS DNS 서버 및 `preferred_by` DNS 규칙 항목 추가 **17**
 * `source_mac_address` 및 `source_hostname` 규칙 항목 추가 **18**
 * TUN DNS 모드 사용자 지정 지원 및 기본적으로 인터페이스의 DNS 요청 가로채기 **19**
 * 새 UDP NAT 옵션 추가 **20**
@@ -353,9 +353,7 @@ sing-box 1.13.0에서 도입한 ICMP 프록시 지원을 확장했습니다. 이
 
 새 [mDNS DNS 서버](/configuration/dns/server/mdns/)는 로컬 네트워크에서 멀티캐스트로 쿼리를 보냅니다. 기본 [로컬 DNS 서버](/configuration/dns/server/local/)도 `*.local.` 및 IPv4/IPv6 링크 로컬 역방향 조회 영역을 확인합니다. 새 [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain) 옵션을 사용하면 레이블이 하나인 호스트에 대해 [이웃 리졸버](/configuration/shared/neighbor/)의 정보로 응답합니다.
 
-새 [`preferred_by`](/configuration/dns/rule/#preferred_by) DNS 규칙 항목은 검색 도메인 접미사를 포함하여 목록의 DNS 서버들이 우선 처리하는 도메인 이름을 매칭합니다. 지원하는 서버 유형은 `hosts`, `local`, `dhcp`, `mdns`, `tailscale` 및 `resolved`입니다.
-
-새 DNS 규칙 항목 `domain_label_count` 및 `search_domain_available`은 각각 쿼리 이름의 레이블 수와 DNS 서버에 현재 검색 도메인이 있는지를 매칭합니다. `race` 기능과 함께 사용하면 도메인 접미사가 없는 이름을 검색 도메인으로 확장할 수 있는 서버와 공용 리졸버에 동시에 질의하여 먼저 매칭되는 응답을 사용할 수 있습니다.
+새 [`preferred_by`](/configuration/dns/rule/#preferred_by) DNS 규칙 항목은 목록의 DNS 서버들이 우선 처리하는 도메인 이름을 매칭합니다. 지원하는 서버 유형은 `hosts`, `local`, `mdns`, `tailscale`, `openvpn`, `openconnect` 및 `resolved`입니다.
 
 **18**:
 
@@ -555,8 +553,7 @@ macOS, Android, Windows 및 Linux용 그래픽 클라이언트의 JSON 편집기
 #### 1.14.0-beta.1
 
 * 정의가 불명확했던 규칙 세트 매칭 동작 수정 **1**
-* 검색 도메인 규칙 항목 추가 **2**
-* DNS 응답 병렬 평가 지원 추가 **3**
+* DNS 응답 병렬 평가 지원 추가 **2**
 * 버그 수정 및 개선
 
 **1**:
@@ -564,10 +561,6 @@ macOS, Android, Windows 및 Linux용 그래픽 클라이언트의 JSON 편집기
 지금까지 규칙 세트 매칭은 규칙 세트 안의 필드를 해당 세트를 참조하는 규칙에 병합해 매칭하는 방식으로 설명해 왔습니다. 하지만 이 설명은 규칙 세트에 `invert`가 없는 `default` 규칙이 단 하나 있을 때만 직관적으로 이해할 수 있습니다. 이제 이 경우에만 병합 매칭을 적용합니다. 그 외에 참조하는 규칙 세트는 `other field`로 매칭되며, 내부 규칙 중 하나라도 단독으로 매칭되면 해당 규칙 세트가 매칭됩니다. 이번에 수정한 동작은 그동안 사실상 정의되지 않은 데다 직관에 어긋나 이해하기 어려웠습니다. 따라서 작성자도 동작 원리를 모른 채 사용하던 구성을 제외하면 호환성을 깨는 변경은 아니라고 봅니다.
 
 **2**:
-
-새 DNS 규칙 항목 `domain_label_count` 및 `search_domain_available`은 각각 쿼리 이름의 레이블 수와 DNS 서버에 현재 검색 도메인이 있는지를 매칭합니다. `racing` 기능과 함께 사용하면 도메인 접미사가 없는 이름을 검색 도메인으로 확장할 수 있는 서버와 공용 리졸버에 동시에 질의하여 먼저 매칭되는 응답을 사용할 수 있습니다. 또한 이제 [`preferred_by`](/configuration/dns/rule/#preferred_by) 항목은 검색 도메인 접미사를 매칭하며 `local` 및 `dhcp` 서버를 지원합니다.
-
-**3**:
 
 이제 [`evaluate`](/configuration/dns/rule_action/#evaluate) 동작으로 각 응답에 `tag`를 지정할 수 있습니다. 이렇게 하면 여러 응답의 평가 결과를 함께 유지하고 태그를 지정한 [`match_response`](/configuration/dns/rule/#match_response) 규칙으로 선택할 수 있습니다. 새 [`race`](/configuration/dns/rule_action/#race) 필드를 사용하면 응답에 따라 달라지는 규칙을 병렬로 평가하여 가장 먼저 매칭되는 규칙을 적용하고 나머지 쿼리를 취소합니다. `speculative` 옵션을 사용하면 병렬 규칙의 결과를 기다리는 동안에도 `evaluate` 및 `route` 쿼리를 시작할 수 있습니다. 이 경우 사용하지 않을 쿼리가 발생할 수 있지만 지연 시간은 줄어듭니다.
 

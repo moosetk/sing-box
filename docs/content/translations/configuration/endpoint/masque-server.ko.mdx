@@ -18,14 +18,14 @@ title: MASQUE 서버
   "version": [],
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "tls": {},
   "path": "",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "system": false,
   "name": "",
@@ -66,13 +66,7 @@ title: MASQUE 서버
 
 ### users.address
 
-이 사용자에게 예약된 하나 이상의 CIDR 접두사입니다. 각 접두사는 [address](#address)에 지정된 터널 네트워크 중 하나에 속해야 합니다. 사용자별 접두사는 서로 겹치면 안 됩니다.
-
-서버는 주소를 개별적으로 할당합니다. 주소 하나만 예약하려면 `/32` 또는 `/128`을 사용하십시오. 동시에 연결된 세션마다 별도의 주소가 필요합니다.
-
-공유 주소 풀에서는 예약된 접두사가 모두 제외됩니다. 서버는 이 사용자의 `users.address`에 지정되지 않은 IP 버전에만 공유 풀을 사용합니다.
-
-주소를 예약해도 경로가 광고되거나 다른 네트워크에 대한 접근 권한이 부여되지는 않습니다.
+사용자에게 예약된 [address](#address) 범위 내 IP 접두사 목록입니다.
 
 ### tls
 

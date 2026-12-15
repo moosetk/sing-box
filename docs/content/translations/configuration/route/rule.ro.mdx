@@ -261,8 +261,6 @@ Nelimitat dacă este gol.
 
 Verifică dacă numele utilizatorului autentificat corespunde valorii specificate. Pentru detalii, consultați descrierea fiecărei intrări.
 
-Pentru traficul rutat de sing-box, `auth_user` verifică valoarea câmpului `users.username` pe `masque-server` (HTTP), `ikev2-server` (EAP-MSCHAPv2) și `openvpn-server` (TLS cu nume de utilizator și parolă).
-
 #### protocol
 
 Protocol detectat; consultați [Detectare protocol](/configuration/route/sniff/) pentru detalii.
@@ -510,6 +508,10 @@ Potrivește rutele preferate ale ieșirilor specificate.
 |---|---|
 | `tailscale` | Potrivește domeniile MagicDNS și adresele IP permise ale peer-ilor |
 | `wireguard` | Potrivește adresele IP permise ale peer-ilor |
+| `openvpn-client` | Potrivește rutele tunelului, domeniile split DNS și domeniile de căutare |
+| `openconnect` | Potrivește rutele tunelului, domeniile split DNS și domeniile de căutare |
+| `masque-client` | Potrivește rutele anunțate de server |
+| `masque-server` | Potrivește adresele atribuite clienților și rutele anunțate de clienți |
 | `ikev2-client` | Potrivește rutele negociate și domeniile split DNS |
 | `ikev2-server` | Potrivește adresele atribuite clienților |
 | `bridge` | Potrivește toate adresele cu excepția adreselor locale ale mașinii, doar în [pre-potrivire](/configuration/shared/pre-match/) |

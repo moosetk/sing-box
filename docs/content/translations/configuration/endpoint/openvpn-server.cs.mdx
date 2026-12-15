@@ -27,16 +27,16 @@ title: Server OpenVPN
   "remote": "",
   "remote_port": 0,
   "max_clients": 1024,
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "peer_address": "",
   "peer_address_ipv6": "",
   "topology": "subnet",
   "duplicate_cn": false,
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "static_key": [],
@@ -236,15 +236,7 @@ Heslo.
 
 <Callout type="info" title="Od sing-box 1.15.0" />
 
-Jeden nebo více prefixů CIDR vyhrazených pro tohoto uživatele. Každý prefix musí spadat do některé ze sítí tunelu uvedených v [address](#address). Prefixy uživatelů se nesmějí překrývat.
-
-Server přiděluje jednotlivé adresy. Pro vyhrazení jediné adresy použijte `/32` nebo `/128`. Souběžné relace potřebují samostatné adresy.
-
-Sdílený fond adres nezahrnuje žádné vyhrazené prefixy. Server jej používá pouze pro verze IP, které uživatel nemá uvedené v `users.address`.
-
-Vyhrazením adres se neoznamují trasy ani neuděluje přístup k dalším sítím.
-
-Při použití `net30` lze klientovi přidělit pouze třetí adresu každého bloku `/30`, například `10.8.0.6` v bloku `10.8.0.4/30`.
+Seznam IP prefixů v rámci [address](#address) vyhrazených pro uživatele.
 
 ### static_key
 

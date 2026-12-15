@@ -27,16 +27,16 @@ title: OpenVPN-server
   "remote": "",
   "remote_port": 0,
   "max_clients": 1024,
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "peer_address": "",
   "peer_address_ipv6": "",
   "topology": "subnet",
   "duplicate_cn": false,
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "static_key": [],
@@ -235,15 +235,7 @@ Wachtwoord.
 
 <Callout type="info" title="Sinds sing-box 1.15.0" />
 
-Een of meer CIDR-prefixen die voor deze gebruiker zijn gereserveerd. Elk prefix moet binnen een van de tunnelnetwerken in [address](#address) vallen. De voor gebruikers gereserveerde prefixen mogen elkaar niet overlappen.
-
-De server wijst afzonderlijke adressen toe. Gebruik `/32` of `/128` om één adres te reserveren. Gelijktijdige sessies hebben elk een eigen adres nodig.
-
-De gedeelde adrespool bevat geen gereserveerde prefixen. De server gebruikt deze pool alleen voor IP-versies die niet in `users.address` van deze gebruiker staan.
-
-Als je adressen reserveert, worden er geen routes geadverteerd en wordt er geen toegang tot andere netwerken verleend.
-
-Met `net30` kan alleen het derde adres van elk `/30`-blok aan een client worden toegewezen, bijvoorbeeld `10.8.0.6` in `10.8.0.4/30`.
+Lijst met IP-prefixen binnen [address](#address) die voor de gebruiker zijn gereserveerd.
 
 ### static_key
 

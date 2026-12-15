@@ -261,8 +261,6 @@ title: ルートルール
 
 認証済みのユーザー名と照合します。詳細は各インバウンドのドキュメントを参照してください。
 
-sing-box がルーティングするトラフィックでは、`auth_user` は `masque-server`（HTTP）、`ikev2-server`（EAP-MSCHAPv2）、`openvpn-server`（ユーザー名とパスワードを使用する TLS）の `users.username` と照合します。
-
 #### protocol
 
 スニッフィングされたプロトコル。詳細は[プロトコルスニッフィング](/configuration/route/sniff/)を参照してください。
@@ -509,6 +507,10 @@ Wi-Fi BSSIDにマッチします。
 |-------------|----------------------------------------------------|
 | `tailscale` | MagicDNSドメインとピアの許可IP      |
 | `wireguard` | ピアの許可IP                          |
+| `openvpn-client` | トンネルのルート、スプリットDNSドメイン、検索ドメイン |
+| `openconnect` | トンネルのルート、スプリットDNSドメイン、検索ドメイン |
+| `masque-client` | サーバがアドバタイズするルート |
+| `masque-server` | クライアントに割り当てられたアドレスとクライアントがアドバタイズするルート |
 | `ikev2-client` | ネゴシエートされたルートとスプリットDNSドメイン |
 | `ikev2-server` | クライアントに割り当てられたアドレス |
 | `bridge`    | マシンのローカルアドレスを除くすべてのアドレス（[事前マッチ](/configuration/shared/pre-match/)でのみ） |

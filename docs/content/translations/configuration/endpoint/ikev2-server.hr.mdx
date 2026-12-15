@@ -27,9 +27,9 @@ Krajnja točka `ikev2-server` je IKEv2/IPsec ([RFC 7296](https://datatracker.iet
   "pre_shared_key": "",
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "client_certificate": [],
@@ -44,7 +44,7 @@ Krajnja točka `ikev2-server` je IKEv2/IPsec ([RFC 7296](https://datatracker.iet
   "dpd_interval": "2m",
   "ike_lifetime": "4h",
   "child_lifetime": "2h",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "dns": [],
   "split_dns_domains": [],
@@ -151,13 +151,7 @@ Zahtijeva certifikat poslužitelja.
 
 ### users.address
 
-Jedan ili više CIDR prefiksa rezerviranih za ovog korisnika. Svaki prefiks mora biti unutar jedne od mreža tunela navedenih u polju [address](#address). Korisnički prefiksi ne smiju se preklapati.
-
-Poslužitelj dodjeljuje pojedinačne adrese. Za rezervaciju jedne adrese upotrijebite `/32` ili `/128`. Istodobne sesije trebaju zasebne adrese.
-
-Zajednički skup adresa ne uključuje rezervirane prefikse. Poslužitelj ga koristi samo za verzije IP-a koje nisu navedene u polju `users.address` ovog korisnika.
-
-Rezervacijom adresa ne oglašavaju se rute niti se dodjeljuje pristup drugim mrežama.
+Popis IP prefiksa unutar [address](#address) rezerviranih za korisnika.
 
 ### client_certificate
 

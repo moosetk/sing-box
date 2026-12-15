@@ -27,16 +27,16 @@ title: Strežnik OpenVPN
   "remote": "",
   "remote_port": 0,
   "max_clients": 1024,
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "peer_address": "",
   "peer_address_ipv6": "",
   "topology": "subnet",
   "duplicate_cn": false,
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "static_key": [],
@@ -236,15 +236,7 @@ Geslo.
 
 <Callout type="info" title="Od različice sing-box 1.15.0" />
 
-Ena ali več predpon CIDR, rezerviranih za tega uporabnika. Vsaka predpona mora biti v celoti znotraj enega od omrežij tunela, navedenih v polju [address](#address). Predpone, rezervirane za uporabnike, se ne smejo prekrivati.
-
-Strežnik dodeljuje posamezne naslove. Za rezervacijo enega naslova uporabite `/32` ali `/128`. Sočasne seje potrebujejo ločene naslove.
-
-Skupni nabor naslovov ne vključuje nobene rezervirane predpone. Strežnik ga uporablja samo za različice IP, ki niso navedene v polju `users.address` tega uporabnika.
-
-Rezervacija naslovov ne oglašuje poti in ne omogoča dostopa do drugih omrežij.
-
-V načinu `net30` je mogoče odjemalcu dodeliti le tretji naslov vsakega bloka `/30`, na primer `10.8.0.6` iz bloka `10.8.0.4/30`.
+Seznam predpon IP znotraj [address](#address), rezerviranih za uporabnika.
 
 ### static_key
 

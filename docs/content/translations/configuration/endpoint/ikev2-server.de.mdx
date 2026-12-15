@@ -27,9 +27,9 @@ Der `ikev2-server`-Endpunkt ist ein IKEv2/IPsec-Server ([RFC 7296](https://datat
   "pre_shared_key": "",
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "client_certificate": [],
@@ -44,7 +44,7 @@ Der `ikev2-server`-Endpunkt ist ein IKEv2/IPsec-Server ([RFC 7296](https://datat
   "dpd_interval": "2m",
   "ike_lifetime": "4h",
   "child_lifetime": "2h",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "dns": [],
   "split_dns_domains": [],
@@ -151,13 +151,7 @@ Erfordert ein Serverzertifikat.
 
 ### users.address
 
-Ein oder mehrere CIDR-Präfixe, die für diesen Benutzer reserviert sind. Jedes Präfix muss innerhalb eines der unter [address](#address) angegebenen Tunnelnetze liegen. Die Benutzerpräfixe dürfen sich nicht überschneiden.
-
-Der Server weist einzelne Adressen zu. Mit `/32` oder `/128` reservierst du eine einzelne Adresse. Gleichzeitige Sitzungen benötigen jeweils eine eigene Adresse.
-
-Der gemeinsame Adresspool schließt alle reservierten Präfixe aus. Der Server verwendet ihn nur für IP-Versionen, die im `users.address` dieses Benutzers fehlen.
-
-Das Reservieren von Adressen kündigt keine Routen an und gewährt keinen Zugriff auf andere Netzwerke.
+Liste der IP-Präfixe innerhalb von [address](#address), die für den Benutzer reserviert sind.
 
 ### client_certificate
 

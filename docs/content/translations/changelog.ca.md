@@ -231,7 +231,7 @@ Canvis importants des de la versió 1.13
 * Corregeix la semàntica de coincidència indefinida dels conjunts de regles **14**
 * Afegeix una memòria cau DNS optimista **15**
 * Afegeix opcions de temps d’espera per a les consultes DNS **16**
-* Afegeix el servidor DNS mDNS, l’element de regla DNS `preferred_by` i els elements de regla de domini de cerca **17**
+* Afegeix el servidor DNS mDNS i l’element de regla DNS `preferred_by` **17**
 * Afegeix els elements de regla `source_mac_address` i `source_hostname` **18**
 * Permet personalitzar el mode DNS de TUN i intercepta per defecte el trànsit DNS de la interfície **19**
 * Afegeix opcions noves de NAT per a UDP **20**
@@ -353,9 +353,7 @@ Afegeix [`dns.timeout`](/configuration/dns/#timeout), que es pot redefinir per a
 
 El nou [servidor DNS mDNS](/configuration/dns/server/mdns/) envia consultes per multidifusió a la xarxa local. El [servidor DNS local](/configuration/dns/server/local/) predeterminat també resol `*.local.` i les zones inverses d’adreces IPv4 i IPv6 locals d’enllaç. La nova opció [`neighbor_domain`](/configuration/dns/server/local/#neighbor_domain) respon a consultes de noms d’amfitrió d’una sola etiqueta mitjançant el [resolutor de veïns](/configuration/shared/neighbor/).
 
-El nou element de regla DNS [`preferred_by`](/configuration/dns/rule/#preferred_by) coincideix amb els dominis que els servidors DNS indicats consideren noms preferents, inclosos els sufixos dels dominis de cerca. Els tipus de servidor admesos són `hosts`, `local`, `dhcp`, `mdns`, `tailscale` i `resolved`.
-
-Els nous elements de regla DNS `domain_label_count` i `search_domain_available` comproven el nombre d’etiquetes del nom consultat i si un servidor DNS té dominis de cerca en aquell moment. Combinats amb `race`, permeten que, en consultar un nom sense qualificar, un servidor que el pot completar competeixi amb un resolutor públic.
+El nou element de regla DNS [`preferred_by`](/configuration/dns/rule/#preferred_by) coincideix amb els dominis que els servidors DNS indicats consideren noms preferents. Els tipus de servidor admesos són `hosts`, `local`, `mdns`, `tailscale`, `openvpn`, `openconnect` i `resolved`.
 
 **18**:
 
@@ -555,8 +553,7 @@ També hem millorat l’editor JSON dels clients gràfics del macOS, l’Android
 #### 1.14.0-beta.1
 
 * Corregeix la semàntica de coincidència indefinida dels conjunts de regles **1**
-* Afegeix elements de regla de domini de cerca **2**
-* Admet l’avaluació en paral·lel de respostes DNS **3**
+* Admet l’avaluació en paral·lel de respostes DNS **2**
 * Correccions i millores
 
 **1**:
@@ -564,10 +561,6 @@ També hem millorat l’editor JSON dels clients gràfics del macOS, l’Android
 Sempre hem descrit la coincidència amb un conjunt de regles com una fusió dels camps de les seves regles amb els de la regla que hi fa referència. Aquesta descripció, però, només resulta intuïtiva quan el conjunt conté una sola regla `default` sense `invert`. Ara la fusió es limita a aquest cas. Qualsevol altre conjunt referenciat es tracta com un `other field`, que coincideix si alguna de les seves regles coincideix per si sola. En els casos corregits, el comportament anterior era a la pràctica indefinit, poc intuïtiu i difícil d’entendre. Per això considerem que el canvi manté la compatibilitat, llevat de les configuracions que funcionaven sense que qui les havia creat entengués per què.
 
 **2**:
-
-Els nous elements de regla DNS `domain_label_count` i `search_domain_available` comproven el nombre d’etiquetes del nom consultat i si un servidor DNS té dominis de cerca en aquell moment. Combinats amb `racing`, permeten que, en consultar un nom sense qualificar, un servidor que el pot completar competeixi amb un resolutor públic. A més, [`preferred_by`](/configuration/dns/rule/#preferred_by) ara coincideix amb els sufixos dels dominis de cerca i admet servidors `local` i `dhcp`.
-
-**3**:
 
 Ara l’acció [`evaluate`](/configuration/dns/rule_action/#evaluate) pot assignar una etiqueta (`tag`) a cada resposta. Això permet mantenir diverses respostes avaluades alhora i seleccionar-les amb regles [`match_response`](/configuration/dns/rule/#match_response) etiquetades. El nou camp [`race`](/configuration/dns/rule_action/#race) permet que les regles que depenen de la resposta competeixin en paral·lel. S’aplica la primera que coincideix i es cancel·len les altres consultes. La nova opció `speculative` permet iniciar consultes `evaluate` i `route` mentre hi ha regles que encara competeixen. Això redueix la latència, tot i que pot generar consultes que no s’arribin a utilitzar.
 

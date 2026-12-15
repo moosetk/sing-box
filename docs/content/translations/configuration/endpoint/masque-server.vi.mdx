@@ -18,14 +18,14 @@ title: Máy chủ MASQUE
   "version": [],
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "tls": {},
   "path": "",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "system": false,
   "name": "",
@@ -66,13 +66,7 @@ Không yêu cầu xác thực nếu để trống.
 
 ### users.address
 
-Một hoặc nhiều tiền tố CIDR dành riêng cho người dùng này. Mỗi tiền tố phải nằm trong một mạng đường hầm được chỉ định ở [address](#address). Các tiền tố dành riêng cho người dùng không được chồng lấn.
-
-Máy chủ cấp từng địa chỉ riêng lẻ. Để dành riêng một địa chỉ, hãy dùng `/32` hoặc `/128`. Mỗi phiên hoạt động đồng thời cần một địa chỉ riêng.
-
-Vùng địa chỉ dùng chung không bao gồm các tiền tố đã dành riêng. Máy chủ chỉ dùng vùng này cho những phiên bản IP không được chỉ định trong `users.address` của người dùng này.
-
-Việc dành riêng địa chỉ không quảng bá tuyến hay cấp quyền truy cập vào các mạng khác.
+Danh sách các tiền tố IP trong [address](#address) được dành riêng cho người dùng.
 
 ### tls
 

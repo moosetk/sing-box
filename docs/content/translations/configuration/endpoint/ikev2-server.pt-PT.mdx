@@ -27,9 +27,9 @@ O ponto final `ikev2-server` é um servidor IKEv2/IPsec ([RFC 7296](https://data
   "pre_shared_key": "",
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "client_certificate": [],
@@ -44,7 +44,7 @@ O ponto final `ikev2-server` é um servidor IKEv2/IPsec ([RFC 7296](https://data
   "dpd_interval": "2m",
   "ike_lifetime": "4h",
   "child_lifetime": "2h",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "dns": [],
   "split_dns_domains": [],
@@ -151,13 +151,7 @@ Requer um certificado de servidor.
 
 ### users.address
 
-Um ou mais prefixos CIDR reservados para este utilizador. Cada prefixo tem de estar contido numa das redes do túnel definidas em [address](#address). Os prefixos reservados aos utilizadores não se podem sobrepor.
-
-O servidor atribui endereços individuais. Utilize `/32` ou `/128` para reservar um único endereço. As sessões simultâneas requerem endereços distintos.
-
-O conjunto de endereços partilhado exclui todos os prefixos reservados. O servidor só o utiliza para as versões de IP que não constam do campo `users.address` deste utilizador.
-
-A reserva de endereços não anuncia rotas nem concede acesso a outras redes.
+Lista de prefixos IP dentro de [address](#address) reservados para o utilizador.
 
 ### client_certificate
 

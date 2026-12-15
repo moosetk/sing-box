@@ -27,16 +27,16 @@ title: OpenVPN-server
   "remote": "",
   "remote_port": 0,
   "max_clients": 1024,
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "peer_address": "",
   "peer_address_ipv6": "",
   "topology": "subnet",
   "duplicate_cn": false,
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "static_key": [],
@@ -236,15 +236,7 @@ Passord.
 
 <Callout type="info" title="Siden sing-box 1.15.0" />
 
-Ett eller flere CIDR-prefikser som er reservert for denne brukeren. Hvert prefiks må ligge innenfor et av tunnelnettverkene i [address](#address). Brukernes prefikser må ikke overlappe.
-
-Serveren tildeler enkeltadresser. Bruk `/32` eller `/128` for å reservere én adresse. Samtidige økter trenger hver sin adresse.
-
-Alle reserverte prefikser er utelatt fra det felles adresseutvalget. Serveren bruker dette utvalget bare for IP-versjoner som ikke er angitt i brukerens `users.address`.
-
-Når du reserverer adresser, kunngjøres det ingen ruter, og det gis ingen tilgang til andre nettverk.
-
-Med `net30` kan bare den tredje adressen i hver `/30`-blokk tildeles en klient, for eksempel `10.8.0.6` i `10.8.0.4/30`.
+Liste over IP-prefikser innenfor [address](#address) som er reservert for brukeren.
 
 ### static_key
 

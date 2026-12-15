@@ -27,16 +27,16 @@ title: Server OpenVPN
   "remote": "",
   "remote_port": 0,
   "max_clients": 1024,
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "peer_address": "",
   "peer_address_ipv6": "",
   "topology": "subnet",
   "duplicate_cn": false,
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "static_key": [],
@@ -235,15 +235,7 @@ Password.
 
 <Callout type="info" title="Da sing-box 1.15.0" />
 
-Uno o più prefissi CIDR riservati a questo utente. Ogni prefisso deve rientrare in una delle reti del tunnel specificate in [address](#address). I prefissi degli utenti non devono sovrapporsi.
-
-Il server assegna singoli indirizzi. Usa `/32` o `/128` per riservare un solo indirizzo. Le sessioni simultanee richiedono indirizzi distinti.
-
-Il pool condiviso esclude tutti i prefissi riservati. Il server lo usa solo per le versioni IP non specificate in `users.address` per questo utente.
-
-La prenotazione di indirizzi non comporta l'annuncio di rotte né concede l'accesso ad altre reti.
-
-Con `net30` si può assegnare al client solo il terzo indirizzo di ogni blocco `/30`, ad esempio `10.8.0.6` in `10.8.0.4/30`.
+Elenco dei prefissi IP all’interno di [address](#address) riservati all’utente.
 
 ### static_key
 

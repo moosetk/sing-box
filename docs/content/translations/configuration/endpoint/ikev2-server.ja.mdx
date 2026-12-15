@@ -27,9 +27,9 @@ title: IKEv2サーバ
   "pre_shared_key": "",
   "users": [
     {
-      "username": "alice",
+      "username": "",
       "password": "",
-      "address": ["10.8.0.16/28"]
+      "address": []
     }
   ],
   "client_certificate": [],
@@ -44,7 +44,7 @@ title: IKEv2サーバ
   "dpd_interval": "2m",
   "ike_lifetime": "4h",
   "child_lifetime": "2h",
-  "address": ["10.8.0.1/24"],
+  "address": [],
   "advertise_routes": [],
   "dns": [],
   "split_dns_domains": [],
@@ -150,13 +150,7 @@ EAP-MSCHAPv2ユーザを受け付けます。
 
 ### users.address
 
-このユーザー用に予約する 1 つ以上の CIDR プレフィックス。各プレフィックスは [address](#address) で指定したいずれかのトンネルネットワークに含まれる必要があります。ユーザー用のプレフィックスは互いに重複できません。
-
-サーバーはアドレスを個別に割り当てます。単一のアドレスを予約するには `/32` または `/128` を使用します。同時に接続するセッションには、それぞれ異なるアドレスが必要です。
-
-共有プールからは、予約済みのプレフィックスがすべて除外されます。サーバーは、このユーザーの `users.address` で指定されていない IP バージョンにのみ共有プールを使用します。
-
-アドレスを予約しても、経路の広報や他のネットワークへのアクセス許可は行われません。
+このユーザー用に予約する [address](#address) 内の IP プレフィックスのリスト。
 
 ### client_certificate
 
