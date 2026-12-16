@@ -119,6 +119,7 @@ func EndpointRegistry() *endpoint.Registry {
 	registerOpenVPNEndpoints(registry)
 	masque.RegisterEndpoint(registry)
 	registerTailscaleEndpoint(registry)
+	registerZeroTierEndpoint(registry)
 
 	return registry
 }
