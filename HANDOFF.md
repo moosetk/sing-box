@@ -1,6 +1,6 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-16 11:14（Asia/Shanghai）。
+更新于 2026-12-16 11:59（Asia/Shanghai）。
 
 全局规则以 [moosetk/agent-guide](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 AGENTS.md。换手前先读本文件。
 
@@ -9,12 +9,16 @@
 上游 `SagerNet/sing-box` `testing` tip 现为 `a5eca4d79`（2026-12-15，"Fix libbox stream sessions deadlocking…"）。上游**再次重写了历史**：上次同步基线 `d1abdf6e6` 已不是新 tip 的祖先（fetch 显示 forced update），merge-base 回退到 `c549feb93`；`c549feb93..upstream/testing` 共 134 个提交，fork 侧独有历史 635 个提交。
 
 - 分叉过深，直接 `git merge` 不可行；按 `patches/README.md` 备用办法在干净的 `upstream/testing`（`a5eca4d79`）上重放 `patches/` 0001–0004、0006（全部干净应用，无冲突），0005（AGENTS.md / HANDOFF.md）按惯例从原 `testing` 恢复，并从原 `testing` 恢复 `third_party/zerotier-go` 树。
-- 重放分支：`sync/reapply-upstream-a5eca4d79`；合并分支 `sync/merge-upstream-a5eca4d79`（merge commit，parents：`4e2f6a686` ← 原 fork tip + 重放 tip；树与重放结果一致）→ PR #29 → `testing`，merge commit 待回填。`a5eca4d79` 将是 `testing` 祖先。
+- 重放分支：`sync/reapply-upstream-a5eca4d79`（tip `9cea1d89e`）；合并分支 `sync/merge-upstream-a5eca4d79`（merge commit `d7dbc2d54`，parents：`4e2f6a686` ← 原 fork tip + 重放 tip；树与重放结果一致，`c9c48332c`）→ [PR #29](https://github.com/moosetk/sing-box/pull/29) → `testing`，merge commit `0c49c5154`（parents：`4e2f6a686` ← 原 fork tip + PR head `d7dbc2d54`）。`a5eca4d79` 已是 `testing` 祖先。两个 sync 分支保留未删。
 - **本次不发版、不打 tag、不移动既有 tag**：上游最新 release 仍为 `v1.15.0-beta.1`（prerelease，2026-12-12），本仓库已有同名 tag/Release（2026-12-14，见下节）。
 - fork 面核验：`with_zerotier` 仅在 `experimental/libbox/ffi.json` 的 `build.tags`（未写入 `release/DEFAULT_BUILD_TAGS_*`）；`TypeZeroTier`（`constant/proxy.go`）与 `registerZeroTierEndpoint`（`include/registry.go`）与上游新增的 IKEv2 / MASQUE / Tailcat 注册并存；`go.mod` 保留 `github.com/metacubex/zerotier-go` require 与 `replace => ./third_party/zerotier-go`，lz4 保持 4.1.27（上游为 4.1.26）；`test/go.mod` 保留公共 zerotier-go indirect require（test 模块无 replace）；`third_party/zerotier-go` 树在位；官方 Build / Linux / Docker 保持 `workflow_dispatch`-only（fork 补丁移除 build.yml 的 push 触发、docker/linux.yml 的 release 触发，并给 upload-artifact 步骤加 `retention-days: 1`）；官方包名不变（`io.nekohasekai.sfa` / `io.nekohasekai.sfajb`）。
-- `patches/` 0001–0006 已按 `a5eca4d79` 重生。
-- 验证方式：本机无 Go 工具链（无 go），本地 `go build` / `go test` 以 PR CI 替代。上游 tip `a5eca4d79` 自身 CI（run 49514299465）：ubuntu 两个 Test job 均只失败于 `TestHTTPOutboundHTTP3NoFallback`（quic: transport closed，~10s），`TestMASQUEPacketTooBig` 通过；macOS / Windows 通过。若 PR CI 复现同一失败，按上游既有 flaky 处理并记录；`TestMASQUEPacketTooBig` 本次上游通过，如 fork PR 复现该失败需重新评估。
-- CI 结果与 merge SHA：待回填（合并后由后续 docs PR 补记）。
+- `patches/` 0001–0006 已按 `a5eca4d79` 重生，并在临时 worktree 验证：6 个补丁全部通过 `git apply --check`，在干净上游上应用（+ `git add -f AGENTS.md`，恢复 `third_party/zerotier-go`）后树与重放结果逐字节一致（`c9c48332c`）。
+- 验证方式：本机无 Go 工具链（无 go），本地 `go build` / `go test` 以 PR CI 替代。上游 tip `a5eca4d79` 自身 CI 基线：Lint（run 49514299700）失败于 `daemon/started_service.go:438:17` / `:486:30` 两处 `modernize`（`call of Ptr(x) can be simplified to new(x)`）；Test（run 49514299465）ubuntu 两个 job 均只失败于 `TestHTTPOutboundHTTP3NoFallback`（quic: transport closed，~10s），`TestMASQUEPacketTooBig` 通过，macOS / Windows 通过。
+- PR #29 CI 结果与判定：
+  - **Lint 10/10 失败** —— 与上游自身 Lint run 49514299700 完全相同（同文件同两行 modernize），且 `daemon/started_service.go` 在重放树中与上游逐字节一致 → 上游既有问题，豁免。
+  - **Test ubuntu ~1.26 / ~1.27 失败** —— 均只失败于 `TestHTTPOutboundHTTP3NoFallback`（~10.2s / ~10.3s，attempt 1 与 rerun attempt 2 相同），与上游基线一致 → 豁免。`TestMASQUEPacketTooBig` 本次全部通过。
+  - **Test macOS ~1.26** —— attempt 1 / 2 均因 GitHub hosted macOS arm64 runner 容量不足被取消（"not acquired by Runner"，未获得 runner、无步骤执行，属基础设施问题），attempt 3 rerun 通过（macOS 上 "Test HTTP transports" 步骤本就跳过，与上游一致）。**Test macOS ~1.27、Windows ~1.26 / ~1.27 通过。**
+  - 按上述判定以 merge commit 合入（`gh pr merge --merge --match-head-commit d7dbc2d54`）。回填 PR 为纯文档改动（HANDOFF.md），其 CI 若复现同样失败按本条豁免。
 
 ### 上游本次同步的关键变化（影响 fork 面）
 
