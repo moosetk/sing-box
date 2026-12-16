@@ -1,26 +1,29 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-15 12:25（Asia/Shanghai）。
+更新于 2026-12-16 11:14（Asia/Shanghai）。
 
 全局规则以 [moosetk/agent-guide](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 AGENTS.md。换手前先读本文件。
 
-## 上游同步 d1abdf6e6（2026-12-15，只同步不发版）
+## 上游同步 a5eca4d79（2026-12-16，只同步不发版）
 
-上游 `SagerNet/sing-box` `testing` tip 现为 `d1abdf6e6`（2026-12-14，"Switch Windows client builds to sing-box-for-windows"）。上游**再次重写了历史**：上次同步基线 `debff34a` 已不是新 tip 的祖先。
+上游 `SagerNet/sing-box` `testing` tip 现为 `a5eca4d79`（2026-12-15，"Fix libbox stream sessions deadlocking…"）。上游**再次重写了历史**：上次同步基线 `d1abdf6e6` 已不是新 tip 的祖先（fetch 显示 forced update），merge-base 回退到 `c549feb93`；`c549feb93..upstream/testing` 共 134 个提交，fork 侧独有历史 635 个提交。
 
-- 本仓库原 `testing` tip `a1923d636` 与上游分叉过深（merge-base `8e0803b5`；ahead 125 / behind 506）。直接 `git merge --no-ff upstream/testing` 产生 686 个冲突文件，已 abort；按 `patches/README.md` 备用办法在干净的 `upstream/testing`（`d1abdf6e6`）上重放 `patches/` 0001–0006，并从原 `testing` 恢复 `third_party/zerotier-go` 树。
-- 重放分支：`sync/reapply-upstream-d1abdf6e6`；合并分支 `sync/merge-upstream-d1abdf6e6`（merge commit，parents：`a1923d636` ← 原 fork tip + 重放 tip；树与重放结果一致）→ [PR #27](https://github.com/moosetk/sing-box/pull/27) → `testing`，merge commit `eb9912719`（parents：`a1923d636` ← 原 fork tip + PR head `60eb7768`）。`d1abdf6e6` 已是 `testing` 祖先。
+- 分叉过深，直接 `git merge` 不可行；按 `patches/README.md` 备用办法在干净的 `upstream/testing`（`a5eca4d79`）上重放 `patches/` 0001–0004、0006（全部干净应用，无冲突），0005（AGENTS.md / HANDOFF.md）按惯例从原 `testing` 恢复，并从原 `testing` 恢复 `third_party/zerotier-go` 树。
+- 重放分支：`sync/reapply-upstream-a5eca4d79`；合并分支 `sync/merge-upstream-a5eca4d79`（merge commit，parents：`4e2f6a686` ← 原 fork tip + 重放 tip；树与重放结果一致）→ PR #29 → `testing`，merge commit 待回填。`a5eca4d79` 将是 `testing` 祖先。
 - **本次不发版、不打 tag、不移动既有 tag**：上游最新 release 仍为 `v1.15.0-beta.1`（prerelease，2026-12-12），本仓库已有同名 tag/Release（2026-12-14，见下节）。
-- fork 面核验：`with_zerotier` 仅在 `experimental/libbox/ffi.json` 的 `build.tags`（未写入 `release/DEFAULT_BUILD_TAGS_*`）；`TypeZeroTier`（`constant/proxy.go`）与 `registerZeroTierEndpoint`（`include/registry.go`）保留；`go.mod` 保留 `github.com/metacubex/zerotier-go` require 与 `replace => ./third_party/zerotier-go`；`third_party/zerotier-go` 树在位；官方 Build / Linux / Docker 保持 `workflow_dispatch`-only；官方包名不变（`io.nekohasekai.sfa` / `io.nekohasekai.sfajb`）。
-- `patches/` 0001–0006 已按 `d1abdf6e6` 重生。
-- 补回后续 fork 独有改动：重放的 patches/0004 早于 1aae62fb0（sfa-zerotier 改用 nttld/setup-ndk r28）和 PR #24 / 88e31229b（sfi-zerotier-deb 先解析 Swift 包并在 Xcode 包解析崩溃时重试）。这两处 workflow 已从同步前的 testing tip a1923d636 原样恢复，并按 d1abdf6e6 重新生成 patches/0004。
-- 验证方式：本机无 Go 工具链（无 go / 无可用 Docker daemon），本地 `go build` / `go test` 以 CI 替代。结果：PR #27 Lint 10/10 通过；Test macOS / Windows（双 Go 版本）通过；ubuntu Test 两次（含一次 rerun）均只失败于 `TestMASQUEPacketTooBig`（~77s EOF）——上游 tip `d1abdf6e6` 自身 CI（run 49218421881）以完全相同方式失败同一测试，属上游既有 flaky，与 fork 改动无关，按先例（debff34a 同步）照常合入。`linux-zerotier-binaries.yml` dispatch run [49452620955](https://github.com/moosetk/sing-box/actions/runs/49452620955)（`version=1.15.0-beta.1-synccheck`，仅制品验证、1 天保留、非发版）成功：`DEFAULT_BUILD_TAGS` + `with_purego` + `with_zerotier` 构建通过，`assigned addresses:` / `route table:` 字符串校验通过。
+- fork 面核验：`with_zerotier` 仅在 `experimental/libbox/ffi.json` 的 `build.tags`（未写入 `release/DEFAULT_BUILD_TAGS_*`）；`TypeZeroTier`（`constant/proxy.go`）与 `registerZeroTierEndpoint`（`include/registry.go`）与上游新增的 IKEv2 / MASQUE / Tailcat 注册并存；`go.mod` 保留 `github.com/metacubex/zerotier-go` require 与 `replace => ./third_party/zerotier-go`，lz4 保持 4.1.27（上游为 4.1.26）；`test/go.mod` 保留公共 zerotier-go indirect require（test 模块无 replace）；`third_party/zerotier-go` 树在位；官方 Build / Linux / Docker 保持 `workflow_dispatch`-only（fork 补丁移除 build.yml 的 push 触发、docker/linux.yml 的 release 触发，并给 upload-artifact 步骤加 `retention-days: 1`）；官方包名不变（`io.nekohasekai.sfa` / `io.nekohasekai.sfajb`）。
+- `patches/` 0001–0006 已按 `a5eca4d79` 重生。
+- 验证方式：本机无 Go 工具链（无 go），本地 `go build` / `go test` 以 PR CI 替代。上游 tip `a5eca4d79` 自身 CI（run 49514299465）：ubuntu 两个 Test job 均只失败于 `TestHTTPOutboundHTTP3NoFallback`（quic: transport closed，~10s），`TestMASQUEPacketTooBig` 通过；macOS / Windows 通过。若 PR CI 复现同一失败，按上游既有 flaky 处理并记录；`TestMASQUEPacketTooBig` 本次上游通过，如 fork PR 复现该失败需重新评估。
+- CI 结果与 merge SHA：待回填（合并后由后续 docs PR 补记）。
 
 ### 上游本次同步的关键变化（影响 fork 面）
 
-- **Windows 客户端构建切到 `sing-box-for-windows`**：新增 `clients/windows` submodule；`build.yml` 对应 upload-artifact 步骤在保留上游结构的同时按惯例加 `retention-days: 1`。
-- libbox 增加 Windows 平台支持、多用户 service ownership、日志订阅修复等；`github.com/sagernet/sing-ffi`（indirect）升 `v0.1.0-beta.3` → `v0.1.0-beta.4`；`sing` / `sing-tun` 伪版本更新。
-- 其余为上游内部修复、Tailscale/Tailcat、文档与翻译更新，fork 面无需改动。
+- **新协议端点类型**：IKEv2（client/server + DNS transport）、MASQUE、Tailcat —— `constant/proxy.go` 新增 `TypeIKEv2Client/Server`、`TypeMASQUEClient/Server`、`TypeTailcat`；`include/registry.go` 新增 `registerIKEv2Endpoints`、`masque.RegisterEndpoint`、`registerTailcat*`、`registerIKEv2DNSTransport`。
+- **`experimental/libbox/ffi.json` 大幅重写**：tag 列表新增 `with_ikev2`、`badlinkname`、`tfogo_checklinkname0`、`with_tailscale` 及 `ts_omit_*` 系列；fork 的 `with_zerotier` 已并入该列表。
+- **依赖更新**：go 1.26.0 → 1.26.11；新增 `sing-ikev2`；`sing-anytls` 位置移动；quic-go `0.66.0-sing-box-mod`；`sing` / `sing-tun` / `sing-vmess` 等伪版本更新；`sing-ffi`（indirect）`v0.1.0-beta.4` → `v0.1.0-beta.5`；lz4 上游仍为 4.1.26（fork 由 0003 保持 4.1.27）。
+- **CI / 仓库结构**：`.gitmodules` +3（Windows 客户端 submodule 等）；`build.yml` 上游仍保留 push 触发（stable/testing/unstable），由 fork 补丁移除；`linux.yml` / `docker.yml` 上游已注释 push 触发，fork 补丁另移除 `release: published` 触发；`stale.yml` 被上游删除。
+- **文档**：新增大量端点文档页（en + 约 50 种翻译）与 build-from-source 更新；fork 的 ZeroTier 文档行（endpoint index、build-from-source 表）保留。
+- 其余为上游内部修复（libbox stream session 死锁修复等），fork 面无需改动。
 
 ## 已发版 v1.15.0-beta.1（2026-12-14）：上游标签 f2f39e66 + gomobile 客户端
 
