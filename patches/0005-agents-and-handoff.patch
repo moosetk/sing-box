@@ -117,15 +117,25 @@ index 000000000..72d2fdddc
 +- 当前完整官方客户端包为 `v1.15.0-alpha.18`（含 SFA / SFI / Linux）。Linux-only 修复版（如曾发的 `.17.1`–`.17.3`）仍保留；除非用户只要 Linux 修复，否则工作日同步应编完整包。
 diff --git a/HANDOFF.md b/HANDOFF.md
 new file mode 100644
-index 000000000..e0a5be54e
+index 000000000..2511bce80
 --- /dev/null
 +++ b/HANDOFF.md
-@@ -0,0 +1,407 @@
+@@ -0,0 +1,417 @@
 +# sing-box ZeroTier Endpoint 交接
 +
 +更新于 2026-12-18（Asia/Shanghai）。
 +
 +全局规则以 [moosetk/agent-guide](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 AGENTS.md。换手前先读本文件。
++
++## 上游同步 0f8a77f3c / v1.15.0-beta.2（2026-12-18，同步并发版）
++
++上游 `SagerNet/sing-box` 于 2026-12-18 16:42（北京时间）发布预发布版 `v1.15.0-beta.2`，tag 与 `testing` tip 均指向 `0f8a77f3c850c222e5297dddfe83885eb15cc354`（"Fix TCP dispatch loops in the Go TUN stack"）。上游再次重写了历史；按 `patches/README.md` 重放方案在干净的 `upstream/testing`（`0f8a77f3c`）上重放 `patches/` 0001–0006，6 个补丁全部干净应用、无冲突。
++
++- 重放分支：`sync/reapply-upstream-0f8a77f3c`；合并分支 `sync/merge-upstream-0f8a77f3c`（merge commit，parents：`1d311efed5` ← 原 fork tip + 重放 tip；树与重放结果一致）→ PR → `testing`（merge commit 合入）。
++- fork 面核验：`with_zerotier` 仅在 `experimental/libbox/ffi.json` 的 `build.tags`（与上游 `with_sstp` 并存，未写入 `release/DEFAULT_BUILD_TAGS_*`）；`TypeZeroTier`（`constant/proxy.go`）与 `registerZeroTierEndpoint`（`include/registry.go`）保留；`protocol/zerotier/bridge.go:246` 保持 `UpdateOptions`；`go.mod` 保留 zerotier-go require 与 `replace => ./third_party/zerotier-go`、lz4 4.1.27；`third_party/zerotier-go` 树一致；`docs/` 仅保留 `docs/schema.json` 与中英文两篇 `zerotier.mdx`（均含 `identity_secret`）；SFA / SFI / 窄 Linux amd64/arm64 workflow 保持 `workflow_dispatch`-only 且 `retention-days: 1`；官方 Build / Linux / Docker 保持 `workflow_dispatch`-only。
++- 本地构建与单测：`go build -tags "$(cat release/DEFAULT_BUILD_TAGS_OTHERS),with_zerotier" -ldflags "$(cat release/LDFLAGS)" ./cmd/sing-box` 通过（验证包含 `assigned addresses:` 与 `route table:`）；`go test -v -tags with_zerotier ./protocol/zerotier/...` 全通过。
++- `patches/` 0001–0006 已按 `0f8a77f3c` 重生并在临时 worktree 验证干净重放。
++- 发版计划：合入 `testing` 并同步客户端仓库（`moosetk/sing-box-for-android` / `moosetk/sing-box-for-apple`）至上游 `1.15.0-beta.2` 后，在合并后的 `testing` tip 上打 annotated tag `v1.15.0-beta.2`，触发新鲜的 SFA / SFI / Linux amd64 & arm64 构建并发布预发布版 `v1.15.0-beta.2`。不移动任何既有 tag。
 +
 +## 上游同步 4047513ce（2026-12-18，只同步不发版）
 +
@@ -136,7 +146,7 @@ index 000000000..e0a5be54e
 +- 0003 在 `experimental/libbox/ffi.json` 冲突（上游新增 `with_sstp`），解决为同时保留 `with_sstp` 与 `with_zerotier`。
 +- **fork 代码适配**：上游 sing-tun 把 `tun.UpdateRouteOptions` 改名为 `UpdateOptions`，经 Xiang Xiang 确认，`protocol/zerotier/bridge.go:246` 改为 `current.UpdateOptions(tunOptions)`。
 +- 0005（AGENTS.md / HANDOFF.md）与 `third_party/zerotier-go` 按惯例从原 `testing` 恢复。
-+- 重放分支：`sync/reapply-upstream-4047513ce`（tip 见下方“提交”一行；合并后的 SHA 由后续 HANDOFF 回填记录）；合并分支 `sync/merge-upstream-4047513ce`（merge commit，parents：`fc39e3ee9` ← 原 fork tip + 重放 tip；树与重放结果一致）→ PR（编号见 GitHub）→ `testing`。
++- 重放分支：`sync/reapply-upstream-4047513ce`；合并分支 `sync/merge-upstream-4047513ce`（merge commit，parents：`fc39e3ee9` ← 原 fork tip + 重放 tip；树与重放结果一致）→ [PR #32](https://github.com/moosetk/sing-box/pull/32) → `testing`（merge commit `1d311efed5`）。
 +- fork 面核验：`with_zerotier` 仅在 `experimental/libbox/ffi.json` 的 `build.tags`（未写入 `release/DEFAULT_BUILD_TAGS_*`）；`TypeZeroTier`（`constant/proxy.go`）与 `registerZeroTierEndpoint`（`include/registry.go`）保留；`go.mod` 保留 zerotier-go require 与 `replace => ./third_party/zerotier-go`，lz4 4.1.27；`third_party/zerotier-go` 树与原 `testing` 一致；SFA / SFI / 窄 Linux amd64/arm64 workflow 保留；官方 Build / Linux / Docker 保持 `workflow_dispatch`-only 且 `retention-days: 1`；`AGENTS.md` 不变。
 +- `patches/` 0001–0006 已按 `4047513ce` 重生（0001 含 `UpdateOptions` 适配；0002 只含注册与两篇 ZeroTier 文档页），`patches/README.md` 已同步更新；在临时 worktree 验证可干净重放到 `4047513ce` 并得到相同的树。
 +- **本次不发版、不打 tag、不移动既有 tag**：上游最新 release 仍为 `v1.15.0-beta.1`（prerelease，2026-12-12），本仓库已有同名 tag/Release。PR #31 未回退。
