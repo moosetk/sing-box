@@ -243,7 +243,7 @@ func (t *Endpoint) applySystemInterface(config zerotier.NetworkConfigData, mtu u
 	current := t.systemTun
 	t.stateMu.RUnlock()
 	if current != nil && !replace {
-		if err := current.UpdateRouteOptions(tunOptions); err == nil {
+		if err := current.UpdateOptions(tunOptions); err == nil {
 			t.stateMu.Lock()
 			t.inet4Address = inet4
 			t.inet6Address = inet6

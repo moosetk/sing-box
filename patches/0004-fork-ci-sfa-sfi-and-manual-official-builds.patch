@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
-index 8b3362b0a..daea0b31d 100644
+index 317972099..89b681945 100644
 --- a/.github/workflows/build.yml
 +++ b/.github/workflows/build.yml
 @@ -30,11 +30,6 @@ on:
@@ -70,7 +70,7 @@ index 8b3362b0a..daea0b31d 100644
    build_linux_client:
      name: Build Linux client (${{ matrix.desktop_arch }})
      if: (github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Linux') && github.ref != 'refs/heads/oldstable'
-@@ -1234,6 +1236,7 @@ jobs:
+@@ -1232,6 +1234,7 @@ jobs:
          with:
            name: binary-linux-client-${{ matrix.desktop_arch }}
            path: 'dist'
@@ -78,7 +78,7 @@ index 8b3362b0a..daea0b31d 100644
    build_apple_library:
      name: Build Apple library (${{ matrix.platform }})
      runs-on: ${{ matrix.build && 'xcode-27' || 'ubuntu-latest' }}
-@@ -1295,6 +1298,7 @@ jobs:
+@@ -1293,6 +1296,7 @@ jobs:
            path: dist/Libbox
            compression-level: 1
            if-no-files-found: error
@@ -86,7 +86,7 @@ index 8b3362b0a..daea0b31d 100644
    build_apple:
      name: Build Apple release clients
      runs-on: ${{ matrix.if && 'xcode-27' || 'ubuntu-latest' }}
-@@ -1610,6 +1614,7 @@ jobs:
+@@ -1608,6 +1612,7 @@ jobs:
          with:
            name: binary-apple-${{ matrix.type }}${{ matrix.variant && format('-{0}', matrix.variant) || '' }}
            path: 'dist'

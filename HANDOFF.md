@@ -1,8 +1,22 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-16 11:59（Asia/Shanghai）。
+更新于 2026-12-18（Asia/Shanghai）。
 
 全局规则以 [moosetk/agent-guide](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 AGENTS.md。换手前先读本文件。
+
+## 上游同步 4047513ce（2026-12-18，只同步不发版）
+
+上游 `SagerNet/sing-box` `testing` tip 现为 `4047513ce96be7e0e8ea33a05480e0d733d8944f`（2026-12-17 19:03 北京时间 force push，"Fix TCP dispatch loops in the Go TUN stack"）。此前的 Lint 修复提交 `d64b515ac`（`daemon/started_service.go` 两处 `common.Ptr(LogLevel(...))` → `new(LogLevel(...))`）已被上游后续 force push 改写出历史，但修复内容保留在 `4047513ce` 中。上游**再次重写了历史**：上次同步基线 `1718cc952` 已不是新 tip 的祖先，merge-base 回退到 `dd137b2c1`。上游 tip 自身 CI：Lint 10/10、Test 6/6、Build 通过。
+
+- 直接 `git merge` 产生 296 个冲突文件，不可行；按 `patches/README.md` 备用办法在干净的 `upstream/testing`（`4047513ce`）上重放 `patches/`。
+- **上游把文档移出 `testing`**（"Move documentation to sing-box.sagernet.org"），`docs/` 下只剩 `docs/schema.json`，因此旧 0002 中 endpoint index / build-from-source 的文档改动无法应用。Xiang Xiang 2026-12-18 决定：**只保留两篇 ZeroTier 文档页**（`docs/content/docs/configuration/endpoint/zerotier.mdx` 与 `docs/content/translations/configuration/endpoint/zerotier.zh-Hans.mdx`），其余接受上游的文档删除。0002 的代码部分（`constant/proxy.go`、`include/registry.go`）单独应用。
+- 0003 在 `experimental/libbox/ffi.json` 冲突（上游新增 `with_sstp`），解决为同时保留 `with_sstp` 与 `with_zerotier`。
+- **fork 代码适配**：上游 sing-tun 把 `tun.UpdateRouteOptions` 改名为 `UpdateOptions`，经 Xiang Xiang 确认，`protocol/zerotier/bridge.go:246` 改为 `current.UpdateOptions(tunOptions)`。
+- 0005（AGENTS.md / HANDOFF.md）与 `third_party/zerotier-go` 按惯例从原 `testing` 恢复。
+- 重放分支：`sync/reapply-upstream-4047513ce`（tip 见下方“提交”一行；合并后的 SHA 由后续 HANDOFF 回填记录）；合并分支 `sync/merge-upstream-4047513ce`（merge commit，parents：`fc39e3ee9` ← 原 fork tip + 重放 tip；树与重放结果一致）→ PR（编号见 GitHub）→ `testing`。
+- fork 面核验：`with_zerotier` 仅在 `experimental/libbox/ffi.json` 的 `build.tags`（未写入 `release/DEFAULT_BUILD_TAGS_*`）；`TypeZeroTier`（`constant/proxy.go`）与 `registerZeroTierEndpoint`（`include/registry.go`）保留；`go.mod` 保留 zerotier-go require 与 `replace => ./third_party/zerotier-go`，lz4 4.1.27；`third_party/zerotier-go` 树与原 `testing` 一致；SFA / SFI / 窄 Linux amd64/arm64 workflow 保留；官方 Build / Linux / Docker 保持 `workflow_dispatch`-only 且 `retention-days: 1`；`AGENTS.md` 不变。
+- `patches/` 0001–0006 已按 `4047513ce` 重生（0001 含 `UpdateOptions` 适配；0002 只含注册与两篇 ZeroTier 文档页），`patches/README.md` 已同步更新；在临时 worktree 验证可干净重放到 `4047513ce` 并得到相同的树。
+- **本次不发版、不打 tag、不移动既有 tag**：上游最新 release 仍为 `v1.15.0-beta.1`（prerelease，2026-12-12），本仓库已有同名 tag/Release。PR #31 未回退。
 
 ## 上游同步 a5eca4d79（2026-12-16，只同步不发版）
 

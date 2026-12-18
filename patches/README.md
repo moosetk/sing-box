@@ -9,7 +9,7 @@ sync can re-apply them if a merge drops or conflicts on ZeroTier / fork CI.
 | Patch | Covers |
 | --- | --- |
 | `0001-zerotier-endpoint.patch` | `protocol/zerotier`, `option/zerotier.go`, `include/zerotier*.go` |
-| `0002-zerotier-docs-and-registration.patch` | Type registration + Fumadocs docs (`docs/content/**`: ZeroTier endpoint page en/zh-Hans, index tables, build-from-source) |
+| `0002-zerotier-docs-and-registration.patch` | Type registration + the two ZeroTier endpoint doc pages (`docs/content/docs/configuration/endpoint/zerotier.mdx`, `docs/content/translations/configuration/endpoint/zerotier.zh-Hans.mdx`) |
 | `0003-zerotier-build-tags-and-modules.patch` | `with_zerotier` in `experimental/libbox/ffi.json` `build.tags`; zerotier-go / lz4 in go.mod/sum + test modules |
 | `0004-fork-ci-sfa-sfi-and-manual-official-builds.patch` | SFA/SFI/Linux-ZT workflows (sing-ffi mechanism); keep official Build/Linux/Docker `workflow_dispatch`-only |
 | `0005-agents-and-handoff.patch` | `AGENTS.md`, `HANDOFF.md` (force-tracked; upstream gitignores `AGENTS.md`) |
@@ -26,6 +26,15 @@ longer patched by hand. Client libbox builds use **sing-ffi**
 (`make lib_android` / `make lib_apple`); the fork client branches must carry
 the matching sing-ffi migration before `sfa-zerotier.yml` /
 `sfi-zerotier-deb.yml` can build (see `HANDOFF.md`).
+
+Since the 2026-12-17 upstream `4047513ce` sync: upstream moved its
+documentation out of `testing` ("Move documentation to
+sing-box.sagernet.org"), leaving only `docs/schema.json` under `docs/`.
+Xiang Xiang decided to keep **only** the two ZeroTier doc pages at their old
+paths and let the rest of the upstream docs removal stand. `0002` therefore no
+longer patches the endpoint index tables or build-from-source pages. Also in
+that sync, `protocol/zerotier/bridge.go` was adapted to the sing-tun rename
+`UpdateRouteOptions` -> `UpdateOptions` (included in `0001`).
 
 ## Weekday sync procedure
 
@@ -88,10 +97,8 @@ git diff upstream/testing -- protocol/zerotier option/zerotier.go \
   include/zerotier.go include/zerotier_stub.go \
   > patches/0001-zerotier-endpoint.patch
 git diff upstream/testing -- constant/proxy.go include/registry.go \
-  docs/content/docs/configuration/endpoint \
-  docs/content/translations/configuration/endpoint \
-  docs/content/docs/installation/build-from-source.mdx \
-  docs/content/translations/installation/build-from-source.zh-Hans.mdx \
+  docs/content/docs/configuration/endpoint/zerotier.mdx \
+  docs/content/translations/configuration/endpoint/zerotier.zh-Hans.mdx \
   > patches/0002-zerotier-docs-and-registration.patch
 git diff upstream/testing -- experimental/libbox/ffi.json \
   go.mod go.sum test/go.mod test/go.sum \
