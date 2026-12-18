@@ -1,8 +1,8 @@
 diff --git a/constant/proxy.go b/constant/proxy.go
-index 54be2f639..b62591a79 100644
+index 5388c175f..7fc3f9450 100644
 --- a/constant/proxy.go
 +++ b/constant/proxy.go
-@@ -34,6 +34,7 @@ const (
+@@ -36,6 +36,7 @@ const (
  	TypeMASQUEClient       = "masque-client"
  	TypeMASQUEServer       = "masque-server"
  	TypeTailscale          = "tailscale"
@@ -10,7 +10,7 @@ index 54be2f639..b62591a79 100644
  	TypeTailcat            = "tailcat"
  	TypeCloudflared        = "cloudflared"
  	TypeDERP               = "derp"
-@@ -123,6 +124,8 @@ func ProxyDisplayName(proxyType string) string {
+@@ -129,6 +130,8 @@ func ProxyDisplayName(proxyType string) string {
  		return "MASQUE Server"
  	case TypeTailscale:
  		return "Tailscale"
@@ -19,18 +19,6 @@ index 54be2f639..b62591a79 100644
  	case TypeTailcat:
  		return "Tailcat"
  	case TypeCloudflared:
-diff --git a/docs/content/docs/configuration/endpoint/index.mdx b/docs/content/docs/configuration/endpoint/index.mdx
-index ed3e2958c..c0a860e0b 100644
---- a/docs/content/docs/configuration/endpoint/index.mdx
-+++ b/docs/content/docs/configuration/endpoint/index.mdx
-@@ -23,6 +23,7 @@ An endpoint is a protocol with inbound and outbound behavior.
- |------------------|-----------------------------------------|
- | `wireguard`      | [WireGuard](/configuration/endpoint/wireguard/)               |
- | `tailscale`      | [Tailscale](/configuration/endpoint/tailscale/)               |
-+| `zerotier`       | [ZeroTier](/configuration/endpoint/zerotier/)                 |
- | `openconnect`    | [OpenConnect Client](/configuration/endpoint/openconnect/)    |
- | `openvpn-client` | [OpenVPN Client](/configuration/endpoint/openvpn-client/)     |
- | `openvpn-server` | [OpenVPN Server](/configuration/endpoint/openvpn-server/)     |
 diff --git a/docs/content/docs/configuration/endpoint/zerotier.mdx b/docs/content/docs/configuration/endpoint/zerotier.mdx
 new file mode 100644
 index 000000000..953bb50a5
@@ -427,30 +415,6 @@ index 000000000..953bb50a5
 +system L3 TUN owned by ZeroTier. In that mode, the kernel (not sing-box)
 +receives inbound connections on the ZeroTier addresses.
 \ No newline at end of file
-diff --git a/docs/content/docs/installation/build-from-source.mdx b/docs/content/docs/installation/build-from-source.mdx
-index 5a58f2b67..c2b318019 100644
---- a/docs/content/docs/installation/build-from-source.mdx
-+++ b/docs/content/docs/installation/build-from-source.mdx
-@@ -65,6 +65,7 @@ go build -tags "tag_a tag_b" ./cmd/sing-box
- | `with_gvisor`                      | ❌     | Build with gVisor support, required by the deprecated `gvisor` / `mixed` [Tun stacks](/configuration/inbound/tun/#stack).                                                                                                                                                                   |
- | `with_embedded_tor` (CGO required) | ❌    | Build with embedded Tor support, see [Tor outbound](/configuration/outbound/tor/).                                                                                                                                                                                                                                             |
- | `with_tailscale`                   | ✅     | Build with Tailscale support, see [Tailscale endpoint](/configuration/endpoint/tailscale/).                                                                                                                                                                                                                                     |
-+| `with_zerotier`                    |       | Build with ZeroTier support, see [ZeroTier endpoint](/configuration/endpoint/zerotier/).                                                                                                                                                                                                                                       |
- | `with_naive_outbound`              | ✅     | Build with NaiveProxy outbound support, see [NaiveProxy outbound](/configuration/outbound/naive/).                                                                                                                                                                                                                             |
- | `with_cloudflared`                 | ✅     | Build with Cloudflare Tunnel inbound support, see [Cloudflared inbound](/configuration/inbound/cloudflared/).                                                                                                                                                                                                                  |
- | `badlinkname`                      | ✅     | Enable `go:linkname` access to internal standard library functions.                                                                                                                                                                                                                                                            |
-diff --git a/docs/content/translations/configuration/endpoint/index.zh-Hans.mdx b/docs/content/translations/configuration/endpoint/index.zh-Hans.mdx
-index 1a5d4fa5f..2ee1659a2 100644
---- a/docs/content/translations/configuration/endpoint/index.zh-Hans.mdx
-+++ b/docs/content/translations/configuration/endpoint/index.zh-Hans.mdx
-@@ -23,6 +23,7 @@ title: 端点
- |------------------|-----------------------------------------|
- | `wireguard`      | [WireGuard](/configuration/endpoint/wireguard/)               |
- | `tailscale`      | [Tailscale](/configuration/endpoint/tailscale/)               |
-+| `zerotier`       | [ZeroTier](/configuration/endpoint/zerotier/)                 |
- | `openconnect`    | [OpenConnect 客户端](/configuration/endpoint/openconnect/)       |
- | `openvpn-client` | [OpenVPN 客户端](/configuration/endpoint/openvpn-client/)         |
- | `openvpn-server` | [OpenVPN 服务器](/configuration/endpoint/openvpn-server/)         |
 diff --git a/docs/content/translations/configuration/endpoint/zerotier.zh-Hans.mdx b/docs/content/translations/configuration/endpoint/zerotier.zh-Hans.mdx
 new file mode 100644
 index 000000000..9aff2c417
@@ -835,23 +799,11 @@ index 000000000..9aff2c417
 +或者，在端点上设置 `"system_interface": true`，创建由 ZeroTier 管理的系统
 +L3 TUN。该模式下，内核（而非 sing-box）接收 ZeroTier 地址上的入站连接。
 \ No newline at end of file
-diff --git a/docs/content/translations/installation/build-from-source.zh-Hans.mdx b/docs/content/translations/installation/build-from-source.zh-Hans.mdx
-index 6e55c3a7e..e35e611af 100644
---- a/docs/content/translations/installation/build-from-source.zh-Hans.mdx
-+++ b/docs/content/translations/installation/build-from-source.zh-Hans.mdx
-@@ -65,6 +65,7 @@ go build -tags "tag_a tag_b" ./cmd/sing-box
- | `with_gvisor`                      | ❌    | 构建 gVisor 支持，已弃用的 `gvisor` / `mixed` [Tun 栈](/configuration/inbound/tun/#stack) 需要。 |
- | `with_embedded_tor`（需要 CGO）        | ❌    | 构建嵌入式 Tor 支持，参阅 [Tor 出站](/configuration/outbound/tor/)。 |
- | `with_tailscale`                   | ✅    | 构建 Tailscale 支持，参阅 [Tailscale 端点](/configuration/endpoint/tailscale/)。 |
-+| `with_zerotier`                    |     | 构建 ZeroTier 支持，参阅 [ZeroTier 端点](/configuration/endpoint/zerotier/)。 |
- | `with_naive_outbound`              | ✅    | 构建 NaiveProxy 出站支持，参阅 [NaiveProxy 出站](/configuration/outbound/naive/)。 |
- | `with_cloudflared`                 | ✅    | 构建 Cloudflare Tunnel 入站支持，参阅 [Cloudflared 入站](/configuration/inbound/cloudflared/)。 |
- | `badlinkname`                      | ✅    | 启用 `go:linkname` 以访问标准库内部函数。 |
 diff --git a/include/registry.go b/include/registry.go
-index df5af95ad..7c83573db 100644
+index 6738e411d..16737560d 100644
 --- a/include/registry.go
 +++ b/include/registry.go
-@@ -119,6 +119,7 @@ func EndpointRegistry() *endpoint.Registry {
+@@ -120,6 +120,7 @@ func EndpointRegistry() *endpoint.Registry {
  	registerOpenVPNEndpoints(registry)
  	masque.RegisterEndpoint(registry)
  	registerTailscaleEndpoint(registry)

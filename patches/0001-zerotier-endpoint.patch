@@ -78,7 +78,7 @@ index 000000000..ccada948f
 +}
 diff --git a/protocol/zerotier/bridge.go b/protocol/zerotier/bridge.go
 new file mode 100644
-index 000000000..ea9f2f4f9
+index 000000000..b746da7ab
 --- /dev/null
 +++ b/protocol/zerotier/bridge.go
 @@ -0,0 +1,571 @@
@@ -327,7 +327,7 @@ index 000000000..ea9f2f4f9
 +	current := t.systemTun
 +	t.stateMu.RUnlock()
 +	if current != nil && !replace {
-+		if err := current.UpdateRouteOptions(tunOptions); err == nil {
++		if err := current.UpdateOptions(tunOptions); err == nil {
 +			t.stateMu.Lock()
 +			t.inet4Address = inet4
 +			t.inet6Address = inet6
