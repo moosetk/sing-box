@@ -11,7 +11,7 @@ index 58d88138f..ed4844f19 100644
        "ts_omit_webclient", "ts_omit_doctor", "ts_omit_capture", "ts_omit_kube",
        "ts_omit_aws", "ts_omit_synology", "ts_omit_bird"
 diff --git a/go.mod b/go.mod
-index 9c1ef0e37..c045240a4 100644
+index a7f877dea..a743c45e1 100644
 --- a/go.mod
 +++ b/go.mod
 @@ -25,6 +25,7 @@ require (
@@ -38,7 +38,7 @@ index 9c1ef0e37..c045240a4 100644
 +
 +replace github.com/metacubex/zerotier-go => ./third_party/zerotier-go
 diff --git a/go.sum b/go.sum
-index 618d2509c..5cf3d7bd5 100644
+index 9ebbc3a38..ba72c9fb0 100644
 --- a/go.sum
 +++ b/go.sum
 @@ -206,8 +206,8 @@ github.com/oschwald/maxminddb-golang v1.13.1 h1:G3wwjdN9JmIK2o/ermkHM+98oX5fS+k5
@@ -53,7 +53,7 @@ index 618d2509c..5cf3d7bd5 100644
  github.com/pion/dtls/v3 v3.1.5/go.mod h1:gz1K4jg6c+fq86oQMH4pilpCEOEPwmEr2jY+VcF/mkU=
  github.com/pion/logging v0.2.4 h1:tTew+7cmQ+Mc1pTBLKH2puKsOvhm32dROumOZ655zB8=
 diff --git a/test/go.mod b/test/go.mod
-index 9a92fa6d1..a87e3e7bf 100644
+index 79669d637..73818afb3 100644
 --- a/test/go.mod
 +++ b/test/go.mod
 @@ -103,6 +103,7 @@ require (
@@ -74,7 +74,7 @@ index 9a92fa6d1..a87e3e7bf 100644
  	github.com/pion/logging v0.2.4 // indirect
  	github.com/pion/transport/v4 v4.0.2 // indirect
 diff --git a/test/go.sum b/test/go.sum
-index 0e26da715..fb0b3a15d 100644
+index 66cb3e389..152460c92 100644
 --- a/test/go.sum
 +++ b/test/go.sum
 @@ -204,6 +204,8 @@ github.com/mdlayher/socket v0.7.0 h1:qVREPVwtUMg17pwvveQxpurq0PVisMxi3FGgpsorMYQ

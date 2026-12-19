@@ -1,8 +1,18 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-18（Asia/Shanghai）。
+更新于 2026-12-19（Asia/Shanghai）。
 
 全局规则以 [moosetk/agent-guide](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 AGENTS.md。换手前先读本文件。
+
+## 上游同步 360da27441 / v1.15.0-beta.3（2026-12-19，同步并发版）
+
+上游 `SagerNet/sing-box` 于 2026-12-19 12:42（北京时间）发布预发布版 `v1.15.0-beta.3`，tag 与 `testing` tip 均指向 `360da27441c6ce16619b2aeb743be3e26b521e55`（"Fix missing UDP stream destinations and dropped empty datagrams"）。上游未重写历史（`0f8a77f3c` 为 `360da27441` 的祖先，新增 5 个提交：DNS、UDP、SSTP/OpenConnect 超时修复及 App Store 自动发版脚本）；直接 `git merge --no-ff upstream/testing` 干净合并，无冲突。
+
+- 同步分支：`sync/merge-upstream-360da27441` → PR → `testing`（merge commit 合入）。
+- fork 面核验：`with_zerotier` 仅在 `experimental/libbox/ffi.json` 的 `build.tags`（与上游 `with_sstp` 并存，未写入 `release/DEFAULT_BUILD_TAGS_*`）；`TypeZeroTier`（`constant/proxy.go`）与 `registerZeroTierEndpoint`（`include/registry.go`）保留；`protocol/zerotier/bridge.go:246` 保持 `UpdateOptions`；`go.mod` 保留 zerotier-go require 与 `replace => ./third_party/zerotier-go`、lz4 4.1.27；`third_party/zerotier-go` 树一致；`docs/` 仅保留 `docs/schema.json` 与中英文两篇 `zerotier.mdx`（均含 `identity_secret`）；SFA / SFI / 窄 Linux amd64/arm64 workflow 保持 `workflow_dispatch`-only 且 `retention-days: 1`；官方 Build / Linux / Docker 保持 `workflow_dispatch`-only。
+- 本地构建与单测：`go build -tags "$(cat release/DEFAULT_BUILD_TAGS_OTHERS),with_zerotier" -ldflags "$(cat release/LDFLAGS)" ./cmd/sing-box` 通过（验证包含 `assigned addresses:` 与 `route table:`）；`go test -v -tags with_zerotier ./protocol/zerotier/...` 全通过。
+- `patches/` 0001–0006 已按 `360da27441` 重生并在临时 worktree 验证可干净重放到上游 tip。
+- 发版计划：合入 `testing` 并同步客户端仓库（`moosetk/sing-box-for-android` / `moosetk/sing-box-for-apple`）至上游 `1.15.0-beta.3` 后，在合并后的 `testing` tip 上打 annotated tag `v1.15.0-beta.3`，触发新鲜的 SFA / SFI / Linux amd64 & arm64 构建并发布预发布版 `v1.15.0-beta.3`。不移动任何既有 tag。
 
 ## 上游同步 0f8a77f3c / v1.15.0-beta.2（2026-12-18，同步并发版）
 
