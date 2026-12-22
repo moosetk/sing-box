@@ -10,7 +10,6 @@ import (
 
 	zttransport "github.com/metacubex/zerotier-go/transport"
 	"github.com/sagernet/sing-box/adapter"
-	"github.com/sagernet/sing-box/common/dialer"
 	"github.com/sagernet/sing/common"
 	"github.com/sagernet/sing/common/control"
 	"github.com/sagernet/sing/common/logger"
@@ -42,11 +41,17 @@ func (d wireDialer) ListenPacket(ctx context.Context, network, address string, _
 	return listenConfig.ListenPacket(ctx, network, address)
 }
 
+// udpListenerControlProvider matches the UDP listener control exposed by
+// sing-box DefaultDialer (upstream dropped the former dialer.UDPListener
+// interface; the method and its single control.Func return remain).
+type udpListenerControlProvider interface {
+	UDPListenerControl() control.Func
+}
+
 func udpListenerControl(value any) control.Func {
 	for value != nil {
-		if listener, ok := value.(dialer.UDPListener); ok {
-			controlFunc, _ := listener.UDPListenerControl()
-			return controlFunc
+		if listener, ok := value.(udpListenerControlProvider); ok {
+			return listener.UDPListenerControl()
 		}
 		upstream, ok := value.(interface{ Upstream() any })
 		if !ok {

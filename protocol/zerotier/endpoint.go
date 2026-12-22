@@ -215,7 +215,7 @@ func NewEndpoint(ctx context.Context, router adapter.Router, logger log.ContextL
 		dnsRouter:             service.FromContext[adapter.DNSRouter](ctx),
 		network:               service.FromContext[adapter.NetworkManager](ctx),
 		queryOptions:          queryOptions,
-		detour:                options.Detour,
+		detour:                options.Detour.Tag,
 		outboundDialer:        outboundDialer,
 		bindInterface:         options.BindInterface,
 		networkID:             networkID,

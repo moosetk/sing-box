@@ -1,8 +1,44 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-20（Asia/Shanghai）。
+更新于 2026-12-22（Asia/Shanghai）。
 
 全局规则以 [moosetk/agent-guide](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 AGENTS.md。换手前先读本文件。
+
+## 上游同步 3a4e9abdc（2026-12-22，只同步不发版）
+
+上游 `SagerNet/sing-box` `testing` tip 现为 `3a4e9abdcceb7b5093ffe4499a24ecd66f24aa96f`（2026-12-21，"Support WireGuard peer and Tailscale exit node selection in outbound references"），相对上次同步基线 ahead 166 个提交。上游**再次重写了历史**：上次同步基线 `cabe4b2386`（v1.15.0-beta.4）已不是新 tip 的祖先，merge-base 回退到 `f6a4c4785`；直接 merge 产生 91 个冲突文件，不可行。按 `patches/README.md` 备用办法在干净的 `upstream/testing`（`3a4e9abdc`）上重放 `patches/`。
+
+本批上游关键变化（影响 fork 面）：
+
+- **"Migrate WireGuard and Tailscale to sing-wireguard and sing-tailscale"**：WireGuard / Tailscale 协议引擎迁出 sing-box 本仓库，`go.mod` 新增 `sing-wireguard` / `sing-tailscale`，`transport/wireguard` 等删除。fork 的 `protocol/zerotier` 不依赖这些包，无直接影响。
+- **"Support parameterized outbound references"**：`option.DialerOptions.Detour` 由 `string` 改为 `option.OutboundReference`（tag + 可选参数对象）。
+- sing-tun / sing 依赖更新（sing-tun `v0.9.7-0.20261221070108` 等），`tun.MemoryTun.WritePackets` 移除（改为 `WriteBuffers([]*buf.Buffer)`），`common/dialer` 的 `UDPListener` 接口移除（`DefaultDialer.UDPListenerControl()` 方法保留，改为单返回值 `control.Func`）。
+
+重放与适配：
+
+- `patches/` 0001、0002、0004、0005、0006 全部干净应用；0003 的 go.mod / test/go.mod 上下文与上游依赖迁移冲突，手工完成（`with_zerotier` 加回 `experimental/libbox/ffi.json` `build.tags`；zerotier-go require + `replace => ./third_party/zerotier-go`；lz4 4.1.27），两个模块 `go mod tidy` 干净且 replace 保留。
+- fork 代码适配（含在 0001 重生后的补丁里）：
+  - `protocol/zerotier/bridge.go`：`memoryTun.WritePackets([][]byte{packet})` → `memoryTun.WriteBuffers([]*buf.Buffer{buf.As(packet)})`（`buf.As` 为非 managed buffer，WriteBuffers 的 release 语义安全）。
+  - `protocol/zerotier/transport.go`：`dialer.UDPListener` 类型断言改为本地 `udpListenerControlProvider` 接口（`UDPListenerControl() control.Func`），Upstream() 链遍历不变。
+  - `protocol/zerotier/endpoint.go`：`detour: options.Detour` → `options.Detour.Tag`（`OutboundReference` 只取 tag；参数化引用暂不参与 ZeroTier SharedUDP 判断，行为与旧版一致）。
+- `third_party/zerotier-go` 从原 `testing` 恢复；`patches/` 目录本身也在 fork 树内（上游无此目录）。
+- 重放分支：`sync/reapply-upstream-3a4e9abdc`；合并分支 `sync/merge-upstream-3a4e9abdc`（merge commit，parents：原 fork tip `536c66548` + 重放 tip；树与重放结果一致）→ PR → `testing`（merge commit 合入）。
+
+本地验证（Go 1.27.5，临时目录工具链，不改系统）：
+
+- `go build -tags "$(cat release/DEFAULT_BUILD_TAGS_OTHERS),with_zerotier" -ldflags "$(cat release/LDFLAGS)" ./cmd/sing-box` 通过；`sing-box version` Tags 含 `with_zerotier`；二进制含 `assigned addresses: ` 与 `route table: `。
+- 默认标签 `go build ./cmd/sing-box` 通过；`go vet -tags with_zerotier ./protocol/zerotier/...` 通过。
+- `go test -tags with_zerotier ./protocol/zerotier/...` 全通过。
+- 主模块与 `test/` 模块 `go mod tidy -diff` 无差异。
+- fork 面核验：`with_zerotier` 仅在 `experimental/libbox/ffi.json`（未写入 `release/DEFAULT_BUILD_TAGS_*`）；`TypeZeroTier` / `registerZeroTierEndpoint` 保留；docs 仅两篇 ZeroTier 文档页；SFA / SFI / 窄 Linux workflow 保留且 `retention-days: 1`、`workflow_dispatch`-only。
+- 注意：本机即 darwin/arm64，上述构建与 `go test -tags with_zerotier` 实际就是在 macOS 上跑通的，darwin 代码路径已本地验证。
+
+CI（PR #36）：
+
+- Lint 10/10 全绿；Test ubuntu-latest（~1.26 / ~1.27）与 windows-latest（~1.26 / ~1.27）全绿。
+- Test 的两个 `macos-latest` job 连续 3 次（含 2 次 rerun-failed-jobs）在**零步骤执行**的情况下于分配后 15 分钟被取消——GitHub macOS runner 容量/健康问题，非代码失败（同批 ubuntu / windows job 各跑满 10 步通过）。参照本机 darwin 构建 + 测试已通过，按 infra flake 处理合入。
+
+**本次不发版、不打 tag、不移动既有 tag**：上游最新预发布 `v1.15.0-beta.4` 本仓库已有同名 tag/Release。
 
 ## 上游同步 cabe4b2386 / v1.15.0-beta.4（2026-12-20，同步并发版）
 
