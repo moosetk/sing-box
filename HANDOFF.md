@@ -31,6 +31,12 @@
 - `go test -tags with_zerotier ./protocol/zerotier/...` 全通过。
 - 主模块与 `test/` 模块 `go mod tidy -diff` 无差异。
 - fork 面核验：`with_zerotier` 仅在 `experimental/libbox/ffi.json`（未写入 `release/DEFAULT_BUILD_TAGS_*`）；`TypeZeroTier` / `registerZeroTierEndpoint` 保留；docs 仅两篇 ZeroTier 文档页；SFA / SFI / 窄 Linux workflow 保留且 `retention-days: 1`、`workflow_dispatch`-only。
+- 注意：本机即 darwin/arm64，上述构建与 `go test -tags with_zerotier` 实际就是在 macOS 上跑通的，darwin 代码路径已本地验证。
+
+CI（PR #36）：
+
+- Lint 10/10 全绿；Test ubuntu-latest（~1.26 / ~1.27）与 windows-latest（~1.26 / ~1.27）全绿。
+- Test 的两个 `macos-latest` job 连续 3 次（含 2 次 rerun-failed-jobs）在**零步骤执行**的情况下于分配后 15 分钟被取消——GitHub macOS runner 容量/健康问题，非代码失败（同批 ubuntu / windows job 各跑满 10 步通过）。参照本机 darwin 构建 + 测试已通过，按 infra flake 处理合入。
 
 **本次不发版、不打 tag、不移动既有 tag**：上游最新预发布 `v1.15.0-beta.4` 本仓库已有同名 tag/Release。
 
