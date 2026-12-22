@@ -184,8 +184,7 @@ func (t *Endpoint) deliverIPPacket(packet []byte) {
 	systemTun := t.systemTun
 	t.stateMu.RUnlock()
 	if memoryTun != nil {
-		_, err := memoryTun.WritePackets([][]byte{packet})
-		if err != nil && !E.IsClosed(err) {
+		if err := memoryTun.WriteBuffers([]*buf.Buffer{buf.As(packet)}); err != nil && !E.IsClosed(err) {
 			t.logger.Debug(E.Cause(err, "write packet to user stack"))
 		}
 		return

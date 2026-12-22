@@ -78,10 +78,10 @@ index 000000000..ccada948f
 +}
 diff --git a/protocol/zerotier/bridge.go b/protocol/zerotier/bridge.go
 new file mode 100644
-index 000000000..b746da7ab
+index 000000000..b8dc72e05
 --- /dev/null
 +++ b/protocol/zerotier/bridge.go
-@@ -0,0 +1,571 @@
+@@ -0,0 +1,570 @@
 +//go:build with_zerotier
 +
 +package zerotier
@@ -268,8 +268,7 @@ index 000000000..b746da7ab
 +	systemTun := t.systemTun
 +	t.stateMu.RUnlock()
 +	if memoryTun != nil {
-+		_, err := memoryTun.WritePackets([][]byte{packet})
-+		if err != nil && !E.IsClosed(err) {
++		if err := memoryTun.WriteBuffers([]*buf.Buffer{buf.As(packet)}); err != nil && !E.IsClosed(err) {
 +			t.logger.Debug(E.Cause(err, "write packet to user stack"))
 +		}
 +		return
@@ -1009,7 +1008,7 @@ index 000000000..071c72fe1
 +}
 diff --git a/protocol/zerotier/endpoint.go b/protocol/zerotier/endpoint.go
 new file mode 100644
-index 000000000..247a867b6
+index 000000000..0ffd9a987
 --- /dev/null
 +++ b/protocol/zerotier/endpoint.go
 @@ -0,0 +1,672 @@
@@ -1230,7 +1229,7 @@ index 000000000..247a867b6
 +		dnsRouter:             service.FromContext[adapter.DNSRouter](ctx),
 +		network:               service.FromContext[adapter.NetworkManager](ctx),
 +		queryOptions:          queryOptions,
-+		detour:                options.Detour,
++		detour:                options.Detour.Tag,
 +		outboundDialer:        outboundDialer,
 +		bindInterface:         options.BindInterface,
 +		networkID:             networkID,
@@ -1894,10 +1893,10 @@ index 000000000..65467fa7f
 +}
 diff --git a/protocol/zerotier/transport.go b/protocol/zerotier/transport.go
 new file mode 100644
-index 000000000..e65fe133c
+index 000000000..ca0d3fe57
 --- /dev/null
 +++ b/protocol/zerotier/transport.go
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,93 @@
 +//go:build with_zerotier
 +
 +package zerotier
@@ -1910,7 +1909,6 @@ index 000000000..e65fe133c
 +
 +	zttransport "github.com/metacubex/zerotier-go/transport"
 +	"github.com/sagernet/sing-box/adapter"
-+	"github.com/sagernet/sing-box/common/dialer"
 +	"github.com/sagernet/sing/common"
 +	"github.com/sagernet/sing/common/control"
 +	"github.com/sagernet/sing/common/logger"
@@ -1942,11 +1940,17 @@ index 000000000..e65fe133c
 +	return listenConfig.ListenPacket(ctx, network, address)
 +}
 +
++// udpListenerControlProvider matches the UDP listener control exposed by
++// sing-box DefaultDialer (upstream dropped the former dialer.UDPListener
++// interface; the method and its single control.Func return remain).
++type udpListenerControlProvider interface {
++	UDPListenerControl() control.Func
++}
++
 +func udpListenerControl(value any) control.Func {
 +	for value != nil {
-+		if listener, ok := value.(dialer.UDPListener); ok {
-+			controlFunc, _ := listener.UDPListenerControl()
-+			return controlFunc
++		if listener, ok := value.(udpListenerControlProvider); ok {
++			return listener.UDPListenerControl()
 +		}
 +		upstream, ok := value.(interface{ Upstream() any })
 +		if !ok {
