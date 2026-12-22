@@ -36,6 +36,18 @@ longer patches the endpoint index tables or build-from-source pages. Also in
 that sync, `protocol/zerotier/bridge.go` was adapted to the sing-tun rename
 `UpdateRouteOptions` -> `UpdateOptions` (included in `0001`).
 
+Since the 2026-12-22 upstream `3a4e9abdc` sync: upstream migrated WireGuard /
+Tailscale into `sing-wireguard` / `sing-tailscale` and made outbound detours
+parameterized (`option.DialerOptions.Detour` is now `option.OutboundReference`).
+Fork adaptations included in `0001`: `bridge.go` uses
+`MemoryTun.WriteBuffers([]*buf.Buffer{buf.As(packet)})` (the old
+`WritePackets` is gone from sing-tun); `transport.go` finds the UDP listener
+control through a local `UDPListenerControl() control.Func` interface
+(upstream removed `common/dialer`'s `UDPListener`); `endpoint.go` stores
+`options.Detour.Tag`. `0003` was redone by hand because the upstream dependency
+migration rewrote `go.mod` / `test/go.mod`; re-run `go mod tidy` in both
+modules and keep the zerotier-go `replace`.
+
 ## Weekday sync procedure
 
 A Grok Bot routine named **「sing-box 上游同步与正式发版」** runs on weekdays

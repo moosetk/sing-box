@@ -1,5 +1,5 @@
 diff --git a/experimental/libbox/ffi.json b/experimental/libbox/ffi.json
-index 58d88138f..ed4844f19 100644
+index a79e86bb5..799932164 100644
 --- a/experimental/libbox/ffi.json
 +++ b/experimental/libbox/ffi.json
 @@ -12,6 +12,7 @@
@@ -11,7 +11,7 @@ index 58d88138f..ed4844f19 100644
        "ts_omit_webclient", "ts_omit_doctor", "ts_omit_capture", "ts_omit_kube",
        "ts_omit_aws", "ts_omit_synology", "ts_omit_bird"
 diff --git a/go.mod b/go.mod
-index f7e7fe581..1d13e1a8c 100644
+index 2d5732ca3..bdf3b03df 100644
 --- a/go.mod
 +++ b/go.mod
 @@ -25,6 +25,7 @@ require (
@@ -22,26 +22,26 @@ index f7e7fe581..1d13e1a8c 100644
  	github.com/mholt/acmez/v3 v3.1.6
  	github.com/miekg/dns v1.1.72
  	github.com/oschwald/maxminddb-golang v1.13.1
-@@ -135,7 +136,7 @@ require (
+@@ -124,7 +125,7 @@ require (
+ 	github.com/libp2p/go-netroute v0.2.1 // indirect
  	github.com/mdlayher/socket v0.7.0 // indirect
- 	github.com/mitchellh/go-ps v1.0.0 // indirect
  	github.com/philhofer/fwd v1.2.0 // indirect
 -	github.com/pierrec/lz4/v4 v4.1.26 // indirect
 +	github.com/pierrec/lz4/v4 v4.1.27 // indirect
  	github.com/pion/dtls/v3 v3.1.5 // indirect
  	github.com/pion/logging v0.2.4 // indirect
  	github.com/pion/transport/v4 v4.0.2 // indirect
-@@ -198,3 +199,5 @@ require (
+@@ -180,3 +181,5 @@ require (
  )
  
  tool github.com/sagernet/sing-ffi/cmd/sing-ffi
 +
 +replace github.com/metacubex/zerotier-go => ./third_party/zerotier-go
 diff --git a/go.sum b/go.sum
-index 93bf92565..a6e57d3ba 100644
+index 0c0a2e96a..6de9e00b7 100644
 --- a/go.sum
 +++ b/go.sum
-@@ -206,8 +206,8 @@ github.com/oschwald/maxminddb-golang v1.13.1 h1:G3wwjdN9JmIK2o/ermkHM+98oX5fS+k5
+@@ -187,8 +187,8 @@ github.com/oschwald/maxminddb-golang v1.13.1 h1:G3wwjdN9JmIK2o/ermkHM+98oX5fS+k5
  github.com/oschwald/maxminddb-golang v1.13.1/go.mod h1:K4pgV9N/GcK694KSTmVSDTODk4IsCNThNdTmnaBZ/F8=
  github.com/philhofer/fwd v1.2.0 h1:e6DnBTl7vGY+Gz322/ASL4Gyp1FspeMvx1RNDoToZuM=
  github.com/philhofer/fwd v1.2.0/go.mod h1:RqIHx9QI14HlwKwm98g9Re5prTQ6LdeRQn+gXJFxsJM=
@@ -53,18 +53,17 @@ index 93bf92565..a6e57d3ba 100644
  github.com/pion/dtls/v3 v3.1.5/go.mod h1:gz1K4jg6c+fq86oQMH4pilpCEOEPwmEr2jY+VcF/mkU=
  github.com/pion/logging v0.2.4 h1:tTew+7cmQ+Mc1pTBLKH2puKsOvhm32dROumOZ655zB8=
 diff --git a/test/go.mod b/test/go.mod
-index e43d491cd..48b9cde59 100644
+index 37d73ce83..1db8a61ed 100644
 --- a/test/go.mod
 +++ b/test/go.mod
-@@ -103,6 +103,7 @@ require (
+@@ -92,13 +92,14 @@ require (
  	github.com/mdlayher/netlink v1.11.2 // indirect
  	github.com/mdlayher/socket v0.7.0 // indirect
  	github.com/metacubex/utls v1.9.0-alpha.1 // indirect
 +	github.com/metacubex/zerotier-go v0.0.0-20260813124750-13fa6f45da5f // indirect
  	github.com/mholt/acmez/v3 v3.1.6 // indirect
  	github.com/miekg/dns v1.1.72 // indirect
- 	github.com/mitchellh/go-ps v1.0.0 // indirect
-@@ -110,7 +111,7 @@ require (
+ 	github.com/moby/docker-image-spec v1.3.1 // indirect
  	github.com/moby/term v0.5.0 // indirect
  	github.com/morikuni/aec v1.0.0 // indirect
  	github.com/opencontainers/go-digest v1.0.0 // indirect
@@ -74,10 +73,10 @@ index e43d491cd..48b9cde59 100644
  	github.com/pion/logging v0.2.4 // indirect
  	github.com/pion/transport/v4 v4.0.2 // indirect
 diff --git a/test/go.sum b/test/go.sum
-index c7f2ab7f7..e8d2e4474 100644
+index 71bd2f4e9..217f5553e 100644
 --- a/test/go.sum
 +++ b/test/go.sum
-@@ -204,6 +204,8 @@ github.com/mdlayher/socket v0.7.0 h1:qVREPVwtUMg17pwvveQxpurq0PVisMxi3FGgpsorMYQ
+@@ -187,6 +187,8 @@ github.com/mdlayher/socket v0.7.0 h1:qVREPVwtUMg17pwvveQxpurq0PVisMxi3FGgpsorMYQ
  github.com/mdlayher/socket v0.7.0/go.mod h1:f7iKql2EK/rfsWYDKofKjk2Ig7I+6HQWdMIdn1tO4A4=
  github.com/metacubex/utls v1.9.0-alpha.1 h1:0tE4Pi5eoGnhEvS+ZZvVhEpZh5Ugo2nDQM+69g4SFaM=
  github.com/metacubex/utls v1.9.0-alpha.1/go.mod h1:kncGGVhFaoGn5M3pFe3SXhZCzsbCJayNOH4UEqTKTko=
@@ -86,7 +85,7 @@ index c7f2ab7f7..e8d2e4474 100644
  github.com/mholt/acmez/v3 v3.1.6 h1:eGVQNObP0pBN4sxqrXeg7MYqTOWyoiYpQqITVWlrevk=
  github.com/mholt/acmez/v3 v3.1.6/go.mod h1:5nTPosTGosLxF3+LU4ygbgMRFDhbAVpqMI4+a4aHLBY=
  github.com/miekg/dns v1.1.72 h1:vhmr+TF2A3tuoGNkLDFK9zi36F2LS+hKTRW0Uf8kbzI=
-@@ -224,8 +226,8 @@ github.com/opencontainers/image-spec v1.1.0 h1:8SG7/vwALn54lVB/0yZ/MMwhFrPYtpEHQ
+@@ -203,8 +205,8 @@ github.com/opencontainers/image-spec v1.1.0 h1:8SG7/vwALn54lVB/0yZ/MMwhFrPYtpEHQ
  github.com/opencontainers/image-spec v1.1.0/go.mod h1:W4s4sFTMaBeK1BQLXbG4AdM2szdn85PY75RI83NrTrM=
  github.com/philhofer/fwd v1.2.0 h1:e6DnBTl7vGY+Gz322/ASL4Gyp1FspeMvx1RNDoToZuM=
  github.com/philhofer/fwd v1.2.0/go.mod h1:RqIHx9QI14HlwKwm98g9Re5prTQ6LdeRQn+gXJFxsJM=
