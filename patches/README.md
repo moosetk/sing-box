@@ -48,6 +48,15 @@ control through a local `UDPListenerControl() control.Func` interface
 migration rewrote `go.mod` / `test/go.mod`; re-run `go mod tidy` in both
 modules and keep the zerotier-go `replace`.
 
+Since the 2026-12-23 upstream `ec013e24c` sync: upstream rewrote history again
+(previous baseline `3a4e9abdc` is no longer an ancestor; the new tip adds the
+Tailcat DERP dial-field fix and the VPN endpoint / DERP server option
+unification, which do not touch the ZeroTier dependency surface). All six
+patches applied cleanly with `--3way` on the new tip (0003 included, no manual
+work this time) and no fork code adaptation was needed. Patches were
+regenerated against `ec013e24c` and verified to re-apply cleanly onto a clean
+`upstream/testing` checkout, reproducing the same tree.
+
 ## Weekday sync procedure
 
 A Grok Bot routine named **「sing-box 上游同步与正式发版」** runs on weekdays
