@@ -117,10 +117,10 @@ index 000000000..72d2fdddc
 +- 当前完整官方客户端包为 `v1.15.0-alpha.18`（含 SFA / SFI / Linux）。Linux-only 修复版（如曾发的 `.17.1`–`.17.3`）仍保留；除非用户只要 Linux 修复，否则工作日同步应编完整包。
 diff --git a/HANDOFF.md b/HANDOFF.md
 new file mode 100644
-index 000000000..e1bd15e54
+index 000000000..f604e9853
 --- /dev/null
 +++ b/HANDOFF.md
-@@ -0,0 +1,497 @@
+@@ -0,0 +1,506 @@
 +# sing-box ZeroTier Endpoint 交接
 +
 +更新于 2026-12-23（Asia/Shanghai）。
@@ -151,6 +151,15 @@ index 000000000..e1bd15e54
 +- `patches/` 已按 `ec013e24c` 重生，并在临时 worktree 验证：6 个补丁全部干净应用（+ 恢复 `third_party/zerotier-go`）后树与重放结果逐字节一致。
 +- **补回 AGENTS.md**：上次同步（3a4e9abdc，PR #36）重放时 AGENTS.md 被 .gitignore 挡住未 force-add，导致 testing 丢失该文件；当时的恢复提交 2016ea5e8（分支 fix/restore-agents）未合入 testing。本次从 2016ea5e8 原样补回 AGENTS.md（111 行，未改动），并重生 patches/0005（现重新包含 AGENTS.md）。
 +- fork 面核验：`with_zerotier` 仅在 `experimental/libbox/ffi.json` `build.tags`（未写入 `release/DEFAULT_BUILD_TAGS_*`）；`TypeZeroTier` / `registerZeroTierEndpoint` 保留；docs 仅两篇 ZeroTier 文档页；SFA / SFI / 窄 Linux workflow 保留且 `retention-days: 1`、`workflow_dispatch`-only；官方 Build / Linux / Docker 保持 `workflow_dispatch`-only。
++
++本次在 box 上复核（Go 1.27.3 linux/amd64，GOTOOLCHAIN=local，并从 2016ea5e8 补回 AGENTS.md 后）：
++
++- 默认标签构建、`DEFAULT_BUILD_TAGS_OTHERS` 构建、`DEFAULT_BUILD_TAGS_OTHERS,with_zerotier` 构建均通过；带 ZeroTier 的二进制 Tags 含 `with_zerotier`，含 `assigned addresses: ` / `route table: `；默认标签二进制不含 `with_zerotier`。
++- `go vet` / `go vet -tags with_zerotier`：仅上游文件 `daemon/managed_service.go`、`experimental/libbox/debug.go` 的 unsafe.Pointer 提示（上游原有）。
++- `go test -exec sudo -tags DEFAULT_BUILD_TAGS_OTHERS[,with_zerotier] -ldflags ... ./...`：仅 `common/process` 的 `TestDumpSocketDiagUDP` / `TestLinuxSearcherFindProcessInfo` 失败（process not found），在干净的 `upstream/testing` 上同样失败，属本机环境问题；`protocol/zerotier` 测试通过。不带 ldflags 时 libbox/boxdd/zerotier 测试链接失败（`service/oomkiller` 的 linkname 需要 `-checklinkname=0`），带 CI 的 ldflags 后正常。
++- golangci-lint v2.16.0 按 `.golangci.yml` 在 CI 的 10 个 GOOS/GOARCH 组合上均 0 issues。另加 `--build-tags with_zerotier` 时 `protocol/zerotier` 有 4 个原有格式/modernize 提示（gci 3、interface{}→any 1），`origin/testing` 同样存在；CI Lint 不带该 tag。
++- 两个模块 `go mod tidy -diff` 干净；`gofmt -l` 无输出。
++- 本次按任务要求不走 PR：在本地把重放结果以 merge commit（parents：原 fork tip `f61c2864a` + 重放 tip）合入 `testing` 并直接推送 `origin testing`。已存在的 PR #37（`sync/merge-upstream-ec013e24c`，不含 AGENTS.md）未做任何操作。
 +
 +**本次不发版、不打 tag、不移动既有 tag**：
 +
