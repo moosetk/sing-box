@@ -14,6 +14,7 @@ import (
 	"github.com/sagernet/sing-box/common/dialer"
 	"github.com/sagernet/sing-box/common/iponly"
 	C "github.com/sagernet/sing-box/constant"
+	"github.com/sagernet/sing-box/experimental/deprecated"
 	"github.com/sagernet/sing-box/log"
 	"github.com/sagernet/sing-box/option"
 	"github.com/sagernet/sing-box/service/oomkiller"
@@ -133,7 +134,7 @@ func NewEndpoint(ctx context.Context, router adapter.Router, logger log.ContextL
 		return peer.AllowedIPs != nil
 	})
 	if ep.legacyRouting {
-		logger.Warn("WireGuard peer allowed_ips is deprecated")
+		deprecated.Report(ctx, deprecated.OptionWireGuardAllowedIPs)
 	}
 	peerTags := make(map[string]bool)
 	for peerIndex, rawPeer := range options.Peers {
@@ -296,13 +297,7 @@ func (w *Endpoint) newLink(wgDevice *wireguard.Device[struct{}]) *udp.Link[struc
 	if w.udpDialer == nil {
 		return udp.NewDetourLink(w.ctx, wgDevice, options, w.outboundDialer)
 	}
-	options.ListenPacket = func(ctx context.Context, network string, address netip.AddrPort) (net.PacketConn, error) {
-		return w.udpDialer.ListenUDP(ctx, w.logger, network, address)
-	}
-	options.Connect = func(ctx context.Context, destination M.Socksaddr) (net.Conn, error) {
-		connectDialer := net.Dialer{Control: w.udpDialer.UDPListenerControl()}
-		return connectDialer.DialContext(ctx, N.NetworkUDP, destination.String())
-	}
+	options.Listener = w.udpDialer
 	powerManager := service.FromContext[*powerreport.Manager](w.ctx)
 	if powerManager != nil {
 		recorder := powerManager.Recorder()
@@ -333,11 +328,11 @@ func (w *Endpoint) Start(stage adapter.StartStage, scope *adapter.Scope) error {
 		scope.Add(w.device.Close)
 		scope.Add(w.close)
 	case adapter.StartStateStart:
-		if !w.hasDomainPeer {
+		if w.system && !w.hasDomainPeer {
 			return w.start()
 		}
 	case adapter.StartStatePostStart:
-		if w.hasDomainPeer {
+		if !w.system || w.hasDomainPeer {
 			err := w.start()
 			if err != nil {
 				return err
@@ -361,15 +356,17 @@ func (w *Endpoint) start() error {
 	}
 	w.stateAccess.Lock()
 	defer w.stateAccess.Unlock()
-	err = w.link.Start()
-	if err != nil {
-		return err
-	}
-	w.active = true
 	w.pause = service.FromContext[pause.Manager](w.ctx)
 	if w.pause != nil {
 		w.pauseCallback = w.pause.RegisterCallback(w.onPauseUpdated)
 	}
+	if w.pause == nil || !w.pause.IsNetworkPaused() {
+		err = w.link.Start()
+		if err != nil {
+			return err
+		}
+	}
+	w.active = true
 	return nil
 }
 
