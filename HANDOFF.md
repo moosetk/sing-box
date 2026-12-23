@@ -1,8 +1,47 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-22（Asia/Shanghai）。
+更新于 2026-12-23（Asia/Shanghai）。
 
 全局规则以 [moosetk/agent-guide](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 AGENTS.md。换手前先读本文件。
+
+## 上游同步 ec013e24c（2026-12-23，只同步不发版）
+
+上游 `SagerNet/sing-box` `testing` tip 现为 `ec013e24c229f04e61fe99d8e93d50af51798e98`（2026-12-23 10:56 +08，"Unify VPN endpoint and DERP server options with common option formats"），相对 merge-base `9ec0aff3` ahead 181 个提交。上游**再次重写了历史**：上次同步基线 `3a4e9abdc` 已不是新 tip 的祖先（`79ebc671` 是祖先；新 tip = `79ebc671` + `d5b6984aa` "Fix Tailcat ignoring dial fields for DERP connections" + `ec013e24c` 本身），直接 merge 不可行。按 `patches/README.md` 备用办法在干净的 `upstream/testing`（`ec013e24c`）上重放 `patches/`。
+
+本批上游关键变化（影响 fork 面）：
+
+- **"Unify VPN endpoint and DERP server options with common option formats"**：`option/ikev2|masque|sstp|tailcat|tailscale` 选项统一为公共格式（`DERPServerOptions` 等），只涉及 MASQUE / Tailcat / IKEv2 / SSTP / Tailscale，**不影响** fork 的 `protocol/zerotier` 依赖面。
+- **"Fix Tailcat ignoring dial fields for DERP connections"**：Tailcat 修复。
+- sing-tun / sing-quic / sing-tailscale 等依赖伪版本更新（sing-tun `v0.9.7-0.20261222125858`、sing-quic `v0.7.2-0.20261223024356` 等）；`docs/schema.json` 随选项统一重新生成。
+
+重放与适配：
+
+- `patches/` 0001–0006 在 `ec013e24c` 上**全部干净应用**（含 0003 的 go.mod / test/go.mod，本次无需手工）；fork 代码无需任何适配（上游新提交未触碰 `option.DialerOptions`、`common/dialer`、sing-tun 接口等 fork 依赖面）。
+- `third_party/zerotier-go` 从原 `testing` 恢复；`patches/` 目录从原 `testing` 恢复后按新 tip 重生。
+- 重放分支：`sync/reapply-upstream-ec013e24c`；合并分支 `sync/merge-upstream-ec013e24c`（merge commit，parents：原 fork tip `f61c2864` + 重放 tip；树与重放结果一致）→ PR → `testing`（merge commit 合入）。
+
+本地验证（Go 1.27.5 darwin/arm64，GOTOOLCHAIN=local，临时目录工具链，不改系统）：
+
+- 默认标签 `go build ./cmd/sing-box` 通过；`go build -tags "$(cat release/DEFAULT_BUILD_TAGS_OTHERS),with_zerotier" -ldflags "$(cat release/LDFLAGS)" ./cmd/sing-box` 通过；`sing-box version` Tags 含 `with_zerotier`；二进制含 `assigned addresses: ` 与 `route table: `。
+- `go vet -tags with_zerotier ./protocol/zerotier/...` 通过；`go test -tags with_zerotier ./protocol/zerotier/...` 全通过。
+- 主模块与 `test/` 模块 `go mod tidy` 干净（无 diff），zerotier-go `replace => ./third_party/zerotier-go` 与 lz4 4.1.27 保留。
+- `patches/` 已按 `ec013e24c` 重生，并在临时 worktree 验证：6 个补丁全部干净应用（+ 恢复 `third_party/zerotier-go`）后树与重放结果逐字节一致。
+- **补回 AGENTS.md**：上次同步（3a4e9abdc，PR #36）重放时 AGENTS.md 被 .gitignore 挡住未 force-add，导致 testing 丢失该文件；当时的恢复提交 2016ea5e8（分支 fix/restore-agents）未合入 testing。本次从 2016ea5e8 原样补回 AGENTS.md（111 行，未改动），并重生 patches/0005（现重新包含 AGENTS.md）。
+- fork 面核验：`with_zerotier` 仅在 `experimental/libbox/ffi.json` `build.tags`（未写入 `release/DEFAULT_BUILD_TAGS_*`）；`TypeZeroTier` / `registerZeroTierEndpoint` 保留；docs 仅两篇 ZeroTier 文档页；SFA / SFI / 窄 Linux workflow 保留且 `retention-days: 1`、`workflow_dispatch`-only；官方 Build / Linux / Docker 保持 `workflow_dispatch`-only。
+
+本次在 box 上复核（Go 1.27.3 linux/amd64，GOTOOLCHAIN=local，并从 2016ea5e8 补回 AGENTS.md 后）：
+
+- 默认标签构建、`DEFAULT_BUILD_TAGS_OTHERS` 构建、`DEFAULT_BUILD_TAGS_OTHERS,with_zerotier` 构建均通过；带 ZeroTier 的二进制 Tags 含 `with_zerotier`，含 `assigned addresses: ` / `route table: `；默认标签二进制不含 `with_zerotier`。
+- `go vet` / `go vet -tags with_zerotier`：仅上游文件 `daemon/managed_service.go`、`experimental/libbox/debug.go` 的 unsafe.Pointer 提示（上游原有）。
+- `go test -exec sudo -tags DEFAULT_BUILD_TAGS_OTHERS[,with_zerotier] -ldflags ... ./...`：仅 `common/process` 的 `TestDumpSocketDiagUDP` / `TestLinuxSearcherFindProcessInfo` 失败（process not found），在干净的 `upstream/testing` 上同样失败，属本机环境问题；`protocol/zerotier` 测试通过。不带 ldflags 时 libbox/boxdd/zerotier 测试链接失败（`service/oomkiller` 的 linkname 需要 `-checklinkname=0`），带 CI 的 ldflags 后正常。
+- golangci-lint v2.16.0 按 `.golangci.yml` 在 CI 的 10 个 GOOS/GOARCH 组合上均 0 issues。另加 `--build-tags with_zerotier` 时 `protocol/zerotier` 有 4 个原有格式/modernize 提示（gci 3、interface{}→any 1），`origin/testing` 同样存在；CI Lint 不带该 tag。
+- 两个模块 `go mod tidy -diff` 干净；`gofmt -l` 无输出。
+- 本次按任务要求不走 PR：在本地把重放结果以 merge commit（parents：原 fork tip `f61c2864a` + 重放 tip）合入 `testing` 并直接推送 `origin testing`。已存在的 PR #37（`sync/merge-upstream-ec013e24c`，不含 AGENTS.md）未做任何操作。
+
+**本次不发版、不打 tag、不移动既有 tag**：
+
+- 上游最新预发布 `v1.15.0-beta.4` 本仓库已有同名 tag/Release；testing 线没有新的未同步版本。
+- 上游另有稳定版 `v1.14.10`（2026-12-18），属 1.14 稳定分支、不在 testing 线上；以往同步均未为 1.14.x 稳定版发版，本文件也未要求跟随 1.14.x → 不打 tag、不发版，仅记录。
 
 ## 上游同步 3a4e9abdc（2026-12-22，只同步不发版）
 
@@ -31,12 +70,6 @@
 - `go test -tags with_zerotier ./protocol/zerotier/...` 全通过。
 - 主模块与 `test/` 模块 `go mod tidy -diff` 无差异。
 - fork 面核验：`with_zerotier` 仅在 `experimental/libbox/ffi.json`（未写入 `release/DEFAULT_BUILD_TAGS_*`）；`TypeZeroTier` / `registerZeroTierEndpoint` 保留；docs 仅两篇 ZeroTier 文档页；SFA / SFI / 窄 Linux workflow 保留且 `retention-days: 1`、`workflow_dispatch`-only。
-- 注意：本机即 darwin/arm64，上述构建与 `go test -tags with_zerotier` 实际就是在 macOS 上跑通的，darwin 代码路径已本地验证。
-
-CI（PR #36）：
-
-- Lint 10/10 全绿；Test ubuntu-latest（~1.26 / ~1.27）与 windows-latest（~1.26 / ~1.27）全绿。
-- Test 的两个 `macos-latest` job 连续 3 次（含 2 次 rerun-failed-jobs）在**零步骤执行**的情况下于分配后 15 分钟被取消——GitHub macOS runner 容量/健康问题，非代码失败（同批 ubuntu / windows job 各跑满 10 步通过）。参照本机 darwin 构建 + 测试已通过，按 infra flake 处理合入。
 
 **本次不发版、不打 tag、不移动既有 tag**：上游最新预发布 `v1.15.0-beta.4` 本仓库已有同名 tag/Release。
 
