@@ -1,0 +1,175 @@
+name: SFI jailbreak deb (ZeroTier)
+
+# sing-box for iOS as a rootless Procursus-style .deb (iphoneos-arm64 only).
+# Does not build iphoneos-arm64e, IPA, SFM, tvOS, or simulators.
+#
+# libbox is built with the sing-ffi mechanism (experimental/libbox/ffi.json,
+# which carries the fork's with_zerotier tag). The Apple output is a local
+# Swift package (Frameworks/Libbox with CLibbox.xcframework + Bindings.swift),
+# matching the upstream client migration. NOTE: the moosetk apple client
+# branch must carry the same Swift-package migration (upstream
+# sing-box-for-apple "Use sing-ffi bindings") before this workflow can build;
+# the old gomobile-style Libbox.xcframework layout is no longer produced.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build SFI iphoneos-arm64 deb
+    runs-on: macos-15
+    timeout-minutes: 180
+    steps:
+      - name: Checkout sing-box
+        uses: actions/checkout@v5
+        with:
+          path: sing-box
+          fetch-depth: 0
+
+      - name: Checkout sing-box-for-apple
+        uses: actions/checkout@v5
+        with:
+          repository: moosetk/sing-box-for-apple
+          ref: feature/zerotier-sfi-arm64-deb
+          path: sing-box-for-apple
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.5"
+          cache-dependency-path: sing-box/go.sum
+
+      - name: Patch Go for iOS
+        working-directory: sing-box
+        run: .github/patch_go_for_ios.sh
+
+      - name: Install packaging tools
+        run: |
+          set -euo pipefail
+          brew install ldid dpkg
+          # macos-15 defaults to Xcode 16.4 (Swift 6.1). libghostty-spm 2.2.2026100703
+          # requires Swift tools 6.2, which ships with Xcode 26.x on this image.
+          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+          xcodebuild -version
+          swift --version
+
+      - name: Build Libbox Swift package (iOS device only)
+        working-directory: sing-box
+        env:
+          GOTOOLCHAIN: local
+        run: |-
+          set -euo pipefail
+          make lib_apple TARGET=ios/arm64 OUT=dist
+          ls -la dist/Libbox
+          # The client project consumes the library as a local Swift package
+          # at Frameworks/Libbox (XCLocalSwiftPackageReference).
+          mkdir -p ../sing-box-for-apple/Frameworks
+          rm -rf ../sing-box-for-apple/Frameworks/Libbox
+          cp -R dist/Libbox ../sing-box-for-apple/Frameworks/Libbox
+
+      # Xcode's SwiftPM workspace integration can crash during package resolution
+      # (NSInvalidArgumentException in IDESPMWorkspaceDelegate, exit 134). Resolve
+      # dependencies first and retry the crash a few times; real build failures
+      # still fail immediately.
+      - name: Resolve Swift packages
+        working-directory: sing-box-for-apple
+        run: |-
+          set -uo pipefail
+          for attempt in 1 2 3 4; do
+            if xcodebuild -resolvePackageDependencies \
+              -skipMacroValidation \
+              -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+              -project sing-box.xcodeproj -scheme SFI > resolve.log 2>&1; then
+              echo "package resolution ok (attempt $attempt)"
+              exit 0
+            fi
+            if grep -q 'INTERNAL ERROR: Uncaught exception' resolve.log; then
+              echo "xcodebuild crashed during package resolution (attempt $attempt); retrying"
+              continue
+            fi
+            cat resolve.log
+            exit 1
+          done
+          cat resolve.log
+          exit 1
+
+      - name: Package iphoneos-arm64 deb
+        working-directory: sing-box-for-apple
+        env:
+          XCODEBUILD_CLONED_SOURCE_PACKAGES_DIR_PATH: ${{ runner.temp }}/SourcePackages
+        run: |-
+          set -uo pipefail
+          for attempt in 1 2 3 4; do
+            bash Jailbreak/package.sh 2>&1 | tee package.log
+            rc=${PIPESTATUS[0]}
+            if [ "$rc" -eq 0 ]; then
+              exit 0
+            fi
+            if grep -q 'INTERNAL ERROR: Uncaught exception' package.log && ! find build/jailbreak -name '*.deb' | grep -q .; then
+              echo "xcodebuild crashed during package resolution (attempt $attempt); retrying"
+              continue
+            fi
+            exit "$rc"
+          done
+          exit 1
+
+      - name: Collect deb
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          if find sing-box-for-apple/build/jailbreak -type f -name '*iphoneos-arm64e*.deb' | grep -q .; then
+            echo "iphoneos-arm64e packages must not be built"
+            find sing-box-for-apple/build/jailbreak -type f -name '*.deb'
+            exit 1
+          fi
+          found=0
+          for deb in sing-box-for-apple/build/jailbreak/*iphoneos-arm64.deb; do
+            if [ -f "$deb" ]; then
+              cp "$deb" artifacts/
+              found=1
+            fi
+          done
+          if [ "$found" -ne 1 ]; then
+            echo "iphoneos-arm64 deb not found"
+            find sing-box-for-apple/build/jailbreak -type f || true
+            exit 1
+          fi
+          (cd artifacts && shasum -a 256 *.deb | tee SHA256SUMS)
+
+      - name: Verify SFI binary contains ZeroTier log-format fix
+        run: |
+          set -euo pipefail
+          deb=$(ls artifacts/*iphoneos-arm64.deb | head -n 1)
+          deb_abs=$(realpath "$deb")
+          tmp=$(mktemp -d)
+          (
+            cd "$tmp"
+            ar x "$deb_abs"
+            tar xf data.tar.*
+          )
+          bin=$(find "$tmp" -type f -path '*/Library.framework/Library' | head -n 1)
+          if [ -z "$bin" ]; then
+            echo "Library.framework/Library not found in $deb"
+            find "$tmp" -type f | head -n 50 || true
+            exit 1
+          fi
+          if ! grep -a -F -q 'assigned addresses:' "$bin"; then
+            echo "stale Libbox in $deb: missing assigned addresses:"
+            exit 1
+          fi
+          if ! grep -a -F -q 'route table:' "$bin"; then
+            echo "stale Libbox in $deb: missing route table:"
+            exit 1
+          fi
+          echo "ok: $(basename "$deb") contains ZeroTier log-format fix"
+          rm -rf "$tmp"
+
+      - name: Upload SFI artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SFI-zerotier-iphoneos-arm64
+          path: artifacts/
+          retention-days: 1
+          if-no-files-found: error
