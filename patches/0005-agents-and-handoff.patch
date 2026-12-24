@@ -117,10 +117,10 @@ index 000000000..72d2fdddc
 +- 当前完整官方客户端包为 `v1.15.0-alpha.18`（含 SFA / SFI / Linux）。Linux-only 修复版（如曾发的 `.17.1`–`.17.3`）仍保留；除非用户只要 Linux 修复，否则工作日同步应编完整包。
 diff --git a/HANDOFF.md b/HANDOFF.md
 new file mode 100644
-index 000000000..7403e9f32
+index 000000000..83ec479e0
 --- /dev/null
 +++ b/HANDOFF.md
-@@ -0,0 +1,534 @@
+@@ -0,0 +1,536 @@
 +# sing-box ZeroTier Endpoint 交接
 +
 +更新于 2026-12-24（Asia/Shanghai）。
@@ -152,6 +152,8 @@ index 000000000..7403e9f32
 +- 两个模块 `go mod tidy -diff` 干净；`gofmt -l` 无输出。
 +- fork 面核验：`with_zerotier` 仅在 `experimental/libbox/ffi.json` `build.tags`；`TypeZeroTier` / `registerZeroTierEndpoint` 保留；`AGENTS.md` 保留；docs 仅两篇 ZeroTier 文档页（en + zh-Hans）；SFA / SFI / 窄 Linux workflow 保留且 `workflow_dispatch`-only、`retention-days: 1`；官方 Build / Linux / Docker 与新的 Update packages 均为 `workflow_dispatch`-only。
 +- 本次按任务要求不走 PR：在本地以 merge commit（parents：原 fork tip `0c6ebbe9a` + 同步分支 tip）合入 `testing` 并直接推送 `origin testing`。已存在的 PR #38（`sync/merge-upstream-e4bce0704`）未做任何操作。
++
++补充（2026-12-24，PR #38 一侧 worker）：另一 worker 在 Mac 工作区对同一上游 tip 独立做了相同同步并开了 [PR #38](https://github.com/moosetk/sing-box/pull/38)（分支 `sync/merge-upstream-e4bce0704`，tip `80db73280`）：同样的 `e4bce0704` merge commit + 同样的 `update-packages.yml` / `build.yml` fork 处理；两条链 fork 处理后的树**逐字节一致**（box 侧 `8470ffc6b` 与 Mac 侧 `80db73280`）。Mac 侧本地验证（Go 1.27.5 darwin/arm64，GOTOOLCHAIN=local）：默认与 `DEFAULT_BUILD_TAGS_OTHERS,with_zerotier` 构建通过、二进制含 `assigned addresses:` / `route table:`、`go vet` / `go test -tags with_zerotier ./protocol/zerotier/...` 通过、两模块 `go mod tidy -diff` 干净。PR #38 CI：Lint 10/10 通过；Test ubuntu ~1.26 / ~1.27、windows ~1.26 / ~1.27 通过；Test macos ~1.27 重跑后通过，~1.26 先后 3 次排队共约 45 分钟后均**零步骤被取消**（15 分钟 runner 获取超时，未执行任何步骤，GitHub hosted macOS arm64 容量问题）——与既往同步相同的既有情况，非本次引入，不计为失败。PR #38 随后以 merge commit 合入上述 `testing` tip（`f9003894d`），最终 merge commit `8c431fcc9`（parents：`f9003894d` + `80db73280`；树与 `31ccf478a` 逐字节一致，即本节记录的 box 验证树）。`sync/merge-upstream-e4bce0704` 分支保留未删。
 +
 +**本次不发版、不打 tag、不移动既有 tag**：上游 testing 线最新预发布仍为 `v1.15.0-beta.5`（ec013e24c），本仓库已于 2026-12-23 发同名 Release；上游 `v1.14.11` 属 1.14 稳定分支、不在 testing 线上。
 +
