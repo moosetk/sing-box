@@ -4,6 +4,29 @@
 
 全局规则以 [moosetk/agent-guide](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 AGENTS.md。换手前先读本文件。
 
+## 上游同步 ad93cbc1c4 / v1.15.0-beta.6（2026-12-24，同步并发版）
+
+上游 `SagerNet/sing-box` 于 2026-12-24 18:39（北京时间）发布预发布 `v1.15.0-beta.6`，lightweight tag 指向 `ad93cbc1c4088f025dcc57842f66e76cb8c29085`（"Enable ARM64 cryptographic extensions in Apple library builds without patching Go"）。Xiang Xiang 于 2026-12-24 回复「现在同步发版」。
+
+- 目标是上游 `v1.15.0-beta.6` 标签提交 `ad93cbc1c4`，**不是**上游 `testing` 最新 tip：上游 `testing` 之后又加入了 `744473e94` "Add NetBird endpoint and DNS support"，且 `testing` 线上与 beta.6 对应的提交是 `cee6cf1bf`（与 `ad93cbc1c4` 相比删掉了 `.github/workflows/linux.yml` 与 Makefile 中 3 行）。本次不引入 NetBird 及 beta.6 之后的提交。
+- 上游**再次重写了历史**：上次同步基线 `e4bce0704` 不是 `ad93cbc1c4` 的祖先（merge-base 为 `ba7ac658b`）。`ad93cbc1c4` 相对 `e4bce0704` 的内容差异共 16 个文件：iOS ARM64 加密扩展 overlay（`experimental/libbox/ffi.json` 新增 overlay、`experimental/libbox/overlay/cpu_arm64_ios.go`，删除 `.github/go_ios_cpu_features.patch` 与 `.github/patch_go_for_ios.sh`）、`build.yml` pacman 打包调整、ssmapi / clashapi / api 修复、主模块 `sing-tailscale` 与 `sing-ffi v0.1.0-beta.6` 依赖更新、clients 子模块指针。直接 merge 产生 7 个冲突文件，因此按 `patches/README.md` 备用办法在干净的 `ad93cbc1c4` 上重放 `patches/`。
+
+重放与适配：
+
+- `patches/` 0001–0006 在 `ad93cbc1c4` 上全部干净应用；`third_party/zerotier-go` 与 `patches/` 从原 `testing`（`8bac177f8`）恢复。fork 代码无需适配。
+- 重放结果相对原 `testing` 的差异恰好就是上述 16 个上游文件，fork 面完整保留。
+- 重放分支 `sync/reapply-upstream-ad93cbc1c4`；合并分支 `sync/merge-upstream-ad93cbc1c4`（merge commit，parents：原 fork tip `8bac177f8` + 重放 tip；树与重放结果一致）→ PR → `testing`（merge commit 合入）。
+
+box 验证（Go 1.27.3 linux/amd64，GOTOOLCHAIN=local）：
+
+- 默认标签、`DEFAULT_BUILD_TAGS_OTHERS`、`DEFAULT_BUILD_TAGS_OTHERS,with_zerotier` 构建均通过；带 ZeroTier 的二进制 Tags 含 `with_zerotier`，含 `assigned addresses: ` 与 `route table: `。
+- `go vet -tags with_zerotier ./protocol/zerotier/...` 通过；`go test -tags with_zerotier ./protocol/zerotier/...` 通过。
+- `go test -exec sudo -tags DEFAULT_BUILD_TAGS_OTHERS,with_zerotier ./...`：仅 `common/process` 的 `TestDumpSocketDiagUDP` / `TestLinuxSearcherFindProcessInfo` 失败，与以往本机环境问题一致。
+- 主模块 `go mod tidy -diff` 干净，zerotier-go `replace => ./third_party/zerotier-go` 保留；`test/` 模块 tidy 提示 `sing-tailscale` 版本差异，干净的上游 `ad93cbc1c4` 同样如此（上游 beta.6 自身状态）。
+- fork 面核验：`with_zerotier` 保留在 `experimental/libbox/ffi.json`（`with_sstp` 等上游标签保留）；docs 仅 `docs/schema.json` 与 en / zh-Hans 两篇 `zerotier.mdx`（含 `identity_secret`）；`AGENTS.md` 保留；SFA / SFI / 窄 Linux workflow 保留且 `workflow_dispatch`-only、`retention-days: 1`；官方 Build / Linux / Docker 与 Update packages 均为 `workflow_dispatch`-only，`build.yml` 不自动 dispatch `update-packages.yml`。
+
+客户端：上游 Android / Apple 客户端 `dev` 均已重写历史，tip 分别为 `72d9c4f495`（1.15.0-beta.6，VERSION_CODE 765）与 `774f9a5e28`（1.15.0-beta.6）。按 beta.5 的做法在干净上游 tip 上重放 fork 差异并以 merge commit 合入：`moosetk/sing-box-for-android` `feature/zerotier-sfa-abi`（保留 `io.nekohasekai.sfa`，仅 armeabi-v7a / arm64-v8a）、`moosetk/sing-box-for-apple` `feature/zerotier-sfi-arm64-deb`（保留 `io.nekohasekai.sfajb`，仅 iphoneos-arm64 deb）。
+
 ## 上游同步 e4bce0704（2026-12-24，只同步不发版）
 
 上游 `SagerNet/sing-box` `testing` tip 现为 `e4bce070463a079d02a44967ab5bdf53a01b222b`（2026-12-24 00:40 +08，"Publish releases to package repositories"）。上次同步基线 `ec013e24c`（v1.15.0-beta.5）**仍是新 tip 的祖先**，没有历史重写，因此直接 `git merge --no-ff upstream/testing`，合并干净、无冲突，无需重放 `patches/`。
