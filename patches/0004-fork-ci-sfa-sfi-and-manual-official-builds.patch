@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
-index c1112e72f..a91a1838f 100644
+index 82ec1d49b..c466ef630 100644
 --- a/.github/workflows/build.yml
 +++ b/.github/workflows/build.yml
 @@ -30,11 +30,6 @@ on:
@@ -14,7 +14,7 @@ index c1112e72f..a91a1838f 100644
  
  concurrency:
    group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-${{ inputs.build }}
-@@ -471,6 +466,7 @@ jobs:
+@@ -476,6 +471,7 @@ jobs:
          with:
            name: binary-${{ matrix.os }}_${{ matrix.arch }}${{ matrix.goarm && format('v{0}', matrix.goarm) }}${{ matrix.go386 && format('_{0}', matrix.go386) }}${{ matrix.gomips && format('_{0}', matrix.gomips) }}${{ matrix.legacy_name && format('-legacy-{0}', matrix.legacy_name) }}${{ matrix.variant && format('-{0}', matrix.variant) }}
            path: "dist"
@@ -22,7 +22,7 @@ index c1112e72f..a91a1838f 100644
    build_darwin:
      name: Build Darwin binaries
      if: ${{ !failure() && !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Binary') }}
-@@ -572,6 +568,7 @@ jobs:
+@@ -577,6 +573,7 @@ jobs:
          with:
            name: binary-darwin_${{ matrix.arch }}${{ matrix.legacy_name && format('-legacy-{0}', matrix.legacy_name) }}
            path: "dist"
@@ -30,7 +30,7 @@ index c1112e72f..a91a1838f 100644
    build_windows:
      name: Build Windows binaries
      if: github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Binary'
-@@ -673,6 +670,7 @@ jobs:
+@@ -678,6 +675,7 @@ jobs:
          with:
            name: binary-windows_${{ matrix.arch }}
            path: "dist"
@@ -38,7 +38,7 @@ index c1112e72f..a91a1838f 100644
    build_android_library:
      name: Build Android library (${{ matrix.go_arch }})
      if: (github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Android' || inputs.build == 'publish-android') && github.ref != 'refs/heads/oldstable'
-@@ -744,6 +742,7 @@ jobs:
+@@ -749,6 +747,7 @@ jobs:
            path: dist
            compression-level: 0
            if-no-files-found: error
@@ -46,7 +46,7 @@ index c1112e72f..a91a1838f 100644
    build_android:
      name: Build Android (${{ matrix.variant }})
      if: (github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Android') && github.ref != 'refs/heads/oldstable'
-@@ -862,6 +861,7 @@ jobs:
+@@ -867,6 +866,7 @@ jobs:
          with:
            name: binary-android-apks-${{ matrix.variant }}
            path: 'dist'
@@ -54,7 +54,7 @@ index c1112e72f..a91a1838f 100644
    publish_android:
      name: Publish Android
      if: github.event_name == 'workflow_dispatch' && inputs.build == 'publish-android' && (github.ref == 'refs/heads/stable' || github.ref == 'refs/heads/testing')
-@@ -1014,6 +1014,7 @@ jobs:
+@@ -1019,6 +1019,7 @@ jobs:
            path: clients/windows
            compression-level: 0
            if-no-files-found: error
@@ -62,7 +62,7 @@ index c1112e72f..a91a1838f 100644
    build_windows_client:
      name: Build Windows client (${{ matrix.arch }})
      runs-on: windows-2025-vs2026
-@@ -1073,6 +1074,7 @@ jobs:
+@@ -1078,6 +1079,7 @@ jobs:
              clients/windows/build/SFW-${{ needs.calculate_version.outputs.version }}-${{ matrix.arch }}.exe
              clients/windows/build/SFW-${{ needs.calculate_version.outputs.version }}-${{ matrix.arch }}.pdb.zip
            if-no-files-found: error
@@ -70,7 +70,7 @@ index c1112e72f..a91a1838f 100644
    build_linux_client:
      name: Build Linux client (${{ matrix.desktop_arch }})
      if: (github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Linux') && github.ref != 'refs/heads/oldstable'
-@@ -1243,6 +1245,7 @@ jobs:
+@@ -1248,6 +1250,7 @@ jobs:
          with:
            name: binary-linux-client-${{ matrix.desktop_arch }}
            path: 'dist'
@@ -78,7 +78,7 @@ index c1112e72f..a91a1838f 100644
    build_apple_library:
      name: Build Apple library (${{ matrix.platform }})
      runs-on: ${{ matrix.build && 'xcode-27' || 'ubuntu-latest' }}
-@@ -1304,6 +1307,7 @@ jobs:
+@@ -1309,6 +1312,7 @@ jobs:
            path: dist/Libbox
            compression-level: 1
            if-no-files-found: error
@@ -86,7 +86,7 @@ index c1112e72f..a91a1838f 100644
    build_apple:
      name: Build Apple release clients
      runs-on: ${{ matrix.if && 'xcode-27' || 'ubuntu-latest' }}
-@@ -1619,6 +1623,7 @@ jobs:
+@@ -1624,6 +1628,7 @@ jobs:
          with:
            name: binary-apple-${{ matrix.type }}${{ matrix.variant && format('-{0}', matrix.variant) || '' }}
            path: 'dist'
@@ -94,6 +94,16 @@ index c1112e72f..a91a1838f 100644
    build_apple_app_store:
      name: Build Apple App Store clients
      runs-on: ${{ matrix.if && 'xcode-27' || 'ubuntu-latest' }}
+@@ -1737,7 +1742,8 @@ jobs:
+         run: |-
+           export PATH="$PATH:$HOME/go/bin"
+           ghr --replace -p 5 "v${VERSION}" dist
+-          gh workflow run update-packages.yml --ref "$GITHUB_REF_NAME"
++          # Fork: upstream auto-dispatches update-packages.yml here; removed so
++          # fork release jobs never trigger SagerNet/sing-box-packages updates.
+         env:
+           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+   cache_gc:
 diff --git a/.github/workflows/docker.yml b/.github/workflows/docker.yml
 index c8b77bee3..891a5a19c 100644
 --- a/.github/workflows/docker.yml
@@ -524,3 +534,21 @@ index 000000000..8e2bab630
 +          retention-days: 1
 +          if-no-files-found: error
 \ No newline at end of file
+diff --git a/.github/workflows/update-packages.yml b/.github/workflows/update-packages.yml
+index e682225f4..6147465dc 100644
+--- a/.github/workflows/update-packages.yml
++++ b/.github/workflows/update-packages.yml
+@@ -1,9 +1,10 @@
+ name: Update packages
+ 
++# Fork: upstream triggers this on `release: published`; the moosetk fork keeps
++# it workflow_dispatch-only so fork Releases never touch
++# SagerNet/sing-box-packages (the fork has no PACKAGES_DEPLOY_KEY / GPG secrets).
++
+ on:
+-  release:
+-    types:
+-      - published
+   workflow_dispatch:
+ 
+ concurrency:

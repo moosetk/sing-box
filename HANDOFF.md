@@ -1,8 +1,36 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-23（Asia/Shanghai）。
+更新于 2026-12-24（Asia/Shanghai）。
 
 全局规则以 [moosetk/agent-guide](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 AGENTS.md。换手前先读本文件。
+
+## 上游同步 e4bce0704（2026-12-24，只同步不发版）
+
+上游 `SagerNet/sing-box` `testing` tip 现为 `e4bce070463a079d02a44967ab5bdf53a01b222b`（2026-12-24 00:40 +08，"Publish releases to package repositories"）。上次同步基线 `ec013e24c`（v1.15.0-beta.5）**仍是新 tip 的祖先**，没有历史重写，因此直接 `git merge --no-ff upstream/testing`，合并干净、无冲突，无需重放 `patches/`。
+
+本批上游 3 个新提交：
+
+- `0b4227e0e` Fix Tailscale control connection failing after certificate issuance：`protocol/tailscale/endpoint.go` 控制连接改用 `environment.TLSConfig.Clone()`。
+- `567ec14a0` Fix Tailscale peer connectivity, exit node LAN exposure and re-authentication：主模块与 `test/` 模块的 `sing-tailscale` 伪版本 `20261223011113-90dd15ba6454` → `20261223125541-8ef88e000d82`（go.mod / go.sum / test/go.mod / test/go.sum）。fork 的 zerotier-go require、`replace => ./third_party/zerotier-go` 与 lz4 4.1.27 不受影响。
+- `e4bce0704` Publish releases to package repositories：新增 `.github/workflows/update-packages.yml`（上游触发为 `release: published` + `workflow_dispatch`，用 `PACKAGES_DEPLOY_KEY` / GPG secrets 推送到 `SagerNet/sing-box-packages`）；`build.yml` release job 增加 `actions: write` 权限并在 `ghr` 之后自动 `gh workflow run update-packages.yml`，DEB/RPM 打包加 `--name "$NAME"` 与 Detect track 步骤；`.fpm_systemd` 增加 conflicts/replaces。
+
+fork 处理（遵循「官方发布自动化保持 workflow_dispatch-only」）：
+
+- `update-packages.yml`：移除 `release: published` 触发，fork 仅保留 `workflow_dispatch`，fork 发 Release 不会触发，也不会推送上游包仓库。
+- `build.yml`：移除 release job 中自动 dispatch `update-packages.yml` 的一行；`on:` 仍只有 `workflow_dispatch`。其余上游打包改动原样保留。
+- 该 fork 差异已纳入 `patches/0004`（新增 `.github/workflows/update-packages.yml`），`patches/README.md` 已同步说明。
+
+本次在 box 上验证（Go 1.27.3 linux/amd64，GOTOOLCHAIN=local）：
+
+- 默认标签 `go build ./cmd/sing-box`、`DEFAULT_BUILD_TAGS_OTHERS` 构建、`DEFAULT_BUILD_TAGS_OTHERS,with_zerotier` 构建均通过；带 ZeroTier 的二进制 Tags 含 `with_zerotier`，含 `assigned addresses: ` / `route table: `；默认标签二进制不含 `with_zerotier`。
+- `go vet` / `go vet -tags with_zerotier` / 带默认标签 + `with_zerotier` 的 vet：仅上游文件 `daemon/managed_service.go`、`experimental/libbox/debug.go` 的 unsafe.Pointer 提示（上游原有，干净 upstream 同样）。`test/` 模块 `go vet ./...` 通过。
+- `go test -exec sudo -tags DEFAULT_BUILD_TAGS_OTHERS[,with_zerotier] -ldflags ... ./...`：仅 `common/process` 的 `TestDumpSocketDiagUDP` / `TestLinuxSearcherFindProcessInfo` 失败（process not found），干净 `upstream/testing`（e4bce0704）同样失败，属本机环境问题；`protocol/zerotier` 通过。首次运行时 `common/tlsspoof` 集成测试因本机缺少 `tcpdump` 失败，安装 tcpdump 后通过。不带 sudo 时 `common/netns` `TestUnshareNamespace` 与 `common/process` 失败，upstream 同样。
+- golangci-lint v2.16.0 按 `.golangci.yml` 在 CI 的 10 个 GOOS/GOARCH 组合上均 0 issues。另加 `--build-tags with_zerotier` 时 `protocol/zerotier` 有 4 个原有提示（gci 3、interface{}→any 1），与上次一致。
+- 两个模块 `go mod tidy -diff` 干净；`gofmt -l` 无输出。
+- fork 面核验：`with_zerotier` 仅在 `experimental/libbox/ffi.json` `build.tags`；`TypeZeroTier` / `registerZeroTierEndpoint` 保留；`AGENTS.md` 保留；docs 仅两篇 ZeroTier 文档页（en + zh-Hans）；SFA / SFI / 窄 Linux workflow 保留且 `workflow_dispatch`-only、`retention-days: 1`；官方 Build / Linux / Docker 与新的 Update packages 均为 `workflow_dispatch`-only。
+- 本次按任务要求不走 PR：在本地以 merge commit（parents：原 fork tip `0c6ebbe9a` + 同步分支 tip）合入 `testing` 并直接推送 `origin testing`。已存在的 PR #38（`sync/merge-upstream-e4bce0704`）未做任何操作。
+
+**本次不发版、不打 tag、不移动既有 tag**：上游 testing 线最新预发布仍为 `v1.15.0-beta.5`（ec013e24c），本仓库已于 2026-12-23 发同名 Release；上游 `v1.14.11` 属 1.14 稳定分支、不在 testing 线上。
 
 ## 上游同步 ec013e24c（2026-12-23，只同步不发版）
 

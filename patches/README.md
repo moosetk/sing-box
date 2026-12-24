@@ -11,7 +11,7 @@ sync can re-apply them if a merge drops or conflicts on ZeroTier / fork CI.
 | `0001-zerotier-endpoint.patch` | `protocol/zerotier`, `option/zerotier.go`, `include/zerotier*.go` |
 | `0002-zerotier-docs-and-registration.patch` | Type registration + the two ZeroTier endpoint doc pages (`docs/content/docs/configuration/endpoint/zerotier.mdx`, `docs/content/translations/configuration/endpoint/zerotier.zh-Hans.mdx`) |
 | `0003-zerotier-build-tags-and-modules.patch` | `with_zerotier` in `experimental/libbox/ffi.json` `build.tags`; zerotier-go / lz4 in go.mod/sum + test modules |
-| `0004-fork-ci-sfa-sfi-and-manual-official-builds.patch` | SFA/SFI/Linux-ZT workflows (sing-ffi mechanism); keep official Build/Linux/Docker `workflow_dispatch`-only |
+| `0004-fork-ci-sfa-sfi-and-manual-official-builds.patch` | SFA/SFI/Linux-ZT workflows (sing-ffi mechanism); keep official Build/Linux/Docker and Update packages `workflow_dispatch`-only |
 | `0005-agents-and-handoff.patch` | `AGENTS.md`, `HANDOFF.md` (force-tracked; upstream gitignores `AGENTS.md`) |
 | `0006-linux-zerotier-binaries-workflow.patch` | Narrow `linux-amd64` / `linux-arm64` archive workflow |
 
@@ -56,6 +56,24 @@ patches applied cleanly with `--3way` on the new tip (0003 included, no manual
 work this time) and no fork code adaptation was needed. Patches were
 regenerated against `ec013e24c` and verified to re-apply cleanly onto a clean
 `upstream/testing` checkout, reproducing the same tree.
+
+Since the 2026-12-24 upstream `e4bce0704` sync: upstream is a direct
+descendant of `ec013e24c` (no history rewrite), so `testing` was merged with
+`git merge --no-ff upstream/testing` and no patch replay was needed. Upstream
+added `.github/workflows/update-packages.yml` (triggered on `release: published`
+and `workflow_dispatch`, publishes to `SagerNet/sing-box-packages`) and made the
+`build.yml` release job dispatch it automatically. The fork keeps both
+`workflow_dispatch`-only: `update-packages.yml` drops the `release: published`
+trigger and `build.yml` drops the auto-dispatch line. `0004` now also covers
+`.github/workflows/update-packages.yml`; include it when regenerating:
+
+```bash
+git diff upstream/testing -- .github/workflows/build.yml \
+  .github/workflows/docker.yml .github/workflows/linux.yml \
+  .github/workflows/update-packages.yml \
+  .github/workflows/sfa-zerotier.yml .github/workflows/sfi-zerotier-deb.yml \
+  > patches/0004-fork-ci-sfa-sfi-and-manual-official-builds.patch
+```
 
 ## Weekday sync procedure
 
@@ -126,6 +144,7 @@ git diff upstream/testing -- experimental/libbox/ffi.json \
   > patches/0003-zerotier-build-tags-and-modules.patch
 git diff upstream/testing -- .github/workflows/build.yml \
   .github/workflows/docker.yml .github/workflows/linux.yml \
+  .github/workflows/update-packages.yml \
   .github/workflows/sfa-zerotier.yml .github/workflows/sfi-zerotier-deb.yml \
   > patches/0004-fork-ci-sfa-sfi-and-manual-official-builds.patch
 git diff upstream/testing -- AGENTS.md HANDOFF.md \
