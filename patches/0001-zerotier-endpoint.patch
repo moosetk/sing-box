@@ -1,6 +1,6 @@
 diff --git a/include/zerotier.go b/include/zerotier.go
 new file mode 100644
-index 000000000..a7f1dae44
+index 00000000..a7f1dae4
 --- /dev/null
 +++ b/include/zerotier.go
 @@ -0,0 +1,12 @@
@@ -18,7 +18,7 @@ index 000000000..a7f1dae44
 +}
 diff --git a/include/zerotier_stub.go b/include/zerotier_stub.go
 new file mode 100644
-index 000000000..ca8357788
+index 00000000..ca835778
 --- /dev/null
 +++ b/include/zerotier_stub.go
 @@ -0,0 +1,20 @@
@@ -44,7 +44,7 @@ index 000000000..ca8357788
 +}
 diff --git a/option/zerotier.go b/option/zerotier.go
 new file mode 100644
-index 000000000..ccada948f
+index 00000000..ccada948
 --- /dev/null
 +++ b/option/zerotier.go
 @@ -0,0 +1,28 @@
@@ -78,7 +78,7 @@ index 000000000..ccada948f
 +}
 diff --git a/protocol/zerotier/bridge.go b/protocol/zerotier/bridge.go
 new file mode 100644
-index 000000000..b8dc72e05
+index 00000000..b8dc72e0
 --- /dev/null
 +++ b/protocol/zerotier/bridge.go
 @@ -0,0 +1,570 @@
@@ -654,7 +654,7 @@ index 000000000..b8dc72e05
 +}
 diff --git a/protocol/zerotier/bridge_test.go b/protocol/zerotier/bridge_test.go
 new file mode 100644
-index 000000000..1d853b5a7
+index 00000000..1d853b5a
 --- /dev/null
 +++ b/protocol/zerotier/bridge_test.go
 @@ -0,0 +1,223 @@
@@ -883,7 +883,7 @@ index 000000000..1d853b5a7
 +}
 diff --git a/protocol/zerotier/config_test.go b/protocol/zerotier/config_test.go
 new file mode 100644
-index 000000000..071c72fe1
+index 00000000..071c72fe
 --- /dev/null
 +++ b/protocol/zerotier/config_test.go
 @@ -0,0 +1,119 @@
@@ -1008,7 +1008,7 @@ index 000000000..071c72fe1
 +}
 diff --git a/protocol/zerotier/endpoint.go b/protocol/zerotier/endpoint.go
 new file mode 100644
-index 000000000..0ffd9a987
+index 00000000..0ffd9a98
 --- /dev/null
 +++ b/protocol/zerotier/endpoint.go
 @@ -0,0 +1,672 @@
@@ -1686,7 +1686,7 @@ index 000000000..0ffd9a987
 +}
 diff --git a/protocol/zerotier/port.go b/protocol/zerotier/port.go
 new file mode 100644
-index 000000000..f16cd43d0
+index 00000000..f16cd43d
 --- /dev/null
 +++ b/protocol/zerotier/port.go
 @@ -0,0 +1,134 @@
@@ -1826,7 +1826,7 @@ index 000000000..f16cd43d0
 +}
 diff --git a/protocol/zerotier/state.go b/protocol/zerotier/state.go
 new file mode 100644
-index 000000000..65467fa7f
+index 00000000..65467fa7
 --- /dev/null
 +++ b/protocol/zerotier/state.go
 @@ -0,0 +1,61 @@
@@ -1893,7 +1893,7 @@ index 000000000..65467fa7f
 +}
 diff --git a/protocol/zerotier/transport.go b/protocol/zerotier/transport.go
 new file mode 100644
-index 000000000..ca0d3fe57
+index 00000000..ca0d3fe5
 --- /dev/null
 +++ b/protocol/zerotier/transport.go
 @@ -0,0 +1,93 @@
@@ -1992,7 +1992,7 @@ index 000000000..ca0d3fe57
 +}
 diff --git a/protocol/zerotier/transport_test.go b/protocol/zerotier/transport_test.go
 new file mode 100644
-index 000000000..235068a59
+index 00000000..235068a5
 --- /dev/null
 +++ b/protocol/zerotier/transport_test.go
 @@ -0,0 +1,44 @@
