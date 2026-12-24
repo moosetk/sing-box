@@ -1742,7 +1742,8 @@ jobs:
         run: |-
           export PATH="$PATH:$HOME/go/bin"
           ghr --replace -p 5 "v${VERSION}" dist
-          gh workflow run update-packages.yml --ref "$GITHUB_REF_NAME"
+          # Fork: upstream auto-dispatches update-packages.yml here; removed so
+          # fork release jobs never trigger SagerNet/sing-box-packages updates.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   cache_gc:
