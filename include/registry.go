@@ -121,6 +121,7 @@ func EndpointRegistry() *endpoint.Registry {
 	masque.RegisterEndpoint(registry)
 	registerTailscaleEndpoint(registry)
 	registerNetBirdEndpoint(registry)
+	registerZeroTierEndpoint(registry)
 
 	return registry
 }
