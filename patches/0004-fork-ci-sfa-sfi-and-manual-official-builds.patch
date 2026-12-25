@@ -357,7 +357,7 @@ new file mode 100644
 index 00000000..8e2bab63
 --- /dev/null
 +++ b/.github/workflows/sfi-zerotier-deb.yml
-@@ -0,0 +1,175 @@
+@@ -0,0 +1,171 @@
 +name: SFI jailbreak deb (ZeroTier)
 +
 +# sing-box for iOS as a rootless Procursus-style .deb (iphoneos-arm64 only).
@@ -400,10 +400,6 @@ index 00000000..8e2bab63
 +        with:
 +          go-version: "1.27.5"
 +          cache-dependency-path: sing-box/go.sum
-+
-+      - name: Patch Go for iOS
-+        working-directory: sing-box
-+        run: .github/patch_go_for_ios.sh
 +
 +      - name: Install packaging tools
 +        run: |
