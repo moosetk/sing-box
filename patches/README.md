@@ -69,11 +69,17 @@ trigger and `build.yml` drops the auto-dispatch line. `0004` now also covers
 
 ```bash
 git diff upstream/testing -- .github/workflows/build.yml \
-  .github/workflows/docker.yml .github/workflows/linux.yml \
+  .github/workflows/docker.yml \
   .github/workflows/update-packages.yml \
   .github/workflows/sfa-zerotier.yml .github/workflows/sfi-zerotier-deb.yml \
   > patches/0004-fork-ci-sfa-sfi-and-manual-official-builds.patch
 ```
+
+Since the 2026-12-25 upstream `744473e946` sync: upstream rewrote history again
+(removing `.github/workflows/linux.yml`) and added NetBird endpoint and DNS
+support. Replayed `patches/` onto `744473e946`, keeping both NetBird and
+ZeroTier in `include/registry.go` and `experimental/libbox/ffi.json`, and
+dropped `.github/workflows/linux.yml` from `0004`.
 
 ## Weekday sync procedure
 
@@ -143,7 +149,7 @@ git diff upstream/testing -- experimental/libbox/ffi.json \
   go.mod go.sum test/go.mod test/go.sum \
   > patches/0003-zerotier-build-tags-and-modules.patch
 git diff upstream/testing -- .github/workflows/build.yml \
-  .github/workflows/docker.yml .github/workflows/linux.yml \
+  .github/workflows/docker.yml \
   .github/workflows/update-packages.yml \
   .github/workflows/sfa-zerotier.yml .github/workflows/sfi-zerotier-deb.yml \
   > patches/0004-fork-ci-sfa-sfi-and-manual-official-builds.patch
