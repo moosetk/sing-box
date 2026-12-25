@@ -1,8 +1,26 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-24（Asia/Shanghai）。
+更新于 2026-12-25（Asia/Shanghai）。
 
 全局规则以 [moosetk/agent-guide](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 AGENTS.md。换手前先读本文件。
+
+## 上游同步 744473e946（2026-12-25，只同步不发版）
+
+上游 `SagerNet/sing-box` `testing` tip 现为 `744473e946`（2026-12-24 19:45 +08，"Add NetBird endpoint and DNS support"）。上游再次重写了 `testing` 历史（原 `v1.15.0-beta.6` 标签提交 `ad93cbc1c4` 不再是 `744473e946` 的祖先；其父提交 `cee6cf1bf2` 为重写后的 beta.6 基线，删掉了 `.github/workflows/linux.yml`），因此按 `patches/README.md` 备用办法在干净的 `upstream/testing`（`744473e946`）上重放 `patches/`。
+
+重放与适配：
+
+- `0001`、`0005`、`0006` 干净应用；`0002` 在 `include/registry.go`、`0003` 在 `experimental/libbox/ffi.json` 与上游新增的 NetBird 冲突，均通过同时保留 NetBird（`registerNetBirdEndpoint` / `with_netbird`）与 ZeroTier（`registerZeroTierEndpoint` / `with_zerotier`）解决。
+- `0004` 因上游移除了 `.github/workflows/linux.yml` 而跳过该文件，其余工作流改动（`build.yml` / `docker.yml` / `update-packages.yml` 保持 `workflow_dispatch`-only，以及 `sfa-zerotier.yml` / `sfi-zerotier-deb.yml`）全部保留；`patches/0004` 已相应移除 `linux.yml`。
+- `third_party/zerotier-go` 与 `patches/README.md` 从原 `testing`（`94d692edb5`）恢复，`patches/0001`–`0006` 已基于 `744473e946` 重新生成并验证可在干净 `upstream/testing` 上无冲突重放。
+- 合并分支 `sync/merge-upstream-744473e946`（merge commit，parents：原 fork tip `94d692edb5` + 重放 tip；树与重放结果一致）→ PR → `testing`（merge commit 合入）。
+
+box 验证（Go 1.27.3 linux/amd64）：
+
+- 默认标签、`DEFAULT_BUILD_TAGS_OTHERS`、`DEFAULT_BUILD_TAGS_OTHERS,with_zerotier` 构建均通过；带 ZeroTier 的二进制 Tags 含 `with_zerotier`，含 `assigned addresses:` 与 `route table:`；`release/DEFAULT_BUILD_TAGS_*` 不含 `with_zerotier`。
+- `go vet -tags with_zerotier ./protocol/zerotier/...` 与 `go test -tags with_zerotier ./protocol/zerotier/...` 通过；主模块与 `test/` 模块 `go mod tidy` 均无 diff，zerotier-go `replace => ./third_party/zerotier-go` 保留。
+
+**本次不发版、不打 tag、不移动既有 tag**：上游 `testing` 线最新预发布仍为 `v1.15.0-beta.6`（`ad93cbc1c4`），本仓库已在 `94d692edb5` 打有 `v1.15.0-beta.6` 标签（SFI macOS runner 重试由主会话跟进中），无新的上游正式/预发布版本待发。
 
 ## 上游同步 ad93cbc1c4 / v1.15.0-beta.6（2026-12-24，同步并发版）
 

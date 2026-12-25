@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
-index 3cdf410b..d6ed15fd 100644
+index 3cdf410bc..d6ed15fdf 100644
 --- a/.github/workflows/build.yml
 +++ b/.github/workflows/build.yml
 @@ -30,11 +30,6 @@ on:
@@ -105,7 +105,7 @@ index 3cdf410b..d6ed15fd 100644
            GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
    cache_gc:
 diff --git a/.github/workflows/docker.yml b/.github/workflows/docker.yml
-index c8b77bee..891a5a19 100644
+index c8b77bee3..891a5a19c 100644
 --- a/.github/workflows/docker.yml
 +++ b/.github/workflows/docker.yml
 @@ -5,9 +5,6 @@ on:
@@ -118,31 +118,9 @@ index c8b77bee..891a5a19 100644
    workflow_dispatch:
      inputs:
        tag:
-diff --git a/.github/workflows/linux.yml b/.github/workflows/linux.yml
-index ae1903a6..f31e4721 100644
---- a/.github/workflows/linux.yml
-+++ b/.github/workflows/linux.yml
-@@ -11,9 +11,6 @@ on:
-         description: "Version name"
-         required: true
-         type: string
--  release:
--    types:
--      - published
- 
- jobs:
-   calculate_version:
-@@ -219,6 +216,7 @@ jobs:
-         with:
-           name: binary-${{ matrix.os }}_${{ matrix.arch }}${{ matrix.goarm && format('v{0}', matrix.goarm) }}${{ matrix.legacy_go && '-legacy' || '' }}
-           path: "dist"
-+          retention-days: 1
-   upload:
-     name: Upload builds
-     runs-on: ubuntu-latest
 diff --git a/.github/workflows/sfa-zerotier.yml b/.github/workflows/sfa-zerotier.yml
 new file mode 100644
-index 00000000..020b17bc
+index 000000000..020b17bc7
 --- /dev/null
 +++ b/.github/workflows/sfa-zerotier.yml
 @@ -0,0 +1,205 @@
@@ -354,7 +332,7 @@ index 00000000..020b17bc
 \ No newline at end of file
 diff --git a/.github/workflows/sfi-zerotier-deb.yml b/.github/workflows/sfi-zerotier-deb.yml
 new file mode 100644
-index 00000000..8e2bab63
+index 000000000..ca891b8df
 --- /dev/null
 +++ b/.github/workflows/sfi-zerotier-deb.yml
 @@ -0,0 +1,171 @@
@@ -531,7 +509,7 @@ index 00000000..8e2bab63
 +          if-no-files-found: error
 \ No newline at end of file
 diff --git a/.github/workflows/update-packages.yml b/.github/workflows/update-packages.yml
-index e682225f..6147465d 100644
+index e682225f4..6147465dc 100644
 --- a/.github/workflows/update-packages.yml
 +++ b/.github/workflows/update-packages.yml
 @@ -1,9 +1,10 @@

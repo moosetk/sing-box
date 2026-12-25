@@ -1,5 +1,5 @@
 diff --git a/constant/proxy.go b/constant/proxy.go
-index 5388c175..7fc3f945 100644
+index cc1b4006f..3198d8ca5 100644
 --- a/constant/proxy.go
 +++ b/constant/proxy.go
 @@ -36,6 +36,7 @@ const (
@@ -8,9 +8,9 @@ index 5388c175..7fc3f945 100644
  	TypeTailscale          = "tailscale"
 +	TypeZeroTier           = "zerotier"
  	TypeTailcat            = "tailcat"
+ 	TypeNetBird            = "netbird"
  	TypeCloudflared        = "cloudflared"
- 	TypeDERP               = "derp"
-@@ -129,6 +130,8 @@ func ProxyDisplayName(proxyType string) string {
+@@ -130,6 +131,8 @@ func ProxyDisplayName(proxyType string) string {
  		return "MASQUE Server"
  	case TypeTailscale:
  		return "Tailscale"
@@ -18,10 +18,10 @@ index 5388c175..7fc3f945 100644
 +		return "ZeroTier"
  	case TypeTailcat:
  		return "Tailcat"
- 	case TypeCloudflared:
+ 	case TypeNetBird:
 diff --git a/docs/content/docs/configuration/endpoint/zerotier.mdx b/docs/content/docs/configuration/endpoint/zerotier.mdx
 new file mode 100644
-index 00000000..953bb50a
+index 000000000..953bb50a5
 --- /dev/null
 +++ b/docs/content/docs/configuration/endpoint/zerotier.mdx
 @@ -0,0 +1,389 @@
@@ -417,7 +417,7 @@ index 00000000..953bb50a
 \ No newline at end of file
 diff --git a/docs/content/translations/configuration/endpoint/zerotier.zh-Hans.mdx b/docs/content/translations/configuration/endpoint/zerotier.zh-Hans.mdx
 new file mode 100644
-index 00000000..9aff2c41
+index 000000000..9aff2c417
 --- /dev/null
 +++ b/docs/content/translations/configuration/endpoint/zerotier.zh-Hans.mdx
 @@ -0,0 +1,377 @@
@@ -800,13 +800,13 @@ index 00000000..9aff2c41
 +L3 TUN。该模式下，内核（而非 sing-box）接收 ZeroTier 地址上的入站连接。
 \ No newline at end of file
 diff --git a/include/registry.go b/include/registry.go
-index 6738e411..16737560 100644
+index 28130a5db..b88699152 100644
 --- a/include/registry.go
 +++ b/include/registry.go
-@@ -120,6 +120,7 @@ func EndpointRegistry() *endpoint.Registry {
- 	registerOpenVPNEndpoints(registry)
+@@ -121,6 +121,7 @@ func EndpointRegistry() *endpoint.Registry {
  	masque.RegisterEndpoint(registry)
  	registerTailscaleEndpoint(registry)
+ 	registerNetBirdEndpoint(registry)
 +	registerZeroTierEndpoint(registry)
  
  	return registry
