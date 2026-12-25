@@ -41,10 +41,6 @@ jobs:
           go-version: "1.27.5"
           cache-dependency-path: sing-box/go.sum
 
-      - name: Patch Go for iOS
-        working-directory: sing-box
-        run: .github/patch_go_for_ios.sh
-
       - name: Install packaging tools
         run: |
           set -euo pipefail
