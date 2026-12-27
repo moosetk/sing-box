@@ -117,15 +117,27 @@ index 000000000..72d2fdddc
 +- 当前完整官方客户端包为 `v1.15.0-alpha.18`（含 SFA / SFI / Linux）。Linux-only 修复版（如曾发的 `.17.1`–`.17.3`）仍保留；除非用户只要 Linux 修复，否则工作日同步应编完整包。
 diff --git a/HANDOFF.md b/HANDOFF.md
 new file mode 100644
-index 000000000..f3eb900e9
+index 000000000..bcb2ab4ab
 --- /dev/null
 +++ b/HANDOFF.md
-@@ -0,0 +1,577 @@
+@@ -0,0 +1,589 @@
 +# sing-box ZeroTier Endpoint 交接
 +
-+更新于 2026-12-25（Asia/Shanghai）。
++更新于 2026-12-27（Asia/Shanghai）。
 +
 +全局规则以 [moosetk/agent-guide](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 AGENTS.md。换手前先读本文件。
++
++## Apple CI runner 标签改为 moosetk-xcode-27（2026-12-27）
++
++GitHub 把 `xcode-27`、`macos-latest`、`macos-15`、`macos-26` 当作托管 macOS runner 标签。使用这些名字的 job 会进入 GitHub 托管队列，不会分给 Mac Studio 上的 ghalet。主人决定自定义标签使用 `moosetk-xcode-27`；本机 ghalet 的 scale set 已改成同名。
++
++本仓库 Apple / macOS / iOS 编译和测试 job 已改为 `moosetk-xcode-27`：
++
++- `.github/workflows/test.yml`：matrix `os` 中的 `macos-latest`
++- `.github/workflows/sfi-zerotier-deb.yml`：`macos-15`
++- `.github/workflows/build.yml`：`build_darwin` 的 `macos-latest`，以及 Apple library / release / App Store job 表达式里的 `xcode-27`
++
++Linux、Windows、ubuntu job 未改。签名、发布、版本逻辑与 `retention-days: 1` 未改。下次上游同步若重放 `patches/`，须保留这些自定义标签：`0004` 现包含 `test.yml` 的 runner 差异，以及 `build.yml` / `sfi-zerotier-deb.yml` 上的 `moosetk-xcode-27`。
 +
 +## 上游同步 744473e946（2026-12-25，只同步不发版）
 +

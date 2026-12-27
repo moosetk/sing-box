@@ -11,7 +11,7 @@ sync can re-apply them if a merge drops or conflicts on ZeroTier / fork CI.
 | `0001-zerotier-endpoint.patch` | `protocol/zerotier`, `option/zerotier.go`, `include/zerotier*.go` |
 | `0002-zerotier-docs-and-registration.patch` | Type registration + the two ZeroTier endpoint doc pages (`docs/content/docs/configuration/endpoint/zerotier.mdx`, `docs/content/translations/configuration/endpoint/zerotier.zh-Hans.mdx`) |
 | `0003-zerotier-build-tags-and-modules.patch` | `with_zerotier` in `experimental/libbox/ffi.json` `build.tags`; zerotier-go / lz4 in go.mod/sum + test modules |
-| `0004-fork-ci-sfa-sfi-and-manual-official-builds.patch` | SFA/SFI/Linux-ZT workflows (sing-ffi mechanism); keep official Build/Linux/Docker and Update packages `workflow_dispatch`-only |
+| `0004-fork-ci-sfa-sfi-and-manual-official-builds.patch` | SFA/SFI/Linux-ZT workflows (sing-ffi mechanism); keep official Build/Linux/Docker and Update packages `workflow_dispatch`-only; Apple jobs use `moosetk-xcode-27` |
 | `0005-agents-and-handoff.patch` | `AGENTS.md`, `HANDOFF.md` (force-tracked; upstream gitignores `AGENTS.md`) |
 | `0006-linux-zerotier-binaries-workflow.patch` | Narrow `linux-amd64` / `linux-arm64` archive workflow |
 
@@ -72,6 +72,7 @@ git diff upstream/testing -- .github/workflows/build.yml \
   .github/workflows/docker.yml \
   .github/workflows/update-packages.yml \
   .github/workflows/sfa-zerotier.yml .github/workflows/sfi-zerotier-deb.yml \
+  .github/workflows/test.yml \
   > patches/0004-fork-ci-sfa-sfi-and-manual-official-builds.patch
 ```
 
@@ -80,6 +81,12 @@ Since the 2026-12-25 upstream `744473e946` sync: upstream rewrote history again
 support. Replayed `patches/` onto `744473e946`, keeping both NetBird and
 ZeroTier in `include/registry.go` and `experimental/libbox/ffi.json`, and
 dropped `.github/workflows/linux.yml` from `0004`.
+
+Since 2026-12-27: Apple / macOS / iOS compile and test jobs use the custom
+runner label `moosetk-xcode-27` instead of GitHub-hosted `xcode-27`,
+`macos-latest`, `macos-15`, or `macos-26`. `0004` now also covers
+`.github/workflows/test.yml`. When regenerating `0004`, include `test.yml` as
+shown above so a later patch replay keeps the custom Apple runner label.
 
 ## Weekday sync procedure
 
@@ -152,6 +159,7 @@ git diff upstream/testing -- .github/workflows/build.yml \
   .github/workflows/docker.yml \
   .github/workflows/update-packages.yml \
   .github/workflows/sfa-zerotier.yml .github/workflows/sfi-zerotier-deb.yml \
+  .github/workflows/test.yml \
   > patches/0004-fork-ci-sfa-sfi-and-manual-official-builds.patch
 git diff upstream/testing -- AGENTS.md HANDOFF.md \
   > patches/0005-agents-and-handoff.patch

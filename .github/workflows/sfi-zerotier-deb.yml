@@ -17,7 +17,7 @@ on:
 jobs:
   build:
     name: Build SFI iphoneos-arm64 deb
-    runs-on: macos-15
+    runs-on: moosetk-xcode-27
     timeout-minutes: 180
     steps:
       - name: Checkout sing-box
@@ -45,8 +45,8 @@ jobs:
         run: |
           set -euo pipefail
           brew install ldid dpkg
-          # macos-15 defaults to Xcode 16.4 (Swift 6.1). libghostty-spm 2.2.2026100703
-          # requires Swift tools 6.2, which ships with Xcode 26.x on this image.
+          # libghostty-spm 2.2.2026100703 requires Swift tools 6.2, which ships
+          # with Xcode 26.x. Select that toolchain on this Mac runner.
           sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
           xcodebuild -version
           swift --version

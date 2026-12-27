@@ -480,7 +480,7 @@ jobs:
   build_darwin:
     name: Build Darwin binaries
     if: ${{ !failure() && !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Binary') }}
-    runs-on: macos-latest
+    runs-on: moosetk-xcode-27
     needs:
       - calculate_version
       - build_apple_library
@@ -1261,7 +1261,7 @@ jobs:
           retention-days: 1
   build_apple_library:
     name: Build Apple library (${{ matrix.platform }})
-    runs-on: ${{ matrix.build && 'xcode-27' || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.build && 'moosetk-xcode-27' || 'ubuntu-latest' }}
     if: github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Apple' || inputs.build == 'Apple-release' || inputs.build == 'iOS' || inputs.build == 'macOS' || inputs.build == 'tvOS' || inputs.build == 'macOS-standalone' || inputs.build == 'iOS-jailbreak'
     needs:
       - calculate_version
@@ -1320,7 +1320,7 @@ jobs:
           retention-days: 1
   build_apple:
     name: Build Apple release clients
-    runs-on: ${{ matrix.if && 'xcode-27' || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.if && 'moosetk-xcode-27' || 'ubuntu-latest' }}
     if: github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Apple-release' || inputs.build == 'macOS-standalone' || inputs.build == 'iOS-jailbreak'
     needs:
       - calculate_version
@@ -1636,7 +1636,7 @@ jobs:
           retention-days: 1
   build_apple_app_store:
     name: Build Apple App Store clients
-    runs-on: ${{ matrix.if && 'xcode-27' || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.if && 'moosetk-xcode-27' || 'ubuntu-latest' }}
     if: github.event_name == 'workflow_dispatch' && (inputs.build == 'All' || inputs.build == 'Apple' || inputs.build == 'iOS' || inputs.build == 'macOS' || inputs.build == 'tvOS')
     needs:
       - calculate_version

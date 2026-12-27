@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
-index 3cdf410bc..d6ed15fdf 100644
+index 3cdf410bc..feb07776d 100644
 --- a/.github/workflows/build.yml
 +++ b/.github/workflows/build.yml
 @@ -30,11 +30,6 @@ on:
@@ -14,7 +14,7 @@ index 3cdf410bc..d6ed15fdf 100644
  
  concurrency:
    group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-${{ inputs.build }}
-@@ -481,6 +476,7 @@ jobs:
+@@ -481,10 +476,11 @@ jobs:
          with:
            name: binary-${{ matrix.os }}_${{ matrix.arch }}${{ matrix.goarm && format('v{0}', matrix.goarm) }}${{ matrix.go386 && format('_{0}', matrix.go386) }}${{ matrix.gomips && format('_{0}', matrix.gomips) }}${{ matrix.legacy_name && format('-legacy-{0}', matrix.legacy_name) }}${{ matrix.variant && format('-{0}', matrix.variant) }}
            path: "dist"
@@ -22,6 +22,11 @@ index 3cdf410bc..d6ed15fdf 100644
    build_darwin:
      name: Build Darwin binaries
      if: ${{ !failure() && !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Binary') }}
+-    runs-on: macos-latest
++    runs-on: moosetk-xcode-27
+     needs:
+       - calculate_version
+       - build_apple_library
 @@ -582,6 +578,7 @@ jobs:
          with:
            name: binary-darwin_${{ matrix.arch }}${{ matrix.legacy_name && format('-legacy-{0}', matrix.legacy_name) }}
@@ -70,30 +75,42 @@ index 3cdf410bc..d6ed15fdf 100644
    build_linux_client:
      name: Build Linux client (${{ matrix.desktop_arch }})
      if: (github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Linux') && github.ref != 'refs/heads/oldstable'
-@@ -1256,6 +1258,7 @@ jobs:
+@@ -1256,9 +1258,10 @@ jobs:
          with:
            name: binary-linux-client-${{ matrix.desktop_arch }}
            path: 'dist'
 +          retention-days: 1
    build_apple_library:
      name: Build Apple library (${{ matrix.platform }})
-     runs-on: ${{ matrix.build && 'xcode-27' || 'ubuntu-latest' }}
-@@ -1314,6 +1317,7 @@ jobs:
+-    runs-on: ${{ matrix.build && 'xcode-27' || 'ubuntu-latest' }}
++    runs-on: ${{ matrix.build && 'moosetk-xcode-27' || 'ubuntu-latest' }}
+     if: github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Apple' || inputs.build == 'Apple-release' || inputs.build == 'iOS' || inputs.build == 'macOS' || inputs.build == 'tvOS' || inputs.build == 'macOS-standalone' || inputs.build == 'iOS-jailbreak'
+     needs:
+       - calculate_version
+@@ -1314,9 +1317,10 @@ jobs:
            path: dist/Libbox
            compression-level: 1
            if-no-files-found: error
 +          retention-days: 1
    build_apple:
      name: Build Apple release clients
-     runs-on: ${{ matrix.if && 'xcode-27' || 'ubuntu-latest' }}
-@@ -1629,6 +1633,7 @@ jobs:
+-    runs-on: ${{ matrix.if && 'xcode-27' || 'ubuntu-latest' }}
++    runs-on: ${{ matrix.if && 'moosetk-xcode-27' || 'ubuntu-latest' }}
+     if: github.event_name != 'workflow_dispatch' || inputs.build == 'All' || inputs.build == 'Apple-release' || inputs.build == 'macOS-standalone' || inputs.build == 'iOS-jailbreak'
+     needs:
+       - calculate_version
+@@ -1629,9 +1633,10 @@ jobs:
          with:
            name: binary-apple-${{ matrix.type }}${{ matrix.variant && format('-{0}', matrix.variant) || '' }}
            path: 'dist'
 +          retention-days: 1
    build_apple_app_store:
      name: Build Apple App Store clients
-     runs-on: ${{ matrix.if && 'xcode-27' || 'ubuntu-latest' }}
+-    runs-on: ${{ matrix.if && 'xcode-27' || 'ubuntu-latest' }}
++    runs-on: ${{ matrix.if && 'moosetk-xcode-27' || 'ubuntu-latest' }}
+     if: github.event_name == 'workflow_dispatch' && (inputs.build == 'All' || inputs.build == 'Apple' || inputs.build == 'iOS' || inputs.build == 'macOS' || inputs.build == 'tvOS')
+     needs:
+       - calculate_version
 @@ -1742,7 +1747,8 @@ jobs:
          run: |-
            export PATH="$PATH:$HOME/go/bin"
@@ -332,7 +349,7 @@ index 000000000..020b17bc7
 \ No newline at end of file
 diff --git a/.github/workflows/sfi-zerotier-deb.yml b/.github/workflows/sfi-zerotier-deb.yml
 new file mode 100644
-index 000000000..ca891b8df
+index 000000000..6ee767340
 --- /dev/null
 +++ b/.github/workflows/sfi-zerotier-deb.yml
 @@ -0,0 +1,171 @@
@@ -355,7 +372,7 @@ index 000000000..ca891b8df
 +jobs:
 +  build:
 +    name: Build SFI iphoneos-arm64 deb
-+    runs-on: macos-15
++    runs-on: moosetk-xcode-27
 +    timeout-minutes: 180
 +    steps:
 +      - name: Checkout sing-box
@@ -383,8 +400,8 @@ index 000000000..ca891b8df
 +        run: |
 +          set -euo pipefail
 +          brew install ldid dpkg
-+          # macos-15 defaults to Xcode 16.4 (Swift 6.1). libghostty-spm 2.2.2026100703
-+          # requires Swift tools 6.2, which ships with Xcode 26.x on this image.
++          # libghostty-spm 2.2.2026100703 requires Swift tools 6.2, which ships
++          # with Xcode 26.x. Select that toolchain on this Mac runner.
 +          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
 +          xcodebuild -version
 +          swift --version
@@ -508,6 +525,19 @@ index 000000000..ca891b8df
 +          retention-days: 1
 +          if-no-files-found: error
 \ No newline at end of file
+diff --git a/.github/workflows/test.yml b/.github/workflows/test.yml
+index 8ec5b19b9..aa6c86b98 100644
+--- a/.github/workflows/test.yml
++++ b/.github/workflows/test.yml
+@@ -31,7 +31,7 @@ jobs:
+         os:
+           - ubuntu-latest
+           - windows-latest
+-          - macos-latest
++          - moosetk-xcode-27
+         go:
+           - ~1.26
+           - ~1.27
 diff --git a/.github/workflows/update-packages.yml b/.github/workflows/update-packages.yml
 index e682225f4..6147465dc 100644
 --- a/.github/workflows/update-packages.yml
