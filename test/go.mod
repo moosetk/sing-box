@@ -12,16 +12,16 @@ require (
 	github.com/docker/go-connections v0.5.0
 	github.com/gofrs/uuid/v5 v5.5.1
 	github.com/opencontainers/image-spec v1.1.0
-	github.com/sagernet/quic-go v0.66.0-sing-box-mod.1.0.20261130042949-65dfae751cb1
-	github.com/sagernet/sing v0.9.7-0.20261221092956-36ef201ba833
-	github.com/sagernet/sing-ikev2 v0.0.0-20261222092754-9048c43ef92e
-	github.com/sagernet/sing-openvpn v0.1.1-0.20261217042010-ab47cee6201b
-	github.com/sagernet/sing-quic v0.7.2-0.20261223024356-8f876198ea59
+	github.com/sagernet/quic-go v0.66.0-sing-box-mod.1.0.20261224143104-80da2e178c54
+	github.com/sagernet/sing v0.9.7-0.20261227072720-f5a86a59f810
+	github.com/sagernet/sing-ikev2 v0.0.0-20261227151325-a43d592adf87
+	github.com/sagernet/sing-openvpn v0.1.1-0.20261227141815-8922691efeff
+	github.com/sagernet/sing-quic v0.7.2-0.20261227073503-344d738f208d
 	github.com/sagernet/sing-shadowsocks v0.2.9-0.20261222105445-c2a6315dad87
 	github.com/sagernet/sing-shadowsocks2 v0.2.2-0.20261222105445-5a07ac6276e6
-	github.com/sagernet/sing-sstp v0.0.0-20261222094048-e0309992b8c5
-	github.com/sagernet/sing-tailscale v0.0.0-20261224114521-7521a19e3e83
-	github.com/sagernet/sing-tun v0.9.7-0.20261222125858-302c4921e72c
+	github.com/sagernet/sing-sstp v0.0.0-20261227151305-e1631cee23a0
+	github.com/sagernet/sing-tailscale v0.0.0-20261227153230-e17c49332e25
+	github.com/sagernet/sing-tun v0.9.7-0.20261227132016-43d1c76c9b01
 	github.com/spyzhov/ajson v0.9.4
 	github.com/stretchr/testify v1.12.1
 	go.uber.org/goleak v1.3.0
@@ -71,24 +71,19 @@ require (
 	github.com/google/btree v1.1.3 // indirect
 	github.com/google/certificate-transparency-go v1.3.2 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
-	github.com/google/gopacket v1.1.19 // indirect
+	github.com/google/go-tpm v0.9.8 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/hashicorp/yamux v0.1.2 // indirect
 	github.com/hdevalence/ed25519consensus v0.2.0 // indirect
-	github.com/huin/goupnp v1.3.0 // indirect
 	github.com/insomniacslk/dhcp v0.0.0-20260901064844-234b97448fae // indirect
-	github.com/jackpal/go-nat-pmp v1.0.2 // indirect
 	github.com/jsimonetti/rtnetlink v1.4.2 // indirect
 	github.com/klauspost/compress v1.20.2 // indirect
 	github.com/klauspost/cpuid/v2 v2.3.0 // indirect
-	github.com/koron/go-ssdp v0.0.4 // indirect
 	github.com/kr/fs v0.1.0 // indirect
 	github.com/libdns/acmedns v0.5.0 // indirect
 	github.com/libdns/alidns v1.0.6 // indirect
 	github.com/libdns/cloudflare v0.2.2 // indirect
 	github.com/libdns/libdns v1.1.1 // indirect
-	github.com/libp2p/go-nat v1.0.1-0.20250821073202-01afc089f138 // indirect
-	github.com/libp2p/go-netroute v0.2.1 // indirect
 	github.com/logrusorgru/aurora v2.0.3+incompatible // indirect
 	github.com/mdlayher/netlink v1.11.2 // indirect
 	github.com/mdlayher/socket v0.7.0 // indirect
@@ -148,13 +143,13 @@ require (
 	github.com/sagernet/sing-anytls v0.0.0-20261130041010-3d7db6ab4eb1 // indirect
 	github.com/sagernet/sing-cloudflared v0.1.4-0.20261222102955-90d26f53df6a // indirect
 	github.com/sagernet/sing-mux v0.3.10-0.20261223024355-29cb9368ad34 // indirect
-	github.com/sagernet/sing-netbird v0.0.0-20261224114524-a860c75bc845 // indirect
-	github.com/sagernet/sing-openconnect v0.1.1-0.20261220134724-1a09e4663452 // indirect
+	github.com/sagernet/sing-netbird v0.0.0-20261228023138-561c889a579c // indirect
+	github.com/sagernet/sing-openconnect v0.1.1-0.20261227141814-4fa0fff7dabe // indirect
 	github.com/sagernet/sing-shadowtls v0.2.2-0.20261130041900-48a23e99c5db // indirect
 	github.com/sagernet/sing-snell v0.0.0-20261222102955-6be4ed9421fb // indirect
 	github.com/sagernet/sing-usbip v0.0.0-20261221003954-546702904739 // indirect
 	github.com/sagernet/sing-vmess v0.2.9-0.20261223024356-cfd88b812f47 // indirect
-	github.com/sagernet/sing-wireguard v0.0.0-20261224114454-d60b035e83bc // indirect
+	github.com/sagernet/sing-wireguard v0.0.0-20261227153227-5e7c401836e7 // indirect
 	github.com/sagernet/smux v1.5.50-sing-box-mod.1 // indirect
 	github.com/sagernet/ws v0.0.0-20231204124109-acfe8907c854 // indirect
 	github.com/smallstep/pkcs7 v0.1.1 // indirect

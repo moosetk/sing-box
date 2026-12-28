@@ -32,15 +32,16 @@ func runAPINetBirdPeerList() error {
 	if len(sortableEntries) > 0 && sortableEntries[0].self {
 		sortableEntries = sortableEntries[1:]
 	}
-	sortNetBirdPeerEntries(sortableEntries)
+	sortPeerEntries(sortableEntries)
 	table := tableWriter{
 		header:       []string{"DNS NAME", "IP", "CONNECTION"},
 		emptyMessage: "no peers",
 	}
 	for _, entry := range entries {
+		identity := entry.identity()
 		table.addRow(
-			netbirdPeerName(entry.peer),
-			netbirdPeerAddress(entry.peer),
+			identity.name(),
+			identity.address(),
 			formatNetBirdConnection(entry),
 		)
 	}

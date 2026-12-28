@@ -1,8 +1,29 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-27（Asia/Shanghai）。
+更新于 2026-12-28（Asia/Shanghai）。
 
 全局规则以 [moosetk/agent-guide](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 AGENTS.md。换手前先读本文件。
+
+## 上游同步 364ff31cc（2026-12-28，只同步不发版）
+
+上游 `SagerNet/sing-box` `testing` tip 现为 `364ff31cce`（2026-12-28 10:31 +08，"Add wrong-ttl TLS spoof method"）。上游**再次重写了历史**：上次同步基线 `744473e946` 已不是新 tip 的祖先，merge-base 回退到 `404d5d746`（ahead 173 个提交）；直接 `git merge --no-ff upstream/testing` 产生 150 个冲突文件，不可行。按 `patches/README.md` 备用办法在干净的 `upstream/testing`（`364ff31cc`）上重放 `patches/`。
+
+本批上游新增（相对旧 `744473e946` 历史按提交标题对比）：TCP 拥塞控制选项（endpoints）、有损链路上 endpoint TCP 吞吐修复、HTTP/3 / QUIC BBR 修复、quic-go 数据报接收队列修复、DNS 规则 PTR 地址匹配与尾点域名匹配、wrong-ttl TLS spoof、URLTest 调度修复、Windows TUN 若干修复与随包附带 `wintun.dll`、proto 生成不再写入客户端子模块；依赖伪版本更新（sing / sing-tun / sing-quic / sing-tailscale / sing-netbird / sing-ffi `v0.1.0-beta.9` 等）。均未触及 fork 的 ZeroTier 依赖面。
+
+重放与适配：
+
+- `patches/` 0001–0006 在 `364ff31cc` 上**全部干净应用**（`git apply --3way`），fork 代码无需适配；`third_party/zerotier-go`、`patches/`、`AGENTS.md`、`HANDOFF.md` 从原 `testing`（`4075c6636`）恢复。
+- 核对：原 `testing` 相对旧上游 `744473e946` 的 fork 差异文件集合与补丁覆盖面完全一致；其中上游未改动的文件重放后与原 `testing` 逐字节一致；上游改过的 `build.yml`、`experimental/libbox/ffi.json`、`go.mod` / `go.sum`、`test/go.mod` / `test/go.sum` 仅保留 fork 差异（`workflow_dispatch`-only、`retention-days: 1`、`moosetk-xcode-27`、去掉自动 dispatch `update-packages.yml`；`with_zerotier`；zerotier-go require + replace、lz4 4.1.27）。
+- `patches/` 已按 `364ff31cc` 重生。
+- 重放分支 `sync/reapply-upstream-364ff31cc`；合并分支 `sync/merge-upstream-364ff31cc`（merge commit，parents：原 fork tip `4075c6636` + 重放 tip；树与重放结果一致）→ PR → `testing`（merge commit 合入）。
+
+本地验证（Go 1.27.5 darwin/arm64，临时目录工具链，GOTOOLCHAIN=local）：
+
+- `DEFAULT_BUILD_TAGS_OTHERS,with_zerotier` 构建通过，Tags 含 `with_zerotier`，二进制含 `assigned addresses:` 与 `route table:`；默认标签构建通过且不含 `with_zerotier`；`GOOS=linux GOARCH=arm64` 的 `DEFAULT_BUILD_TAGS,with_purego,with_zerotier` 交叉构建通过。
+- `go vet -tags with_zerotier ./protocol/zerotier/...` 与 `go test -tags with_zerotier ./protocol/zerotier/...` 通过；`gofmt -l` 无输出；`release/DEFAULT_BUILD_TAGS_*` 不含 `with_zerotier`。
+- `test/` 模块 `go mod tidy -diff` 干净；主模块 tidy 提示补一行 `golang.org/x/net v0.0.0-20190620200207…/go.mod` 的 go.sum，干净上游 `364ff31cc` 同样如此（上游自身状态），未额外改动。
+
+**本次不发版、不打 tag、不移动既有 tag**：上游 `testing` 线最新预发布仍为 `v1.15.0-beta.6`，本仓库已有同名 tag；上游 `v1.14.11` 属 1.14 稳定分支、不在 testing 线上，按惯例不发。
 
 ## Apple CI runner 标签改为 moosetk-xcode-27（2026-12-27）
 

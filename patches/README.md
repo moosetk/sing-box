@@ -88,6 +88,11 @@ runner label `moosetk-xcode-27` instead of GitHub-hosted `xcode-27`,
 `.github/workflows/test.yml`. When regenerating `0004`, include `test.yml` as
 shown above so a later patch replay keeps the custom Apple runner label.
 
+Since the 2026-12-28 upstream `364ff31cc` sync: upstream rewrote history again
+(`744473e946` is no longer an ancestor; a direct merge gave 150 conflicts).
+All six patches applied cleanly with `--3way` on the new tip and no fork code
+adaptation was needed; patches were regenerated against `364ff31cc`.
+
 ## Weekday sync procedure
 
 A Grok Bot routine named **「sing-box 上游同步与正式发版」** runs on weekdays
