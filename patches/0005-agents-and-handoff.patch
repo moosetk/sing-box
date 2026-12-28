@@ -117,15 +117,21 @@ index 000000000..72d2fdddc
 +- 当前完整官方客户端包为 `v1.15.0-alpha.18`（含 SFA / SFI / Linux）。Linux-only 修复版（如曾发的 `.17.1`–`.17.3`）仍保留；除非用户只要 Linux 修复，否则工作日同步应编完整包。
 diff --git a/HANDOFF.md b/HANDOFF.md
 new file mode 100644
-index 000000000..11e37903e
+index 000000000..44e86b80b
 --- /dev/null
 +++ b/HANDOFF.md
-@@ -0,0 +1,610 @@
+@@ -0,0 +1,616 @@
 +# sing-box ZeroTier Endpoint 交接
 +
 +更新于 2026-12-28（Asia/Shanghai）。
 +
 +全局规则以 [moosetk/agent-guide](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 AGENTS.md。换手前先读本文件。
++
++## 自托管 macOS 上 Test 不再用 `-exec sudo`（2026-12-28）
++
++改到 `moosetk-xcode-27` 后，`test.yml` 的 `Test (unix)` 在 Mac Studio 上全部失败：`go test -exec sudo` 要以 root 跑每个测试二进制，而 ghalet 以主人的管理员账号运行、没有免密 sudo（`sudo: a password is required`）。主人选择不放开 sudo，只在自托管 macOS 上去掉 `-exec sudo`；Linux 与托管 macOS 照旧用 sudo，Windows 不变。代价是 `common/tlsspoof` 的 8 个需要 root 的原始套接字集成测试在 Mac 上会 skip（Linux 上仍以 sudo 跑）。
++
++改动只有 `test.yml` 中 `Test (unix)` 的 `run` 一行（按 `runner.os` / `runner.environment` 选择是否加 `-exec sudo`），已并入 `patches/0004`。上游同步重放时保留这一行。不要为此给 runner 账号开免密 sudo，也不要改本机 sudoers / ghalet。`sfi-zerotier-deb.yml` 里的 `sudo xcode-select -s .../Xcode_26.3.app` 未改，在自托管 Mac 上仍会因同样原因失败，待主人决定。
 +
 +## 上游同步 364ff31cc（2026-12-28，只同步不发版）
 +

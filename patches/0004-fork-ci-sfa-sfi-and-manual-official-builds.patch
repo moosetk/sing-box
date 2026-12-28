@@ -526,7 +526,7 @@ index 000000000..6ee767340
 +          if-no-files-found: error
 \ No newline at end of file
 diff --git a/.github/workflows/test.yml b/.github/workflows/test.yml
-index 8ec5b19b9..aa6c86b98 100644
+index 8ec5b19b9..ce1fba81e 100644
 --- a/.github/workflows/test.yml
 +++ b/.github/workflows/test.yml
 @@ -31,7 +31,7 @@ jobs:
@@ -538,6 +538,15 @@ index 8ec5b19b9..aa6c86b98 100644
          go:
            - ~1.26
            - ~1.27
+@@ -55,7 +55,7 @@ jobs:
+           go build -tags "$BUILD_TAGS" -ldflags "$LDFLAGS_SHARED" ./cmd/sing-box
+       - name: Test (unix)
+         if: matrix.os != 'windows-latest'
+-        run: go test -v -exec sudo -tags "$BUILD_TAGS" -ldflags "$LDFLAGS_SHARED" ./...
++        run: go test -v ${{ (runner.os != 'macOS' || runner.environment == 'github-hosted') && '-exec sudo' || '' }} -tags "$BUILD_TAGS" -ldflags "$LDFLAGS_SHARED" ./...
+       - name: Test (windows)
+         if: matrix.os == 'windows-latest'
+         shell: bash
 diff --git a/.github/workflows/update-packages.yml b/.github/workflows/update-packages.yml
 index e682225f4..6147465dc 100644
 --- a/.github/workflows/update-packages.yml

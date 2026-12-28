@@ -4,6 +4,12 @@
 
 全局规则以 [moosetk/agent-guide](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 AGENTS.md。换手前先读本文件。
 
+## 自托管 macOS 上 Test 不再用 `-exec sudo`（2026-12-28）
+
+改到 `moosetk-xcode-27` 后，`test.yml` 的 `Test (unix)` 在 Mac Studio 上全部失败：`go test -exec sudo` 要以 root 跑每个测试二进制，而 ghalet 以主人的管理员账号运行、没有免密 sudo（`sudo: a password is required`）。主人选择不放开 sudo，只在自托管 macOS 上去掉 `-exec sudo`；Linux 与托管 macOS 照旧用 sudo，Windows 不变。代价是 `common/tlsspoof` 的 8 个需要 root 的原始套接字集成测试在 Mac 上会 skip（Linux 上仍以 sudo 跑）。
+
+改动只有 `test.yml` 中 `Test (unix)` 的 `run` 一行（按 `runner.os` / `runner.environment` 选择是否加 `-exec sudo`），已并入 `patches/0004`。上游同步重放时保留这一行。不要为此给 runner 账号开免密 sudo，也不要改本机 sudoers / ghalet。`sfi-zerotier-deb.yml` 里的 `sudo xcode-select -s .../Xcode_26.3.app` 未改，在自托管 Mac 上仍会因同样原因失败，待主人决定。
+
 ## 上游同步 364ff31cc（2026-12-28，只同步不发版）
 
 上游 `SagerNet/sing-box` `testing` tip 现为 `364ff31cce`（2026-12-28 10:31 +08，"Add wrong-ttl TLS spoof method"）。上游**再次重写了历史**：上次同步基线 `744473e946` 已不是新 tip 的祖先，merge-base 回退到 `404d5d746`（ahead 173 个提交）；直接 `git merge --no-ff upstream/testing` 产生 150 个冲突文件，不可行。按 `patches/README.md` 备用办法在干净的 `upstream/testing`（`364ff31cc`）上重放 `patches/`。
