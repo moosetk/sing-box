@@ -32,7 +32,7 @@ func runAPINetBirdPeerShow(selector string) error {
 	if err != nil {
 		return err
 	}
-	entry, err := resolveNetBirdPeer(netbirdPeerEntries(endpoint), selector)
+	entry, err := resolvePeer(netbirdPeerEntries(endpoint), selector)
 	if err != nil {
 		return err
 	}

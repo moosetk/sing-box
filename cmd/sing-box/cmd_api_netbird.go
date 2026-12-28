@@ -3,7 +3,9 @@ package main
 import (
 	"context"
 
+	"github.com/sagernet/sing-box/adapter"
 	"github.com/sagernet/sing-box/daemon"
+	E "github.com/sagernet/sing/common/exceptions"
 
 	"github.com/spf13/cobra"
 )
@@ -28,5 +30,12 @@ func fetchNetBirdStatus(client daemon.StartedServiceClient) (*daemon.NetBirdEndp
 	if err != nil {
 		return nil, err
 	}
-	return stream.Recv()
+	status, err := stream.Recv()
+	if err != nil {
+		return nil, err
+	}
+	if status.Status.State == adapter.VPNStateSuspended {
+		return nil, E.New("endpoint ", status.Status.EndpointTag, " is suspended")
+	}
+	return status, nil
 }
