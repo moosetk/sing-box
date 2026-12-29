@@ -101,6 +101,9 @@ adaptation was needed; patches were regenerated against `1914b7044`.
 Since 2026-12-29: `sfi-zerotier-deb.yml` no longer runs `sudo xcode-select` and
 uses the Xcode already selected on `moosetk-xcode-27`. It also accepts an
 optional `version` input to pin the Libbox version. Both are part of `0004`.
+No job on the self-hosted `moosetk-xcode-27` runner may use `sudo`; keep the
+fork's `sudo` skips when replaying or regenerating patches. Linux and
+GitHub-hosted runners keep their `sudo` calls.
 
 ## Weekday sync procedure
 

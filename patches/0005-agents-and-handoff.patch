@@ -117,15 +117,42 @@ index 000000000..72d2fdddc
 +- 当前完整官方客户端包为 `v1.15.0-alpha.18`（含 SFA / SFI / Linux）。Linux-only 修复版（如曾发的 `.17.1`–`.17.3`）仍保留；除非用户只要 Linux 修复，否则工作日同步应编完整包。
 diff --git a/HANDOFF.md b/HANDOFF.md
 new file mode 100644
-index 000000000..bb17e21bd
+index 000000000..bce7c7179
 --- /dev/null
 +++ b/HANDOFF.md
-@@ -0,0 +1,655 @@
+@@ -0,0 +1,682 @@
 +# sing-box ZeroTier Endpoint 交接
 +
 +更新于 2026-12-29（Asia/Shanghai）。
 +
 +全局规则以 [moosetk/agent-guide](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 AGENTS.md。换手前先读本文件。
++
++## 长期规则：自托管 runner `moosetk-xcode-27` 不使用 sudo（2026-12-29 起）
++
++主人决定：凡是跑在自托管 runner `moosetk-xcode-27` 上的任务，一律不使用 `sudo`。以后新增或修改这些任务、以及上游同步后恢复 fork workflow 时，都要去掉该 runner 上的 `sudo`，或按 `runner.environment` 只在 GitHub 托管 runner 上启用。Linux 和 GitHub 托管 runner 上的 `sudo` 保持原样。不要为此开启免密 sudo，也不要改 sudoers、ghalet 或 Mac 的系统设置。
++
++2026-12-29 核查结果：
++
++- `test.yml`：`Test (unix)` 已只在非 macOS 或 `github-hosted` 上加 `-exec sudo`，自托管 macOS 不加。
++- `sfi-zerotier-deb.yml`：`sudo xcode-select` 已在 [PR #46](https://github.com/moosetk/sing-box/pull/46) 去掉。
++- `build.yml`：跑在 `moosetk-xcode-27` 上的 `build_darwin`、`build_apple_library`、`build_apple`、`build_apple_app_store` 没有 `sudo`；剩余的 `sudo` 只在 ubuntu job 中，保持不变。
++- 本仓库 `Makefile`、`.github` 下的脚本，以及 Apple 客户端的 `Makefile` / `Jailbreak/package.sh` 也没有 `sudo`。
++
++## SFI 在自托管 runner 上构建失败：dpkg-deb 目录权限（2026-12-29，v1.15.0-beta.7 Release 仍未发）
++
++[PR #46](https://github.com/moosetk/sing-box/pull/46) 的 16 项 Lint/Test 检查全部通过，以 merge commit `876fa1e591d7b9589305cf6e448b98453604c7e3` 合入 `testing`。该提交相对标签 `v1.15.0-beta.7`（`5e3b8db01`）只差 `sfi-zerotier-deb.yml`、`HANDOFF.md` 和 `patches/`。
++
++在 `876fa1e59` 上以 `version=1.15.0-beta.7` 触发 SFI [52461560498](https://github.com/moosetk/sing-box/actions/runs/52461560498)：
++
++- 实际使用 runner 已选的 Xcode 27.3（Build 27C47）、Apple Swift 6.4.4。
++- Libbox 以 `VERSION=1.15.0-beta.7` 构建成功；`Jailbreak/package.sh` 取到的版本为 `1.15.0-beta.7`。
++- `Resolve Swift packages` 第 1 次即成功，但耗时约 50 分钟（`moosetk-xcode-27` 上没有 Swift 包缓存）。SFI 与 `sfajb-roothelper` 的 `xcodebuild build` 均成功，签名步骤也已完成。
++- 最后 `dpkg-deb --build` 失败：`control directory has bad permissions 700 (must be >=0755 and <=0775)`。runner 进程的 umask 看起来是 `077`（同一 job 生成的 `dist/Libbox` 目录是 `drwx------`、文件是 `-rw-------`），`Jailbreak/package.sh` 的 `mkdir -p .../DEBIAN` 因此得到 `700`，脚本没有单独 `chmod` 这个目录。
++- 另外，`actions/setup-go` 恢复缓存在这台 runner 上失败（`gtar` 退出码 2），花了约 10 分钟并产生大量日志。
++
++没有生成 SFI deb，所以未做字符串校验，也没有创建 GitHub Release `v1.15.0-beta.7`。标签保持指向 `5e3b8db01`，未发布 `v1.14.12`。SFA [52441624074](https://github.com/moosetk/sing-box/actions/runs/52441624074) 与 Linux [52441636047](https://github.com/moosetk/sing-box/actions/runs/52441636047) 的产物只保留 1 天，下次发版时若已过期，在 `v1.15.0-beta.7` 标签上重跑。
++
++待定修复：让 SFI job 全程使用常规 umask `022`，并在 checkout 之后把两个工作目录里已有文件的权限恢复成常规的可读权限（只改 `DEBIAN` 一个目录不够，deb 里的其他目录和文件也会带着 `700` / `600` 被装到设备上）。
 +
 +## SFI 构建去掉 sudo xcode-select（2026-12-29）
 +
@@ -163,14 +190,14 @@ index 000000000..bb17e21bd
 +- SFA [52441624074](https://github.com/moosetk/sing-box/actions/runs/52441624074) 成功。`SFA-1.15.0-beta.7-arm64-v8a.apk`（36,950,532 字节，SHA-256 `92b00c31791d4252d905c92838669f6b5fc02260d57a45c7c892cf26c377f2a8`）、`SFA-1.15.0-beta.7-armeabi-v7a.apk`（37,159,214 字节，SHA-256 `988c2472d26a549d2640c7c66e22a5946b780d065efc4dd1a2258348bd0f75c4`）。两个 APK 的 `libbox.so` 都含 `assigned addresses:` / `route table:`。
 +- Linux [52441636047](https://github.com/moosetk/sing-box/actions/runs/52441636047) 成功。amd64 SHA-256 `b564025f36f2243addf4e9770e4e738891357d1dbcd304f957461ee27bd4f156`，arm64 SHA-256 `6e4be357366bd23354d2d6ef22a34bf0d1dc56f601b6bcca338bcf54b004a610`；两端二进制都含上述两个字符串。
 +- SFI [52441630194](https://github.com/moosetk/sing-box/actions/runs/52441630194) 失败于 `Install packaging tools`：`sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer` 报 `sudo: a password is required`。与 2026-12-28 交接记录一致。未改 sudoers，未给 runner 开免密 sudo。
-+- 正式资产必须含已校验的 SFI deb。因此**没有**创建 GitHub Release，也**没有**把上述 1 天 Actions artifact 挂到 Release。SFI 修好并在**同一 tag 提交**上重跑通过后，才能发完整包。不要为这次失败移动 `v1.15.0-beta.7`。
++- 正式资产必须含已校验的 SFI deb。因此**没有**创建 GitHub Release，也**没有**把上述 1 天 Actions artifact 挂到 Release。SFI 修好后才能发完整包（构建提交的后续决定见上文 SFI 各节）。不要为这次失败移动 `v1.15.0-beta.7`。
 +- `v1.14.12`：上游 1.14 稳定分支版本，不在 `testing` 线上。本仓库默认分支是 `testing`，从未发布过任何 v1.14.x；`HANDOFF.md` / `AGENTS.md` / 发版 workflow 只覆盖 testing / 1.15 线。不把 `v1.14.12` 打到 `testing`，也不新建 1.14 发版线。
 +
 +## 自托管 macOS 上 Test 不再用 `-exec sudo`（2026-12-28）
 +
 +改到 `moosetk-xcode-27` 后，`test.yml` 的 `Test (unix)` 在 Mac Studio 上全部失败：`go test -exec sudo` 要以 root 跑每个测试二进制，而 ghalet 以主人的管理员账号运行、没有免密 sudo（`sudo: a password is required`）。主人选择不放开 sudo，只在自托管 macOS 上去掉 `-exec sudo`；Linux 与托管 macOS 照旧用 sudo，Windows 不变。代价是 `common/tlsspoof` 的 8 个需要 root 的原始套接字集成测试在 Mac 上会 skip（Linux 上仍以 sudo 跑）。
 +
-+改动只有 `test.yml` 中 `Test (unix)` 的 `run` 一行（按 `runner.os` / `runner.environment` 选择是否加 `-exec sudo`），已并入 `patches/0004`。上游同步重放时保留这一行。不要为此给 runner 账号开免密 sudo，也不要改本机 sudoers / ghalet。`sfi-zerotier-deb.yml` 里的 `sudo xcode-select -s .../Xcode_26.3.app` 未改，在自托管 Mac 上仍会因同样原因失败，待主人决定。
++改动只有 `test.yml` 中 `Test (unix)` 的 `run` 一行（按 `runner.os` / `runner.environment` 选择是否加 `-exec sudo`），已并入 `patches/0004`。上游同步重放时保留这一行。不要为此给 runner 账号开免密 sudo，也不要改本机 sudoers / ghalet。`sfi-zerotier-deb.yml` 里的 `sudo xcode-select -s .../Xcode_26.3.app` 未改，当时在自托管 Mac 上仍会因同样原因失败；2026-12-29 已由 PR #46 去掉。
 +
 +## 上游同步 364ff31cc（2026-12-28，只同步不发版）
 +
