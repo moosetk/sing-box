@@ -1,8 +1,39 @@
 # sing-box ZeroTier Endpoint 交接
 
-更新于 2026-12-28（Asia/Shanghai）。
+更新于 2026-12-29（Asia/Shanghai）。
 
 全局规则以 [moosetk/agent-guide](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 AGENTS.md。换手前先读本文件。
+
+## 上游同步 1914b7044 / 标签 v1.15.0-beta.7（2026-12-29，同步完成、正式 Release 未发）
+
+上游 `SagerNet/sing-box` `testing` tip 现为 `1914b7044e237153661c19205a4f9f9fc525354d`（2026-12-28 21:46 +08，"Remove Tailscale authentication notifications"），并已发布预发布 `v1.15.0-beta.7`（tag 指向同一提交）以及稳定版 `v1.14.12`（tag 指向 `68c269c0f816ab3740a29f8531ba544e56694506`）。上游**再次重写了历史**：上次同步基线 `364ff31cc` 已不是新 tip 的祖先，merge-base 回退到 `8d3e7ff8e`（ahead 162 个提交）；直接 `git merge --no-ff upstream/testing` 产生 54 个冲突文件，不可行。按 `patches/README.md` 备用办法在干净的 `upstream/testing`（`1914b7044`）上重放 `patches/`。
+
+本批上游相对旧 `364ff31cc` 历史的内容差异共 104 个文件：去掉 wrong-ttl TLS spoof 与 clientcert/PKCS#11、Hysteria2 端口映射、NetBird / Tailscale 认证提示调整、依赖伪版本更新等。未触及 fork 的 ZeroTier 依赖面。
+
+重放与适配：
+
+- `patches/` 0001–0006 在 `1914b7044` 上**全部干净应用**（`git apply --3way`），fork 代码无需适配；`third_party/zerotier-go`、`patches/`、`AGENTS.md`、`HANDOFF.md` 从原 `testing`（`e68c4309b`）恢复。
+- 重放结果相对原 `testing` 的非 `third_party` 差异恰好就是上述 104 个上游文件；`third_party/zerotier-go` 树与原 `testing` 一致。
+- `patches/` 已按 `1914b7044` 重生。
+- 重放分支 `sync/reapply-upstream-1914b70`（`5e4ff9b76`）；合并分支 `sync/merge-upstream-1914b70`（merge commit `46bcfa3c0`，parents：原 fork tip `e68c4309b` + 重放 tip；树与重放结果一致）→ [PR #44](https://github.com/moosetk/sing-box/pull/44) → `testing`（merge commit `5e3b8db01`）。
+
+PR #44 CI：Lint 10/10 通过；Test 6/6 通过（含自托管 `moosetk-xcode-27` 的 ~1.26 / ~1.27）。**未动用** darwin/windows Lint 豁免，也**未动用** sudo Test 豁免。
+
+fork 面核验：`with_zerotier` 仅在 `experimental/libbox/ffi.json` 的 `build.tags`（未写入 `release/DEFAULT_BUILD_TAGS_*`）；`TypeZeroTier` / `registerZeroTierEndpoint` 保留；`go.mod` 保留 zerotier-go require 与 `replace => ./third_party/zerotier-go`，lz4 4.1.27；SFA / SFI / 窄 Linux workflow 保留且 `workflow_dispatch`-only、`retention-days: 1`；官方 Build / Docker / Update packages 保持 `workflow_dispatch`-only；Apple job 仍用 `moosetk-xcode-27`。
+
+客户端（发版需要，已合入）：
+
+- Android `moosetk/sing-box-for-android`：上游 `dev` `39bf57001c`（1.15.0-beta.7，VERSION_CODE 767）重写了历史。在干净上游 tip 上重放 ABI 限制后以 merge commit 合入 `feature/zerotier-sfa-abi`（[PR #11](https://github.com/moosetk/sing-box-for-android/pull/11) → `cee0cb838d`）。`applicationId` 仍为 `io.nekohasekai.sfa`，只出 armeabi-v7a / arm64-v8a。
+- Apple `moosetk/sing-box-for-apple`：上游 `dev` `c128fa800c`（1.15.0-beta.7）重写了历史。重放 rootless `iphoneos-arm64` deb 与 iOS 15 toolbar 改动后以 merge commit 合入 `feature/zerotier-sfi-arm64-deb`（[PR #11](https://github.com/moosetk/sing-box-for-apple/pull/11) → `6ee35df8be`）。包名仍为 `io.nekohasekai.sfajb`。
+
+发版状态：
+
+- 已打 annotated tag `v1.15.0-beta.7`，指向 `testing` tip `5e3b8db01`。未移动任何旧 tag。本仓库尚无 GitHub Release `v1.15.0-beta.7`。
+- SFA [52441624074](https://github.com/moosetk/sing-box/actions/runs/52441624074) 成功。`SFA-1.15.0-beta.7-arm64-v8a.apk`（36,950,532 字节，SHA-256 `92b00c31791d4252d905c92838669f6b5fc02260d57a45c7c892cf26c377f2a8`）、`SFA-1.15.0-beta.7-armeabi-v7a.apk`（37,159,214 字节，SHA-256 `988c2472d26a549d2640c7c66e22a5946b780d065efc4dd1a2258348bd0f75c4`）。两个 APK 的 `libbox.so` 都含 `assigned addresses:` / `route table:`。
+- Linux [52441636047](https://github.com/moosetk/sing-box/actions/runs/52441636047) 成功。amd64 SHA-256 `b564025f36f2243addf4e9770e4e738891357d1dbcd304f957461ee27bd4f156`，arm64 SHA-256 `6e4be357366bd23354d2d6ef22a34bf0d1dc56f601b6bcca338bcf54b004a610`；两端二进制都含上述两个字符串。
+- SFI [52441630194](https://github.com/moosetk/sing-box/actions/runs/52441630194) 失败于 `Install packaging tools`：`sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer` 报 `sudo: a password is required`。与 2026-12-28 交接记录一致。未改 sudoers，未给 runner 开免密 sudo。
+- 正式资产必须含已校验的 SFI deb。因此**没有**创建 GitHub Release，也**没有**把上述 1 天 Actions artifact 挂到 Release。SFI 修好并在**同一 tag 提交**上重跑通过后，才能发完整包。不要为这次失败移动 `v1.15.0-beta.7`。
+- `v1.14.12`：上游 1.14 稳定分支版本，不在 `testing` 线上。本仓库默认分支是 `testing`，从未发布过任何 v1.14.x；`HANDOFF.md` / `AGENTS.md` / 发版 workflow 只覆盖 testing / 1.15 线。不把 `v1.14.12` 打到 `testing`，也不新建 1.14 发版线。
 
 ## 自托管 macOS 上 Test 不再用 `-exec sudo`（2026-12-28）
 
