@@ -13,6 +13,12 @@ name: SFI jailbreak deb (ZeroTier)
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Optional Libbox version without leading v (e.g. 1.15.0-beta.7); empty uses git describe"
+        required: false
+        type: string
+        default: ""
 
 jobs:
   build:
@@ -45,9 +51,8 @@ jobs:
         run: |
           set -euo pipefail
           brew install ldid dpkg
-          # libghostty-spm 2.2.2026100703 requires Swift tools 6.2, which ships
-          # with Xcode 26.x. Select that toolchain on this Mac runner.
-          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+          # The self-hosted runner has no passwordless sudo, so use the Xcode
+          # that is already selected there.
           xcodebuild -version
           swift --version
 
@@ -55,9 +60,14 @@ jobs:
         working-directory: sing-box
         env:
           GOTOOLCHAIN: local
+          LIBBOX_VERSION: ${{ inputs.version }}
         run: |-
           set -euo pipefail
-          make lib_apple TARGET=ios/arm64 OUT=dist
+          if [ -n "${LIBBOX_VERSION:-}" ]; then
+            make lib_apple TARGET=ios/arm64 OUT=dist VERSION="$LIBBOX_VERSION"
+          else
+            make lib_apple TARGET=ios/arm64 OUT=dist
+          fi
           ls -la dist/Libbox
           # The client project consumes the library as a local Swift package
           # at Frameworks/Libbox (XCLocalSwiftPackageReference).

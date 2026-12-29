@@ -349,10 +349,10 @@ index 000000000..020b17bc7
 \ No newline at end of file
 diff --git a/.github/workflows/sfi-zerotier-deb.yml b/.github/workflows/sfi-zerotier-deb.yml
 new file mode 100644
-index 000000000..6ee767340
+index 000000000..4967ab46c
 --- /dev/null
 +++ b/.github/workflows/sfi-zerotier-deb.yml
-@@ -0,0 +1,171 @@
+@@ -0,0 +1,181 @@
 +name: SFI jailbreak deb (ZeroTier)
 +
 +# sing-box for iOS as a rootless Procursus-style .deb (iphoneos-arm64 only).
@@ -368,6 +368,12 @@ index 000000000..6ee767340
 +
 +on:
 +  workflow_dispatch:
++    inputs:
++      version:
++        description: "Optional Libbox version without leading v (e.g. 1.15.0-beta.7); empty uses git describe"
++        required: false
++        type: string
++        default: ""
 +
 +jobs:
 +  build:
@@ -400,9 +406,8 @@ index 000000000..6ee767340
 +        run: |
 +          set -euo pipefail
 +          brew install ldid dpkg
-+          # libghostty-spm 2.2.2026100703 requires Swift tools 6.2, which ships
-+          # with Xcode 26.x. Select that toolchain on this Mac runner.
-+          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
++          # The self-hosted runner has no passwordless sudo, so use the Xcode
++          # that is already selected there.
 +          xcodebuild -version
 +          swift --version
 +
@@ -410,9 +415,14 @@ index 000000000..6ee767340
 +        working-directory: sing-box
 +        env:
 +          GOTOOLCHAIN: local
++          LIBBOX_VERSION: ${{ inputs.version }}
 +        run: |-
 +          set -euo pipefail
-+          make lib_apple TARGET=ios/arm64 OUT=dist
++          if [ -n "${LIBBOX_VERSION:-}" ]; then
++            make lib_apple TARGET=ios/arm64 OUT=dist VERSION="$LIBBOX_VERSION"
++          else
++            make lib_apple TARGET=ios/arm64 OUT=dist
++          fi
 +          ls -la dist/Libbox
 +          # The client project consumes the library as a local Swift package
 +          # at Frameworks/Libbox (XCLocalSwiftPackageReference).
