@@ -14,7 +14,6 @@ import (
 	"sync/atomic"
 
 	"github.com/sagernet/sing-box/adapter"
-	"github.com/sagernet/sing-box/adapter/endpoint"
 	C "github.com/sagernet/sing-box/constant"
 	"github.com/sagernet/sing-box/experimental/locale"
 	"github.com/sagernet/sing-tailscale"
@@ -167,18 +166,6 @@ func (t *Endpoint) SubscribeTaildropInbox(ctx context.Context, fn func(*adapter.
 		}
 	}
 	for {
-		statusChanged := manager.statusChanged()
-		if t.suspended.Load() {
-			fn(&adapter.TaildropInbox{})
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case <-manager.done:
-				return os.ErrClosed
-			case <-statusChanged:
-				continue
-			}
-		}
 		changed := inbox.Changed()
 		files, err := inbox.Files()
 		if errors.Is(err, os.ErrClosed) {
@@ -202,22 +189,16 @@ func (t *Endpoint) SubscribeTaildropInbox(ctx context.Context, fn func(*adapter.
 				SenderName:    transfer.SenderName,
 			})
 		}
-		if !t.suspended.Load() {
-			fn(result)
-		}
+		fn(result)
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-statusChanged:
 		case <-changed:
 		}
 	}
 }
 
 func (t *Endpoint) MarkTaildropInboxRead() error {
-	if t.suspended.Load() {
-		return endpoint.ErrSuspended
-	}
 	inbox := t.taildrop.inbox.Load()
 	if inbox == nil || inbox.Unread() == 0 {
 		return nil
@@ -228,9 +209,6 @@ func (t *Endpoint) MarkTaildropInboxRead() error {
 }
 
 func (t *Endpoint) OpenTaildropFile(fileName string) (io.ReadCloser, int64, error) {
-	if t.suspended.Load() {
-		return nil, 0, endpoint.ErrSuspended
-	}
 	inbox := t.taildrop.inbox.Load()
 	if inbox == nil {
 		return nil, 0, os.ErrNotExist
@@ -239,9 +217,6 @@ func (t *Endpoint) OpenTaildropFile(fileName string) (io.ReadCloser, int64, erro
 }
 
 func (t *Endpoint) DeleteTaildropFile(fileName string) error {
-	if t.suspended.Load() {
-		return endpoint.ErrSuspended
-	}
 	inbox := t.taildrop.inbox.Load()
 	if inbox == nil {
 		return os.ErrNotExist
@@ -255,9 +230,6 @@ func (t *Endpoint) DeleteTaildropFile(fileName string) error {
 }
 
 func (t *Endpoint) CancelTaildropReceiving(senderID string, fileName string) error {
-	if t.suspended.Load() {
-		return endpoint.ErrSuspended
-	}
 	inbox := t.taildrop.inbox.Load()
 	if inbox != nil {
 		inbox.Cancel(senderID, fileName)

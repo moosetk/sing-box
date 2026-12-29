@@ -72,17 +72,14 @@ func (e *Endpoint) Logout(ctx context.Context) error {
 }
 
 func (e *Endpoint) convertStatus(snapshot *netbird.Snapshot) *adapter.NetBirdStatus {
-	status := e.vpnStatus(snapshot)
+	result := &adapter.NetBirdStatus{VPN: e.vpnStatus(snapshot)}
 	if snapshot.Suspended {
-		return &adapter.NetBirdStatus{VPN: status}
+		return result
 	}
-	result := &adapter.NetBirdStatus{
-		VPN:        status,
-		Registered: snapshot.Registered,
-		ExitNode:   e.convertExitStatus(snapshot),
-		ExitNodes:  common.Map(snapshot.ExitNodes(), convertNetwork),
-		Networks:   common.Map(snapshot.Networks(), convertNetwork),
-	}
+	result.Registered = snapshot.Registered
+	result.ExitNode = e.convertExitStatus(snapshot)
+	result.ExitNodes = common.Map(snapshot.ExitNodes(), convertNetwork)
+	result.Networks = common.Map(snapshot.Networks(), convertNetwork)
 	network := snapshot.Network
 	if network == nil {
 		return result

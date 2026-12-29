@@ -11,10 +11,10 @@ index c1c72b925..328592b96 100644
        "ts_omit_webclient", "ts_omit_doctor", "ts_omit_capture", "ts_omit_kube",
        "ts_omit_aws", "ts_omit_synology", "ts_omit_bird"
 diff --git a/go.mod b/go.mod
-index e6388acb2..797301b51 100644
+index a2023da8a..96ae9e4d0 100644
 --- a/go.mod
 +++ b/go.mod
-@@ -27,6 +27,7 @@ require (
+@@ -25,6 +25,7 @@ require (
  	github.com/mattn/go-runewidth v0.0.27
  	github.com/mdlayher/netlink v1.11.2
  	github.com/metacubex/utls v1.9.0-alpha.1
@@ -22,7 +22,7 @@ index e6388acb2..797301b51 100644
  	github.com/mholt/acmez/v3 v3.1.6
  	github.com/miekg/dns v1.1.72
  	github.com/oschwald/maxminddb-golang v1.13.1
-@@ -121,7 +122,7 @@ require (
+@@ -120,7 +121,7 @@ require (
  	github.com/kr/pretty v0.3.0 // indirect
  	github.com/mdlayher/socket v0.7.0 // indirect
  	github.com/philhofer/fwd v1.2.0 // indirect
@@ -31,17 +31,17 @@ index e6388acb2..797301b51 100644
  	github.com/pion/dtls/v3 v3.1.5 // indirect
  	github.com/pion/logging v0.2.4 // indirect
  	github.com/pion/transport/v4 v4.0.2 // indirect
-@@ -176,3 +177,5 @@ require (
+@@ -175,3 +176,5 @@ require (
  )
  
  tool github.com/sagernet/sing-ffi/cmd/sing-ffi
 +
 +replace github.com/metacubex/zerotier-go => ./third_party/zerotier-go
 diff --git a/go.sum b/go.sum
-index d40fb3354..f22874364 100644
+index f6f031394..87cbbdaae 100644
 --- a/go.sum
 +++ b/go.sum
-@@ -179,8 +179,8 @@ github.com/oschwald/maxminddb-golang v1.13.1 h1:G3wwjdN9JmIK2o/ermkHM+98oX5fS+k5
+@@ -177,8 +177,8 @@ github.com/oschwald/maxminddb-golang v1.13.1 h1:G3wwjdN9JmIK2o/ermkHM+98oX5fS+k5
  github.com/oschwald/maxminddb-golang v1.13.1/go.mod h1:K4pgV9N/GcK694KSTmVSDTODk4IsCNThNdTmnaBZ/F8=
  github.com/philhofer/fwd v1.2.0 h1:e6DnBTl7vGY+Gz322/ASL4Gyp1FspeMvx1RNDoToZuM=
  github.com/philhofer/fwd v1.2.0/go.mod h1:RqIHx9QI14HlwKwm98g9Re5prTQ6LdeRQn+gXJFxsJM=
@@ -53,10 +53,10 @@ index d40fb3354..f22874364 100644
  github.com/pion/dtls/v3 v3.1.5/go.mod h1:gz1K4jg6c+fq86oQMH4pilpCEOEPwmEr2jY+VcF/mkU=
  github.com/pion/logging v0.2.4 h1:tTew+7cmQ+Mc1pTBLKH2puKsOvhm32dROumOZ655zB8=
 diff --git a/test/go.mod b/test/go.mod
-index 5f4ce394c..beb2ff9b4 100644
+index 5b331b473..7cb2f2db5 100644
 --- a/test/go.mod
 +++ b/test/go.mod
-@@ -88,13 +88,14 @@ require (
+@@ -87,13 +87,14 @@ require (
  	github.com/mdlayher/netlink v1.11.2 // indirect
  	github.com/mdlayher/socket v0.7.0 // indirect
  	github.com/metacubex/utls v1.9.0-alpha.1 // indirect
@@ -73,10 +73,10 @@ index 5f4ce394c..beb2ff9b4 100644
  	github.com/pion/logging v0.2.4 // indirect
  	github.com/pion/transport/v4 v4.0.2 // indirect
 diff --git a/test/go.sum b/test/go.sum
-index 3cb308c3a..5dcc781a0 100644
+index 82e13ab7d..60fae2502 100644
 --- a/test/go.sum
 +++ b/test/go.sum
-@@ -179,6 +179,8 @@ github.com/mdlayher/socket v0.7.0 h1:qVREPVwtUMg17pwvveQxpurq0PVisMxi3FGgpsorMYQ
+@@ -177,6 +177,8 @@ github.com/mdlayher/socket v0.7.0 h1:qVREPVwtUMg17pwvveQxpurq0PVisMxi3FGgpsorMYQ
  github.com/mdlayher/socket v0.7.0/go.mod h1:f7iKql2EK/rfsWYDKofKjk2Ig7I+6HQWdMIdn1tO4A4=
  github.com/metacubex/utls v1.9.0-alpha.1 h1:0tE4Pi5eoGnhEvS+ZZvVhEpZh5Ugo2nDQM+69g4SFaM=
  github.com/metacubex/utls v1.9.0-alpha.1/go.mod h1:kncGGVhFaoGn5M3pFe3SXhZCzsbCJayNOH4UEqTKTko=
@@ -85,7 +85,7 @@ index 3cb308c3a..5dcc781a0 100644
  github.com/mholt/acmez/v3 v3.1.6 h1:eGVQNObP0pBN4sxqrXeg7MYqTOWyoiYpQqITVWlrevk=
  github.com/mholt/acmez/v3 v3.1.6/go.mod h1:5nTPosTGosLxF3+LU4ygbgMRFDhbAVpqMI4+a4aHLBY=
  github.com/miekg/dns v1.1.72 h1:vhmr+TF2A3tuoGNkLDFK9zi36F2LS+hKTRW0Uf8kbzI=
-@@ -195,8 +197,8 @@ github.com/opencontainers/image-spec v1.1.0 h1:8SG7/vwALn54lVB/0yZ/MMwhFrPYtpEHQ
+@@ -193,8 +195,8 @@ github.com/opencontainers/image-spec v1.1.0 h1:8SG7/vwALn54lVB/0yZ/MMwhFrPYtpEHQ
  github.com/opencontainers/image-spec v1.1.0/go.mod h1:W4s4sFTMaBeK1BQLXbG4AdM2szdn85PY75RI83NrTrM=
  github.com/philhofer/fwd v1.2.0 h1:e6DnBTl7vGY+Gz322/ASL4Gyp1FspeMvx1RNDoToZuM=
  github.com/philhofer/fwd v1.2.0/go.mod h1:RqIHx9QI14HlwKwm98g9Re5prTQ6LdeRQn+gXJFxsJM=

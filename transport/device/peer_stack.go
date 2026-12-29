@@ -5,7 +5,6 @@ import (
 
 	"github.com/sagernet/sing-tun"
 	"github.com/sagernet/sing/common/buf"
-	E "github.com/sagernet/sing/common/exceptions"
 )
 
 type PeerStack struct {
@@ -14,11 +13,11 @@ type PeerStack struct {
 
 func NewPeerStack(parent Device, options Options, write func(packetBuffers []*buf.Buffer)) (*PeerStack, error) {
 	if parent != nil {
-		ports, ok := parent.UpstreamPort().(tun.PortWithSelectorReservation)
-		if !ok {
-			return nil, E.New("port reservations unavailable")
+		if ports, ok := parent.UpstreamPort().(tun.PortWithSelectorReservation); ok {
+			options.portReservation = ports
+		} else {
+			options.Logger.Warn("port reservations unavailable")
 		}
-		options.portReservation = ports
 	}
 	options.RouteByDestination = nil
 	stack, err := newStackDevice(options)

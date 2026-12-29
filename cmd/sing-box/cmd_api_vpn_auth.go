@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"net/url"
 	"os"
 	"sync"
 	"time"
@@ -251,15 +250,13 @@ func activeAuthURLs(links *daemon.VPNAuthLinks) []*daemon.VPNAuthURL {
 func (v *vpnCommand) promptLinks(ctx context.Context, vpn vpnclient.Client, prompter *authPrompter, endpoint *daemon.VPNEndpointStatus) error {
 	challenge := endpoint.AuthChallenge
 	links := challenge.GetLinks()
-	apiURL, err := url.Parse(commandAPIServerURL)
-	local := err == nil && isLoopbackHost(apiURL.Hostname())
 	urls := activeAuthURLs(links)
 	var localURL, anyDeviceURL *daemon.VPNAuthURL
 	for _, link := range urls {
 		title := "Complete authentication in your browser"
 		if link.Local {
-			title = "Open this link on the device running sing-box"
-			if local && localURL == nil {
+			title = "You must open this link on the device running sing-box"
+			if localURL == nil {
 				localURL = link
 			}
 		} else {
@@ -279,7 +276,7 @@ func (v *vpnCommand) promptLinks(ctx context.Context, vpn vpnclient.Client, prom
 		writeAuthLine("")
 	}
 	if v.endpointType == C.TypeNetBird && links.CanRequestDeviceCode {
-		if v.device || localURL == nil && anyDeviceURL == nil {
+		if v.device || len(urls) == 0 {
 			return prompter.requestDeviceCode(ctx, vpn, endpoint)
 		}
 		writeAuthLine("Run this command with --device to sign in on another device.")
