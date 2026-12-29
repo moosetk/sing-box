@@ -117,17 +117,25 @@ index 000000000..72d2fdddc
 +- 当前完整官方客户端包为 `v1.15.0-alpha.18`（含 SFA / SFI / Linux）。Linux-only 修复版（如曾发的 `.17.1`–`.17.3`）仍保留；除非用户只要 Linux 修复，否则工作日同步应编完整包。
 diff --git a/HANDOFF.md b/HANDOFF.md
 new file mode 100644
-index 000000000..ecc170ee5
+index 000000000..bb17e21bd
 --- /dev/null
 +++ b/HANDOFF.md
-@@ -0,0 +1,647 @@
+@@ -0,0 +1,655 @@
 +# sing-box ZeroTier Endpoint 交接
 +
 +更新于 2026-12-29（Asia/Shanghai）。
 +
 +全局规则以 [moosetk/agent-guide](https://github.com/moosetk/agent-guide) 为准；本仓库短抄与红线见 AGENTS.md。换手前先读本文件。
 +
-+## 上游同步 1914b7044 / 标签 v1.15.0-beta.7（2026-12-29，同步完成、正式 Release 未发）
++## SFI 构建去掉 sudo xcode-select（2026-12-29）
++
++主人决定继续用自托管 runner `moosetk-xcode-27` 构建 SFI，并跳过 `sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer`。`sfi-zerotier-deb.yml` 改为直接使用 runner 当前已选好的 Xcode，保留 `xcodebuild -version` 与 `swift --version` 以便从日志确认版本。未改 runner 的 sudo 权限、sudoers、ghalet 或系统设置，其他 workflow 的 runner 不变。
++
++另给 `sfi-zerotier-deb.yml` 增加可选输入 `version`：填写时通过 `make lib_apple VERSION=...` 固定 Libbox 版本；留空仍按 `git describe` 取版本。这样从标签之后的修复提交构建时，Libbox 不会带上提交哈希后缀。改动已并入 `patches/0004`。
++
++`v1.15.0-beta.7` 标签保持指向 `5e3b8db01`。SFI 改从合入本修复后的 `testing` 提交构建；SFA 与 Linux 复用该标签上已成功的 52441624074 和 52441636047。
++
++## 上游同步 1914b7044 / 标签 v1.15.0-beta.7（2026-12-29，同步完成、当时正式 Release 未发）
 +
 +上游 `SagerNet/sing-box` `testing` tip 现为 `1914b7044e237153661c19205a4f9f9fc525354d`（2026-12-28 21:46 +08，"Remove Tailscale authentication notifications"），并已发布预发布 `v1.15.0-beta.7`（tag 指向同一提交）以及稳定版 `v1.14.12`（tag 指向 `68c269c0f816ab3740a29f8531ba544e56694506`）。上游**再次重写了历史**：上次同步基线 `364ff31cc` 已不是新 tip 的祖先，merge-base 回退到 `8d3e7ff8e`（ahead 162 个提交）；直接 `git merge --no-ff upstream/testing` 产生 54 个冲突文件，不可行。按 `patches/README.md` 备用办法在干净的 `upstream/testing`（`1914b7044`）上重放 `patches/`。
 +

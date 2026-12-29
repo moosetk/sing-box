@@ -98,6 +98,10 @@ Since the 2026-12-29 upstream `1914b7044` sync: upstream rewrote history again
 All six patches applied cleanly with `--3way` on the new tip and no fork code
 adaptation was needed; patches were regenerated against `1914b7044`.
 
+Since 2026-12-29: `sfi-zerotier-deb.yml` no longer runs `sudo xcode-select` and
+uses the Xcode already selected on `moosetk-xcode-27`. It also accepts an
+optional `version` input to pin the Libbox version. Both are part of `0004`.
+
 ## Weekday sync procedure
 
 A Grok Bot routine named **「sing-box 上游同步与正式发版」** runs on weekdays
