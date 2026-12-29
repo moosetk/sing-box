@@ -19,7 +19,8 @@ func (d *DefaultDialer) BindInterface() string {
 
 func (d *DefaultDialer) InterfaceFinder(ctx context.Context) (control.InterfaceFinder, tun.DefaultInterfaceMonitor, error) {
 	if d.netns != "" {
-		return service.FromContext[adapter.NetworkNamespaceManager](ctx).InterfaceFinder(d.netns)
+		manager := service.FromContext[adapter.NetworkNamespaceManager](ctx)
+		return manager.InterfaceFinder(d.netns)
 	}
 	return d.networkManager.InterfaceFinder(), d.networkManager.InterfaceMonitor(), nil
 }

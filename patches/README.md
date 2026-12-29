@@ -93,6 +93,11 @@ Since the 2026-12-28 upstream `364ff31cc` sync: upstream rewrote history again
 All six patches applied cleanly with `--3way` on the new tip and no fork code
 adaptation was needed; patches were regenerated against `364ff31cc`.
 
+Since the 2026-12-29 upstream `1914b7044` sync: upstream rewrote history again
+(`364ff31cc` is no longer an ancestor; a direct merge gave 54 conflicts).
+All six patches applied cleanly with `--3way` on the new tip and no fork code
+adaptation was needed; patches were regenerated against `1914b7044`.
+
 ## Weekday sync procedure
 
 A Grok Bot routine named **「sing-box 上游同步与正式发版」** runs on weekdays

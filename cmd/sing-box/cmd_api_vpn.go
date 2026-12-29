@@ -46,14 +46,7 @@ func newVPNCommand(name string, endpointType string) *cobra.Command {
 		Short: "Manage " + name + " endpoints",
 	}
 	command.PersistentFlags().StringVarP(&v.endpointTag, "endpoint", "e", "", name+" endpoint tag")
-	command.AddCommand(&cobra.Command{
-		Use:   "status",
-		Short: "Print " + name + " endpoint status",
-		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return v.run(globalCtx, false)
-		},
-	})
+	command.AddCommand(v.statusCommand(name))
 	if endpointType != C.TypeOpenConnect && endpointType != C.TypeOpenVPNClient {
 		return command
 	}
@@ -69,6 +62,17 @@ func newVPNCommand(name string, endpointType string) *cobra.Command {
 	}
 	command.AddCommand(auth)
 	return command
+}
+
+func (v *vpnCommand) statusCommand(name string) *cobra.Command {
+	return &cobra.Command{
+		Use:   "status",
+		Short: "Print " + name + " endpoint status",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return v.run(globalCtx, false)
+		},
+	}
 }
 
 func (v *vpnCommand) runAuth(cmd *cobra.Command, args []string) error {
@@ -97,7 +101,7 @@ func (v *vpnCommand) run(ctx context.Context, authenticate bool) error {
 		return err
 	}
 	vpn := vpnclient.New(client, version.ApiVersion)
-	if v.endpointType == C.TypeNetBird {
+	if authenticate && v.endpointType == C.TypeNetBird {
 		return v.loginNetBird(ctx, client, vpn)
 	}
 	stream, err := vpn.Subscribe(ctx)

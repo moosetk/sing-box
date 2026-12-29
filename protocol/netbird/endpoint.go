@@ -11,14 +11,12 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync/atomic"
 	"time"
 
 	"github.com/sagernet/sing-box/adapter"
 	"github.com/sagernet/sing-box/adapter/endpoint"
-	"github.com/sagernet/sing-box/common/clientcert"
 	"github.com/sagernet/sing-box/common/dialer"
 	"github.com/sagernet/sing-box/common/iponly"
 	C "github.com/sagernet/sing-box/constant"
@@ -73,9 +71,7 @@ type Endpoint struct {
 	stateDirectory  string
 	systemInterface bool
 	onDemand        bool
-	suspended       atomic.Bool
 	exitNode        string
-	certificates    []clientcert.Source
 	client          *netbird.Client
 	deviceOptions   device.Options
 	device          device.Device
@@ -93,7 +89,7 @@ func NewEndpoint(ctx context.Context, router adapter.Router, logger log.ContextL
 	platformInterface := service.FromContext[adapter.PlatformInterface](ctx)
 	hostname := options.Hostname
 	if hostname == "" && platformInterface != nil {
-		hostname = platformInterface.TailscaleHostname()
+		hostname = platformInterface.DeviceHostname()
 	}
 
 	if options.WireGuardDialer != nil && options.WireGuardDialer.Detour.Tag != "" && options.ListenPort != 0 {
@@ -154,16 +150,7 @@ func NewEndpoint(ctx context.Context, router adapter.Router, logger log.ContextL
 
 	deviceLogin := netbird.DeviceLoginOnDemand
 	if platformInterface == nil {
-		if runtime.GOOS == "darwin" || runtime.GOOS == "windows" || os.Getenv("DISPLAY") != "" || os.Getenv("WAYLAND_DISPLAY") != "" {
-			deviceLogin = netbird.DeviceLoginFallback
-		} else {
-			deviceLogin = netbird.DeviceLoginAutomatic
-		}
-	}
-
-	certificates, err := newPostureCertificates(ctx, options.PostureCertificates)
-	if err != nil {
-		return nil, err
+		deviceLogin = netbird.DeviceLoginFallback
 	}
 
 	client := netbird.NewClient(netbird.Options{
@@ -200,30 +187,28 @@ func NewEndpoint(ctx context.Context, router adapter.Router, logger log.ContextL
 		systemInterface: options.System,
 		onDemand:        options.OnDemand,
 		exitNode:        options.ExitNode,
-		certificates:    certificates,
 		client:          client,
 	}
 	netbirdEndpoint.deviceOptions = device.Options{
-		Context:              ctx,
-		Logger:               logger,
-		System:               options.System,
-		Handler:              netbirdEndpoint,
-		TCPCongestionControl: options.CongestionControl,
-		UDPTimeout:           cmp.Or(time.Duration(options.UDPTimeout), C.UDPTimeout),
-		ICMPTimeout:          C.ICMPTimeout,
-		UDPMapping:           tun.NATMapping(options.UDPMapping),
-		UDPFiltering:         tun.NATFiltering(options.UDPFiltering),
-		UDPNATMax:            options.UDPNATMax,
-		InterfaceFinder:      networkManager.InterfaceFinder(),
-		Name:                 options.Name,
-		NamePrefix:           "netbird",
-		MTU:                  mtu,
-		PacketFrontHeadroom:  netbird.PacketFrontHeadroom,
-		PacketRearHeadroom:   netbird.PacketRearHeadroom,
-		RouteByDestination:   client.OutboundQueue,
-		StackFlow:            netbirdEndpoint.isStackFlow,
-		InterfaceRoute:       true,
-		Configuration:        device.Configuration{MTU: mtu},
+		Context:             ctx,
+		Logger:              logger,
+		System:              options.System,
+		Handler:             netbirdEndpoint,
+		UDPTimeout:          cmp.Or(time.Duration(options.UDPTimeout), C.UDPTimeout),
+		ICMPTimeout:         C.ICMPTimeout,
+		UDPMapping:          tun.NATMapping(options.UDPMapping),
+		UDPFiltering:        tun.NATFiltering(options.UDPFiltering),
+		UDPNATMax:           options.UDPNATMax,
+		InterfaceFinder:     networkManager.InterfaceFinder(),
+		Name:                options.Name,
+		NamePrefix:          "netbird",
+		MTU:                 mtu,
+		PacketFrontHeadroom: netbird.PacketFrontHeadroom,
+		PacketRearHeadroom:  netbird.PacketRearHeadroom,
+		RouteByDestination:  client.OutboundQueue,
+		StackFlow:           netbirdEndpoint.isStackFlow,
+		InterfaceRoute:      true,
+		Configuration:       device.Configuration{MTU: mtu},
 	}
 	return netbirdEndpoint, nil
 }
@@ -266,10 +251,6 @@ func (e *Endpoint) Start(stage adapter.StartStage, scope *adapter.Scope) error {
 		}
 		scope.Add(tunnelDevice.Close)
 		tunnelDevice.SetPacketWriter(func(packetBuffers []*buf.Buffer) error {
-			if e.suspended.Load() {
-				buf.ReleaseMulti(packetBuffers)
-				return nil
-			}
 			e.client.WriteBuffers(packetBuffers)
 			return nil
 		})
@@ -349,28 +330,39 @@ func (e *Endpoint) OnDemand() bool {
 }
 
 func (e *Endpoint) SetKeepIdleConnections(keep bool) {
-	e.suspended.Store(!keep)
 	e.client.SetSuspended(!keep)
 }
 
-func (e *Endpoint) prepareDial(context.Context) error {
+func (e *Endpoint) prepareDial(ctx context.Context) error {
 	if !e.started.Load() {
 		return netbird.ErrNotReady
 	}
-	if e.suspended.Load() {
-		return endpoint.ErrSuspended
+	var timeout <-chan time.Time
+	for {
+		snapshot := e.client.Snapshot()
+		switch {
+		case snapshot.Suspended:
+			return endpoint.ErrSuspended
+		case snapshot.Online:
+			return nil
+		case snapshot.Error != nil:
+			return snapshot.Error
+		case snapshot.Challenge != nil:
+			return endpoint.ErrLoginRequired
+		case !e.onDemand:
+			return netbird.ErrNotReady
+		}
+		if timeout == nil {
+			timeout = time.After(C.TCPTimeout)
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-timeout:
+			return context.DeadlineExceeded
+		case <-snapshot.Changed:
+		}
 	}
-	snapshot := e.client.Snapshot()
-	if snapshot.Online {
-		return nil
-	}
-	if snapshot.Error != nil {
-		return snapshot.Error
-	}
-	if snapshot.Challenge != nil {
-		return endpoint.ErrLoginRequired
-	}
-	return netbird.ErrNotReady
 }
 
 func (e *Endpoint) DialContext(ctx context.Context, network string, destination M.Socksaddr) (net.Conn, error) {
@@ -384,6 +376,11 @@ func (e *Endpoint) DialContext(ctx context.Context, network string, destination 
 	if err != nil {
 		return nil, err
 	}
+	ctx, cancel, err := e.client.ActiveContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer cancel()
 	if destination.IsDomain() {
 		destinationAddresses, err := e.client.Lookup(ctx, destination.Fqdn)
 		if err != nil {
@@ -400,6 +397,11 @@ func (e *Endpoint) ListenPacketWithDestination(ctx context.Context, destination 
 	if err != nil {
 		return nil, netip.Addr{}, err
 	}
+	ctx, cancel, err := e.client.ActiveContext(ctx)
+	if err != nil {
+		return nil, netip.Addr{}, err
+	}
+	defer cancel()
 	if destination.IsDomain() {
 		destinationAddresses, err := e.client.Lookup(ctx, destination.Fqdn)
 		if err != nil {
@@ -480,7 +482,7 @@ func (e *Endpoint) DetachReturn(returnPath tun.Return) error {
 }
 
 func (e *Endpoint) WritePackets(packets [][]byte) error {
-	if !e.started.Load() || e.suspended.Load() {
+	if !e.started.Load() || e.client.Snapshot().Suspended {
 		return netbird.ErrNotReady
 	}
 	e.client.WritePackets(packets)
