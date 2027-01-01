@@ -136,6 +136,8 @@ func (w *platformInterfaceWrapper) NetworkInterfaces() ([]adapter.NetworkInterfa
 	w.defaultInterfaceAccess.Unlock()
 	var interfaces []adapter.NetworkInterface
 	for _, netInterface := range rawInterfaces {
+		// (GOOS=windows) SA4006: this value of `isDefault` is never used
+		//nolint:staticcheck
 		isDefault := netInterface.Name != myTunName && netInterface.Index == networkPath.interfaceIndex
 		interfaces = append(interfaces, adapter.NetworkInterface{
 			Interface: control.Interface{
