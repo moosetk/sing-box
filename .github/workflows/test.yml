@@ -31,7 +31,7 @@ jobs:
         os:
           - ubuntu-latest
           - windows-latest
-          - macos-latest
+          - moosetk-xcode-27
         go:
           - ~1.26
           - ~1.27
@@ -55,7 +55,7 @@ jobs:
           go build -tags "$BUILD_TAGS" -ldflags "$LDFLAGS_SHARED" ./cmd/sing-box
       - name: Test (unix)
         if: matrix.os != 'windows-latest'
-        run: go test -v -exec sudo -tags "$BUILD_TAGS" -ldflags "$LDFLAGS_SHARED" ./...
+        run: go test -v ${{ (runner.os != 'macOS' || runner.environment == 'github-hosted') && '-exec sudo' || '' }} -tags "$BUILD_TAGS" -ldflags "$LDFLAGS_SHARED" ./...
       - name: Test (windows)
         if: matrix.os == 'windows-latest'
         shell: bash

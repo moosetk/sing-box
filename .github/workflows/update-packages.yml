@@ -1,9 +1,10 @@
 name: Update packages
 
+# Fork: upstream triggers this on `release: published`; the moosetk fork keeps
+# it workflow_dispatch-only so fork Releases never touch
+# SagerNet/sing-box-packages (the fork has no PACKAGES_DEPLOY_KEY / GPG secrets).
+
 on:
-  release:
-    types:
-      - published
   workflow_dispatch:
 
 concurrency:
