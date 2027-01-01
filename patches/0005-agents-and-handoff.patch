@@ -1,6 +1,6 @@
 diff --git a/AGENTS.md b/AGENTS.md
 new file mode 100644
-index 000000000..72d2fdddc
+index 00000000..72d2fddd
 --- /dev/null
 +++ b/AGENTS.md
 @@ -0,0 +1,111 @@
@@ -117,7 +117,7 @@ index 000000000..72d2fdddc
 +- 当前完整官方客户端包为 `v1.15.0-alpha.18`（含 SFA / SFI / Linux）。Linux-only 修复版（如曾发的 `.17.1`–`.17.3`）仍保留；除非用户只要 Linux 修复，否则工作日同步应编完整包。
 diff --git a/HANDOFF.md b/HANDOFF.md
 new file mode 100644
-index 000000000..bb17e21bd
+index 00000000..bb17e21b
 --- /dev/null
 +++ b/HANDOFF.md
 @@ -0,0 +1,655 @@

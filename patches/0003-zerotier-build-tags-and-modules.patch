@@ -1,28 +1,28 @@
 diff --git a/experimental/libbox/ffi.json b/experimental/libbox/ffi.json
-index c1c72b925..328592b96 100644
+index 5ab8ab59..4ce239c7 100644
 --- a/experimental/libbox/ffi.json
 +++ b/experimental/libbox/ffi.json
 @@ -12,6 +12,7 @@
        "with_quic", "with_wireguard", "with_utls", "with_naive_outbound",
        "with_clash_api", "with_usbip", "with_openvpn", "with_openconnect",
-       "with_ikev2", "with_sstp", "badlinkname", "tfogo_checklinkname0", "with_tailscale", "with_netbird",
+       "with_ikev2", "with_sstp", "badlinkname", "tfogo_checklinkname0", "grpcnotrace", "with_tailscale", "with_netbird",
 +      "with_zerotier",
        "ts_omit_logtail", "ts_omit_ssh", "ts_omit_drive", "ts_omit_taildrop",
        "ts_omit_webclient", "ts_omit_doctor", "ts_omit_capture", "ts_omit_kube",
        "ts_omit_aws", "ts_omit_synology", "ts_omit_bird"
 diff --git a/go.mod b/go.mod
-index a2023da8a..96ae9e4d0 100644
+index 02444243..02b397fd 100644
 --- a/go.mod
 +++ b/go.mod
-@@ -25,6 +25,7 @@ require (
- 	github.com/mattn/go-runewidth v0.0.27
+@@ -24,6 +24,7 @@ require (
+ 	github.com/logrusorgru/aurora v2.0.3+incompatible
  	github.com/mdlayher/netlink v1.11.2
  	github.com/metacubex/utls v1.9.0-alpha.1
 +	github.com/metacubex/zerotier-go v0.0.0-20260813124750-13fa6f45da5f
  	github.com/mholt/acmez/v3 v3.1.6
  	github.com/miekg/dns v1.1.72
  	github.com/oschwald/maxminddb-golang v1.13.1
-@@ -120,7 +121,7 @@ require (
+@@ -118,7 +119,7 @@ require (
  	github.com/kr/pretty v0.3.0 // indirect
  	github.com/mdlayher/socket v0.7.0 // indirect
  	github.com/philhofer/fwd v1.2.0 // indirect
@@ -31,17 +31,17 @@ index a2023da8a..96ae9e4d0 100644
  	github.com/pion/dtls/v3 v3.1.5 // indirect
  	github.com/pion/logging v0.2.4 // indirect
  	github.com/pion/transport/v4 v4.0.2 // indirect
-@@ -175,3 +176,5 @@ require (
+@@ -173,3 +174,5 @@ require (
  )
  
  tool github.com/sagernet/sing-ffi/cmd/sing-ffi
 +
 +replace github.com/metacubex/zerotier-go => ./third_party/zerotier-go
 diff --git a/go.sum b/go.sum
-index f6f031394..87cbbdaae 100644
+index 3e8e46a6..21dc5da0 100644
 --- a/go.sum
 +++ b/go.sum
-@@ -177,8 +177,8 @@ github.com/oschwald/maxminddb-golang v1.13.1 h1:G3wwjdN9JmIK2o/ermkHM+98oX5fS+k5
+@@ -173,8 +173,8 @@ github.com/oschwald/maxminddb-golang v1.13.1 h1:G3wwjdN9JmIK2o/ermkHM+98oX5fS+k5
  github.com/oschwald/maxminddb-golang v1.13.1/go.mod h1:K4pgV9N/GcK694KSTmVSDTODk4IsCNThNdTmnaBZ/F8=
  github.com/philhofer/fwd v1.2.0 h1:e6DnBTl7vGY+Gz322/ASL4Gyp1FspeMvx1RNDoToZuM=
  github.com/philhofer/fwd v1.2.0/go.mod h1:RqIHx9QI14HlwKwm98g9Re5prTQ6LdeRQn+gXJFxsJM=
@@ -53,7 +53,7 @@ index f6f031394..87cbbdaae 100644
  github.com/pion/dtls/v3 v3.1.5/go.mod h1:gz1K4jg6c+fq86oQMH4pilpCEOEPwmEr2jY+VcF/mkU=
  github.com/pion/logging v0.2.4 h1:tTew+7cmQ+Mc1pTBLKH2puKsOvhm32dROumOZ655zB8=
 diff --git a/test/go.mod b/test/go.mod
-index 5b331b473..7cb2f2db5 100644
+index a5c831c6..8722d07f 100644
 --- a/test/go.mod
 +++ b/test/go.mod
 @@ -87,13 +87,14 @@ require (
@@ -73,7 +73,7 @@ index 5b331b473..7cb2f2db5 100644
  	github.com/pion/logging v0.2.4 // indirect
  	github.com/pion/transport/v4 v4.0.2 // indirect
 diff --git a/test/go.sum b/test/go.sum
-index 82e13ab7d..60fae2502 100644
+index b72bf303..5cf90746 100644
 --- a/test/go.sum
 +++ b/test/go.sum
 @@ -177,6 +177,8 @@ github.com/mdlayher/socket v0.7.0 h1:qVREPVwtUMg17pwvveQxpurq0PVisMxi3FGgpsorMYQ
